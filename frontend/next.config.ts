@@ -1,4 +1,11 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
+
+// Settings live in one .env file in the project root, shared with the backend
+// scripts. Values already set by the host (e.g. in production) are not overridden.
+const rootEnv = resolve(process.cwd(), "../.env");
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 // Old .html URLs from the static build keep working.
 const legacy: Record<string, string> = {
@@ -16,6 +23,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The backend package ships TypeScript source; Next compiles it with the app.
+  transpilePackages: ["@iventis/backend"],
+  // node-postgres is a server-only Node library; load it at runtime, never bundle it.
+  serverExternalPackages: ["pg"],
   images: {
     formats: ["image/avif", "image/webp"],
   },
