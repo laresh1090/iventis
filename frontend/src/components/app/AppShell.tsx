@@ -4,8 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { AccountMenu, SessionGuard, WorkspaceBadge } from "@/components/auth/session";
 import confettiImg from "@/assets/images/confetti.jpg";
-import p1Img from "@/assets/images/people/p1.jpg";
 
 type NavItem = { href: string; label: string; icon: string; badge?: string };
 
@@ -86,11 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {/* workspace switcher */}
         <button type="button" className="mx-4 flex items-center gap-3 rounded-2xl bg-white/[.06] p-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 font-display text-sm font-bold">LF</span>
-          <span className="min-w-0 flex-1">
-            <b className="block truncate text-sm">Lagos Founders Meetup</b>
-            <span className="text-xs text-white/50">Organiser plan</span>
-          </span>
+          <WorkspaceBadge />
           <i className="fa-regular fa-chevron-down text-xs text-white/40" />
         </button>
         <nav className="iv-scroll mt-6 flex-1 space-y-6 overflow-y-auto px-3" aria-label="App">
@@ -162,12 +158,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <i className="fa-regular fa-plus text-gold-400" />
                 <span className="hidden sm:inline">Create event</span>
               </Link>
-              <button type="button" aria-label="Account" className="ml-1 overflow-hidden rounded-full ring-2 ring-white">
-                <Image src={p1Img} alt="" className="h-10 w-10 object-cover" sizes="40px" />
-              </button>
+              <AccountMenu />
             </div>
           </div>
         </header>
+        <SessionGuard />
         {children}
       </div>
     </>

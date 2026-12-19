@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { SwapDone, SwapForm, SwapReset, SwapScope } from "@/components/ui/form-swap";
+import { ResetRequestForm } from "@/components/auth/auth-forms";
+import { SwapDone, SwapReset, SwapScope } from "@/components/ui/form-swap";
 import { BodyStyle } from "@/components/ui/BodyStyle";
 import micImg from "@/assets/images/mic.jpg";
 
@@ -48,7 +49,7 @@ export default function ForgotPasswordPage() {
           </div>
           {/* step 1: request */}
           <SwapScope>
-          <SwapForm data-reset-form="" className="border-t-2 border-dashed border-ink-100 p-7">
+          <ResetRequestForm data-reset-form="" className="border-t-2 border-dashed border-ink-100 p-7">
             <h1 className="text-3xl font-bold tracking-tight text-forest-900">
               Reset your password
             </h1>
@@ -61,13 +62,13 @@ export default function ForgotPasswordPage() {
             <div className="relative">
               <i className="fa-regular fa-envelope pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300" />
               {" "}
-              <input id="email" type="email" autoComplete="email" required placeholder="you@yourbrand.com" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+              <input id="email" name="email" type="email" autoComplete="email" required placeholder="you@yourbrand.com" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
             </div>
             <button type="submit" className="mt-6 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-forest-900 font-semibold text-white transition hover:bg-forest-800">
               Send reset link{" "}
               <i className="fa-regular fa-paper-plane-top text-sm text-gold-400" />
             </button>
-          </SwapForm>
+          </ResetRequestForm>
           {/* step 2: sent */}
           <SwapDone className="border-t-2 border-dashed border-ink-100 p-7 text-center">
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-2xl text-brand-600 ring-8 ring-brand-50/50">

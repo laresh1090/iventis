@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { NavigateForm } from "@/components/auth/NavigateForm";
+import { SignupForm, SocialButtons } from "@/components/auth/auth-forms";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { BodyStyle } from "@/components/ui/BodyStyle";
 import hallCrowdImg from "@/assets/images/hall-crowd.jpg";
@@ -45,23 +45,13 @@ export default function SignupPage() {
             One place for every event you run. Set up takes under a minute, no card needed.
           </p>
           {/* social */}
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            <button type="button" className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-ink-100 font-medium text-forest-900 transition hover:border-forest-900/30 hover:bg-paper">
-              <i className="fa-brands fa-google text-[#4285F4]" />
-              Google
-            </button>
-            <button type="button" className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-ink-100 font-medium text-forest-900 transition hover:border-forest-900/30 hover:bg-paper">
-              <i className="fa-brands fa-linkedin text-[#0A66C2]" />
-              LinkedIn
-            </button>
-          </div>
+          <SocialButtons className="mt-8 grid gap-3 sm:grid-cols-2" buttonClassName="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-ink-100 font-medium text-forest-900 transition hover:border-forest-900/30 hover:bg-paper" />
           <div className="my-7 flex items-center gap-4 text-xs font-medium uppercase tracking-widest text-ink-300">
             <span className="h-px flex-1 bg-ink-100" />
             or with email
             <span className="h-px flex-1 bg-ink-100" />
           </div>
-          {/* <SignupForm /> UI only: submits to onboarding */}
-          <NavigateForm href="/onboarding" className="space-y-5">
+          <SignupForm className="space-y-5">
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="first" className="mb-1.5 block text-sm font-medium text-forest-900">
@@ -109,7 +99,7 @@ export default function SignupPage() {
               Create account{" "}
               <i className="fa-regular fa-arrow-right text-sm" />
             </button>
-          </NavigateForm>
+          </SignupForm>
         </div>
         <p className="text-center text-xs text-ink-300 lg:text-left">
           © 2026 Iventis ·{" "}

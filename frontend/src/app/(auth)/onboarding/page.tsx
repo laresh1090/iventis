@@ -10,8 +10,9 @@ import meetupAudienceImg from "@/assets/images/meetup-audience.jpg";
 import panelGalleryImg from "@/assets/images/panel-gallery.jpg";
 import peopleP5Img from "@/assets/images/people/p5.jpg";
 import workshopLoftImg from "@/assets/images/workshop-loft.jpg";
-import { BrandInitials, BrandName, BrandNameInput, BrandPreview, BrandScope, ExtCard, ExtInstall, Invites, SlugInput, SlugPreview, StepItem, StepNum, StepPanel, Swatch, WizardFooter, WizardProgress, WizardRoot } from "@/components/auth/onboarding";
+import { BrandInitials, BrandName, BrandNameInput, BrandPreview, ExtCard, ExtInstall, Invites, SlugInput, SlugPreview, StepItem, StepNum, StepPanel, Swatch, WizardFooter, WizardProgress, WizardRoot } from "@/components/auth/onboarding";
 import { ChoiceOption, ChoiceScope } from "@/components/ui/choice";
+import { FirstName } from "@/components/auth/session";
 import { Toggle } from "@/components/ui/toggle";
 
 export const metadata: Metadata = {
@@ -335,7 +336,6 @@ export default function OnboardingPage() {
               </ChoiceScope>
             </StepPanel>
             {/* ===================== STEP 2: brand ===================== */}
-            <BrandScope>
             <StepPanel n={2}>
               <p className="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">
                 Step 2 · Your brand
@@ -352,14 +352,14 @@ export default function OnboardingPage() {
                     <label htmlFor="ws-name" className="mb-1.5 block text-sm font-medium text-forest-900">
                       Organiser or brand name
                     </label>
-                    <BrandNameInput id="ws-name" className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                    <BrandNameInput id="ws-name" placeholder="Lagos Founders Meetup" autoComplete="organization" className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                   </div>
                   <div>
                     <label htmlFor="ws-slug" className="mb-1.5 block text-sm font-medium text-forest-900">
                       Your Iventis address
                     </label>
                     <div className="flex h-12 overflow-hidden rounded-xl border border-ink-100 bg-white focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
-                      <SlugInput id="ws-slug" className="min-w-0 flex-1 px-4 text-forest-900 outline-none" />
+                      <SlugInput id="ws-slug" placeholder="lagos-founders-meetup" className="min-w-0 flex-1 px-4 text-forest-900 outline-none placeholder:text-ink-300" />
                       <span className="flex items-center border-l border-ink-100 bg-paper px-4 text-sm text-ink-500">
                         .iventis.co
                       </span>
@@ -462,7 +462,6 @@ export default function OnboardingPage() {
                 </div>
               </div>
             </StepPanel>
-            </BrandScope>
             {/* ===================== STEP 3: platforms ===================== */}
             <StepPanel n={3}>
               <p className="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">
@@ -754,7 +753,7 @@ export default function OnboardingPage() {
                 <h1 className="mx-auto mt-7 max-w-2xl font-display text-[38px] font-bold uppercase leading-[.95] tracking-tight sm:text-6xl">
                   You&apos;re all set,{" "}
                   <span className="text-gold-400">
-                    Amara
+                    <FirstName />
                   </span>
                 </h1>
                 <p className="mx-auto mt-5 max-w-lg text-lg text-white/70">

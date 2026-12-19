@@ -6,9 +6,31 @@
  */
 import { z } from "zod";
 
+/** An optional setting: an empty value in .env counts as "not set". */
+const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+
+  // Database
   DATABASE_URL: z.string().url().startsWith("postgres"),
+
+  // Public address of the app, used in emails and login redirects
+  APP_URL: z.string().url().default("http://localhost:3000"),
+
+  // Login (Better Auth). Signs session cookies and tokens: keep it secret.
+  BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+
+  // Email: "outbox" saves emails to the database and shows them at /dev/outbox
+  // (no email leaves the machine); "resend" sends real email (Phase 3).
+  EMAIL_TRANSPORT: z.enum(["outbox", "resend"]).default("outbox"),
+  EMAIL_FROM: z.string().default("Iventis <hello@iventis.local>"),
+
+  // Social login: each provider is switched on only when both values are set.
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+  LINKEDIN_CLIENT_ID: optional,
+  LINKEDIN_CLIENT_SECRET: optional,
 });
 
 const parsed = schema.safeParse(process.env);

@@ -1,5 +1,10 @@
 /**
  * Database schema: every table, re-exported from one place.
- * Each area gets its own file (auth.ts, events.ts, ...) added in later guides.
+ * Each area has its own file.
+ *
+ * auth.ts is GENERATED from src/auth/auth.ts by the Better Auth CLI
+ * (`npm run auth:generate`). Never edit it by hand: change the auth config,
+ * then regenerate.
  */
-export {};
+export * from "./auth.ts";
+export * from "./email.ts";

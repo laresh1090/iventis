@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Demo forms with no backend: submitting hides the form and shows its
- * confirmation. <SwapForm> and <SwapDone> share state through <SwapScope>.
+ * Forms that swap to a confirmation once submitted. <SwapForm> and <SwapDone>
+ * share state through <SwapScope>. Pass `submit` to do real work first
+ * (e.g. call the API); the confirmation shows when it finishes.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
@@ -13,16 +14,25 @@ export function SwapScope({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
 }
 
-export function SwapForm({ className, ...props }: ComponentProps<"form">) {
+export function SwapForm({ className, submit, ...props }: ComponentProps<"form"> & { submit?: (form: HTMLFormElement) => Promise<void> }) {
   const [done, setDone] = useContext(Ctx);
+  const [pending, setPending] = useState(false);
   return (
     <form
       {...props}
       className={className}
       hidden={done}
-      onSubmit={(e) => {
+      aria-busy={pending}
+      onSubmit={async (e) => {
         e.preventDefault();
-        setDone(true);
+        if (pending) return;
+        setPending(true);
+        try {
+          if (submit) await submit(e.currentTarget);
+          setDone(true);
+        } finally {
+          setPending(false);
+        }
       }}
     />
   );
