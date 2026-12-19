@@ -11,11 +11,13 @@
  * All endpoints are served under /api/v1/auth/* by the Next.js app
  * (frontend/src/app/api/v1/auth/[...all]/route.ts).
  */
+import { asc, eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink, organization } from "better-auth/plugins";
 import { db } from "../db/client.ts";
 import * as schema from "../db/schema/index.ts";
+import { membership } from "../db/schema/index.ts";
 import { sendEmail } from "../email/index.ts";
 import { env } from "../env.ts";
 import { authRateLimitStorage } from "../api/rate-limit.ts";
@@ -74,6 +76,25 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days ("Keep me logged in for 30 days")
     updateAge: 60 * 60 * 24, // refresh the expiry at most once a day
+  },
+
+  databaseHooks: {
+    session: {
+      create: {
+        // Every new login starts in the user's first workspace (oldest membership),
+        // so API clients such as the extension have a current workspace at once.
+        // Users with no workspace yet keep none; onboarding creates one.
+        before: async (session) => {
+          const [first] = await db
+            .select({ workspaceId: membership.organizationId })
+            .from(membership)
+            .where(eq(membership.userId, session.userId))
+            .orderBy(asc(membership.createdAt))
+            .limit(1);
+          return { data: { ...session, activeOrganizationId: first?.workspaceId ?? null } };
+        },
+      },
+    },
   },
 
   plugins: [
