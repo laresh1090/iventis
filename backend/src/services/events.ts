@@ -1,0 +1,391 @@
+/**
+ * Event service: create, read, update, publish, archive, duplicate, delete.
+ *
+ * Rules that hold for every function here:
+ *   - every query filters by ctx.workspace.id, so a workspace only ever sees its own events;
+ *   - an event can be addressed by its id (evt_...) or its slug;
+ *   - ticket types and agenda items are saved in the same transaction as the event,
+ *     so a half-saved event can never exist;
+ *   - a published event must stay publishable: an edit that would break that is refused.
+ */
+import { and, asc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { db } from "../db/client.ts";
+import { agendaItems, events, ticketTypes } from "../db/schema/index.ts";
+import type { WorkspaceContext } from "../api/context.ts";
+import { errors } from "../api/errors.ts";
+import { afterCursor, decodeCursor, toPage, type PageQuery } from "../api/pagination.ts";
+import { newId } from "../lib/id.ts";
+import type { EventDto, EventFieldsInput, EventPhase, EventSummaryDto } from "../schemas/event.ts";
+import { readiness } from "../shared/event-readiness.ts";
+import { localToUtc, utcToLocal } from "../shared/time.ts";
+
+type EventRow = typeof events.$inferSelect;
+type TicketRow = typeof ticketTypes.$inferSelect;
+type AgendaRow = typeof agendaItems.$inferSelect;
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// ---------------------------------------------------------------- reading
+
+/** draft / live / past / archived, from the status and the dates. */
+export function phaseOf(row: Pick<EventRow, "status" | "startsAt" | "endsAt">, now = new Date()): EventPhase {
+  if (row.status === "draft") return "draft";
+  if (row.status === "archived") return "archived";
+  const end = row.endsAt ?? row.startsAt;
+  return end && end < now ? "past" : "live";
+}
+
+function readinessOf(row: EventRow, tickets: Pick<TicketRow, "name">[]) {
+  return readiness({
+    title: row.title,
+    category: row.category,
+    summary: row.summary,
+    description: row.description,
+    format: row.format as EventDto["format"],
+    startsAt: row.startsAt,
+    venueName: row.venueName,
+    cover: row.cover,
+    platforms: row.platforms,
+    tickets,
+  });
+}
+
+function toSummary(row: EventRow, tickets: TicketRow[]): EventSummaryDto {
+  const capacity = tickets.length && tickets.every((t) => t.capacity !== null)
+    ? tickets.reduce((sum, t) => sum + t.capacity!, 0)
+    : null;
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    format: row.format as EventSummaryDto["format"],
+    status: row.status as EventSummaryDto["status"],
+    phase: phaseOf(row),
+    startsAt: row.startsAt?.toISOString() ?? null,
+    endsAt: row.endsAt?.toISOString() ?? null,
+    startsLocal: row.startsAt ? utcToLocal(row.startsAt, row.timezone) : null,
+    timezone: row.timezone,
+    venueName: row.venueName,
+    city: row.city,
+    cover: row.cover,
+    currency: row.currency,
+    platforms: row.platforms,
+    capacity,
+    registered: 0, // guests arrive in the next slice of Phase 1
+    minPriceMinor: tickets.length ? Math.min(...tickets.map((t) => t.priceMinor)) : null,
+    readiness: (({ pct, missing, canPublish, blocking }) => ({ pct, missing, canPublish, blocking }))(
+      readinessOf(row, tickets),
+    ),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[]): EventDto {
+  return {
+    ...toSummary(row, tickets),
+    category: row.category,
+    summary: row.summary,
+    description: row.description,
+    tags: row.tags,
+    endsLocal: row.endsAt ? utcToLocal(row.endsAt, row.timezone) : null,
+    address: row.address,
+    onlineUrl: row.onlineUrl,
+    showTicketsLeft: row.showTicketsLeft,
+    absorbFees: row.absorbFees,
+    registrationForm: row.registrationForm,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    tickets: tickets.map((t) => ({ id: t.id, name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, sold: 0 })),
+    agenda: agenda.map((a) => ({ id: a.id, time: a.time, title: a.title })),
+  };
+}
+
+/** Finds an event of this workspace by id or slug, or throws 404. */
+async function findRow(ctx: WorkspaceContext, idOrSlug: string, tx: Tx | typeof db = db): Promise<EventRow> {
+  const [row] = await tx
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.workspaceId, ctx.workspace.id),
+        idOrSlug.startsWith("evt_") ? eq(events.id, idOrSlug) : eq(events.slug, idOrSlug),
+      ),
+    )
+    .limit(1);
+  if (!row) throw errors.notFound("event_not_found", "Event not found.");
+  return row;
+}
+
+async function childrenOf(eventIds: string[], tx: Tx | typeof db = db) {
+  if (eventIds.length === 0) return { tickets: new Map<string, TicketRow[]>(), agenda: new Map<string, AgendaRow[]>() };
+  const [ticketRows, agendaRows] = await Promise.all([
+    tx.select().from(ticketTypes).where(inArray(ticketTypes.eventId, eventIds)).orderBy(asc(ticketTypes.position)),
+    tx.select().from(agendaItems).where(inArray(agendaItems.eventId, eventIds)).orderBy(asc(agendaItems.position)),
+  ]);
+  const group = <T extends { eventId: string }>(rows: T[]) => {
+    const map = new Map<string, T[]>();
+    for (const r of rows) map.set(r.eventId, [...(map.get(r.eventId) ?? []), r]);
+    return map;
+  };
+  return { tickets: group(ticketRows), agenda: group(agendaRows) };
+}
+
+export async function getEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
+  const row = await findRow(ctx, idOrSlug);
+  const { tickets, agenda } = await childrenOf([row.id]);
+  return toDto(row, tickets.get(row.id) ?? [], agenda.get(row.id) ?? []);
+}
+
+/** SQL condition for one phase (all = everything except archived). */
+function phaseWhere(phase: EventPhase | "all"): SQL | undefined {
+  const ended = sql`coalesce(${events.endsAt}, ${events.startsAt}) < now()`;
+  switch (phase) {
+    case "all":
+      return ne(events.status, "archived");
+    case "draft":
+      return eq(events.status, "draft");
+    case "archived":
+      return eq(events.status, "archived");
+    case "live":
+      return and(eq(events.status, "published"), sql`not (${ended})`);
+    case "past":
+      return and(eq(events.status, "published"), ended);
+  }
+}
+
+function searchWhere(q: string | undefined): SQL | undefined {
+  if (!q) return undefined;
+  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return or(ilike(events.title, pattern), ilike(events.venueName, pattern), ilike(events.city, pattern));
+}
+
+/** GET /events: paginated, oldest first, filtered by phase and search. */
+export async function listEvents(ctx: WorkspaceContext, query: PageQuery & { phase: EventPhase | "all"; q?: string }) {
+  const cursor = decodeCursor(query.cursor);
+  const rows = await db
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.workspaceId, ctx.workspace.id),
+        phaseWhere(query.phase),
+        searchWhere(query.q),
+        afterCursor(events.createdAt, events.id, cursor),
+      ),
+    )
+    .orderBy(asc(events.createdAt), asc(events.id))
+    .limit(query.limit + 1);
+  const { tickets } = await childrenOf(rows.slice(0, query.limit).map((r) => r.id));
+  return toPage(rows, query.limit, (r) => r, (r) => toSummary(r, tickets.get(r.id) ?? []));
+}
+
+/**
+ * Everything the events page shows, in the page's order: live events by date
+ * (soonest first), then drafts (last edited first), then past events (latest
+ * first). Capped at 300 events; past ones beyond that are reached via search.
+ */
+export async function eventBoard(ctx: WorkspaceContext) {
+  const rows = await db
+    .select()
+    .from(events)
+    .where(and(eq(events.workspaceId, ctx.workspace.id), ne(events.status, "archived")))
+    .limit(300);
+  const { tickets } = await childrenOf(rows.map((r) => r.id));
+  const items = rows.map((r) => toSummary(r, tickets.get(r.id) ?? []));
+  const time = (v: string | null) => (v ? Date.parse(v) : Number.MAX_SAFE_INTEGER);
+  const order = { live: 0, draft: 1, past: 2, archived: 3 } as const;
+  items.sort((a, b) => {
+    if (a.phase !== b.phase) return order[a.phase] - order[b.phase];
+    if (a.phase === "live") return time(a.startsAt) - time(b.startsAt);
+    if (a.phase === "past") return time(b.startsAt) - time(a.startsAt);
+    return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+  });
+  const counts = { all: items.length, live: 0, draft: 0, past: 0 };
+  for (const e of items) if (e.phase !== "archived") counts[e.phase]++;
+  return { events: items, counts };
+}
+
+// ---------------------------------------------------------------- writing
+
+const slugify = (s: string) =>
+  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "event";
+
+/** "summit", or "summit-2", "summit-3"... if taken in this workspace. */
+async function uniqueSlug(tx: Tx, workspaceId: string, title: string, exceptId?: string): Promise<string> {
+  const base = slugify(title);
+  const taken = await tx
+    .select({ slug: events.slug })
+    .from(events)
+    .where(
+      and(
+        eq(events.workspaceId, workspaceId),
+        or(eq(events.slug, base), sql`${events.slug} ~ ${`^${base}-[0-9]+$`}`),
+        exceptId ? ne(events.id, exceptId) : undefined,
+      ),
+    );
+  const used = new Set(taken.map((t) => t.slug));
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) if (!used.has(`${base}-${n}`)) return `${base}-${n}`;
+}
+
+/** Turns API input into column values (local times → UTC using the time zone). */
+function columnsFrom(input: EventFieldsInput, current: EventRow | null) {
+  const timezone = input.timezone ?? current?.timezone ?? "Africa/Lagos";
+  // Keep the same wall time when only the time zone changes.
+  const keepLocal = (at: Date | null | undefined) => (at && current ? utcToLocal(at, current.timezone) : null);
+  const startsLocal = input.startsLocal !== undefined ? input.startsLocal : keepLocal(current?.startsAt);
+  const endsLocal = input.endsLocal !== undefined ? input.endsLocal : keepLocal(current?.endsAt);
+  const startsAt = startsLocal ? localToUtc(startsLocal, timezone) : null;
+  const endsAt = endsLocal ? localToUtc(endsLocal, timezone) : null;
+  if (startsAt && endsAt && endsAt <= startsAt) {
+    throw errors.businessRule("ends_before_start", "The event must end after it starts.");
+  }
+
+  const { tickets: _t, agenda: _a, startsLocal: _s, endsLocal: _e, ...plain } = input;
+  return { ...plain, timezone, startsAt, endsAt };
+}
+
+/** Saves the ticket list: keeps rows whose id is sent, adds new ones, deletes the rest. */
+async function saveTickets(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["tickets"]>) {
+  const existing = await tx.select({ id: ticketTypes.id }).from(ticketTypes).where(eq(ticketTypes.eventId, eventId));
+  const existingIds = new Set(existing.map((t) => t.id));
+  const keep = new Set<string>();
+  for (const [position, t] of list.entries()) {
+    const values = { name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, position };
+    if (t.id && existingIds.has(t.id)) {
+      keep.add(t.id);
+      await tx.update(ticketTypes).set(values).where(eq(ticketTypes.id, t.id));
+    } else {
+      await tx.insert(ticketTypes).values({ id: newId("tkt"), workspaceId: ctx.workspace.id, eventId, ...values });
+    }
+  }
+  const remove = [...existingIds].filter((id) => !keep.has(id));
+  if (remove.length) await tx.delete(ticketTypes).where(inArray(ticketTypes.id, remove));
+}
+
+async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["agenda"]>) {
+  await tx.delete(agendaItems).where(eq(agendaItems.eventId, eventId));
+  if (list.length === 0) return;
+  await tx.insert(agendaItems).values(
+    list.map((a, position) => ({
+      id: a.id?.startsWith("agd_") ? a.id : newId("agd"),
+      workspaceId: ctx.workspace.id,
+      eventId,
+      time: a.time,
+      title: a.title,
+      position,
+    })),
+  );
+}
+
+/** Reloads the event inside the transaction and refuses if a published event became incomplete. */
+async function finish(tx: Tx, ctx: WorkspaceContext, eventId: string): Promise<EventDto> {
+  const row = await findRow(ctx, eventId, tx);
+  const { tickets, agenda } = await childrenOf([eventId], tx);
+  const dto = toDto(row, tickets.get(eventId) ?? [], agenda.get(eventId) ?? []);
+  // Throwing inside the transaction rolls the whole edit back.
+  if (row.status === "published" && !dto.readiness.canPublish) {
+    throw errors.businessRule(
+      "event_not_ready",
+      `A published event needs: ${dto.readiness.blocking.join(", ")}.`,
+      { missing: dto.readiness.blocking },
+    );
+  }
+  return dto;
+}
+
+export async function createEvent(ctx: WorkspaceContext, input: EventFieldsInput): Promise<EventDto> {
+  return db.transaction(async (tx) => {
+    const title = input.title ?? "Untitled event";
+    const id = newId("evt");
+    await tx.insert(events).values({
+      cover: "library:ballroom-setup", // the builder's default picture
+      ...columnsFrom({ ...input, title }, null),
+      id,
+      workspaceId: ctx.workspace.id,
+      slug: await uniqueSlug(tx, ctx.workspace.id, title),
+      title,
+      status: "draft",
+      createdBy: ctx.user.id,
+    });
+    if (input.tickets) await saveTickets(tx, ctx, id, input.tickets);
+    if (input.agenda) await saveAgenda(tx, ctx, id, input.agenda);
+    return finish(tx, ctx, id);
+  });
+}
+
+export async function updateEvent(ctx: WorkspaceContext, idOrSlug: string, input: EventFieldsInput): Promise<EventDto> {
+  return db.transaction(async (tx) => {
+    const current = await findRow(ctx, idOrSlug, tx);
+    if (current.status === "archived") {
+      throw errors.businessRule("event_archived", "Archived events can't be edited.");
+    }
+    const values: Partial<typeof events.$inferInsert> = columnsFrom(input, current);
+    // While an event is a draft its web address follows the title. Once it is
+    // published, the address stays fixed so shared links keep working.
+    if (input.title && current.status === "draft" && input.title !== current.title) {
+      values.slug = await uniqueSlug(tx, ctx.workspace.id, input.title, current.id);
+    }
+    await tx.update(events).set(values).where(eq(events.id, current.id));
+    if (input.tickets) await saveTickets(tx, ctx, current.id, input.tickets);
+    if (input.agenda) await saveAgenda(tx, ctx, current.id, input.agenda);
+    return finish(tx, ctx, current.id);
+  });
+}
+
+export async function publishEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
+  const event = await getEvent(ctx, idOrSlug);
+  if (event.status === "archived") throw errors.businessRule("event_archived", "Archived events can't be published.");
+  if (!event.readiness.canPublish) {
+    throw errors.businessRule("event_not_ready", `Before publishing, add: ${event.readiness.blocking.join(", ")}.`, {
+      missing: event.readiness.blocking,
+    });
+  }
+  if (event.status === "published") return event;
+  await db
+    .update(events)
+    .set({ status: "published", publishedAt: new Date() })
+    .where(and(eq(events.id, event.id), eq(events.workspaceId, ctx.workspace.id)));
+  return getEvent(ctx, event.id);
+}
+
+export async function archiveEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
+  const row = await findRow(ctx, idOrSlug);
+  await db.update(events).set({ status: "archived" }).where(eq(events.id, row.id));
+  return getEvent(ctx, row.id);
+}
+
+/** A new draft with the same details, tickets and agenda; dates are cleared. */
+export async function duplicateEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
+  const source = await getEvent(ctx, idOrSlug);
+  return createEvent(ctx, {
+    title: `${source.title} (copy)`.slice(0, 75),
+    category: source.category as EventFieldsInput["category"],
+    format: source.format,
+    summary: source.summary,
+    description: source.description,
+    tags: source.tags,
+    timezone: source.timezone,
+    venueName: source.venueName,
+    address: source.address,
+    city: source.city,
+    onlineUrl: source.onlineUrl,
+    currency: source.currency as EventFieldsInput["currency"],
+    showTicketsLeft: source.showTicketsLeft,
+    absorbFees: source.absorbFees,
+    cover: source.cover,
+    registrationForm: source.registrationForm,
+    platforms: source.platforms as EventFieldsInput["platforms"],
+    tickets: source.tickets.map(({ name, priceMinor, capacity }) => ({ name, priceMinor, capacity })),
+    agenda: source.agenda.map(({ time, title }) => ({ time, title })),
+  });
+}
+
+/** Only drafts can be deleted; published events are archived instead, to keep their history. */
+export async function deleteEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<void> {
+  const row = await findRow(ctx, idOrSlug);
+  if (row.status !== "draft") {
+    throw errors.businessRule("archive_instead", "Only drafts can be deleted. Archive this event instead.");
+  }
+  await db.delete(events).where(and(eq(events.id, row.id), eq(events.workspaceId, ctx.workspace.id)));
+}
+

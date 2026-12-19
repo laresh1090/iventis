@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import keynoteScreenImg from "@/assets/images/keynote-screen.jpg";
-import peopleP1Img from "@/assets/images/people/p1.jpg";
-import peopleP2Img from "@/assets/images/people/p2.jpg";
-import peopleP3Img from "@/assets/images/people/p3.jpg";
-import peopleP4Img from "@/assets/images/people/p4.jpg";
-import peopleP5Img from "@/assets/images/people/p5.jpg";
-import { SearchInput, SearchItem, SearchScope } from "@/components/ui/search";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AppError } from "@iventis/backend/api";
+import { EVENT_CATEGORIES, type EventDto } from "@iventis/backend/schemas/event";
+import { getEvent } from "@iventis/backend/services/events";
+import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
+import { SearchInput, SearchScope } from "@/components/ui/search";
+import { coverImage } from "@/lib/covers";
+import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
+import { requireWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = {
-  title: { absolute: "Lagos Product Summit 2026 · Iventis" },
+  title: { absolute: "Event · Iventis" },
 };
 
-// Demo data: one sample event is prerendered.
-export function generateStaticParams() {
-  return [{ id: "lagos-product-summit-2026" }];
-}
+type Params = { params: Promise<{ id: string }> };
 
-export default function EventPage() {
+export default function EventPage({ params }: Params) {
   return (
-    <>
     <SearchScope>
     <main className="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="mx-auto max-w-[1320px]">
@@ -28,44 +27,115 @@ export default function EventPage() {
           <i className="fa-regular fa-arrow-left text-xs" />
           Events
         </Link>
+        <Suspense fallback={<div aria-hidden="true" className="mt-4 h-[340px] animate-pulse rounded-[32px] bg-forest-950/10" />}>
+          <EventDetail params={params} />
+        </Suspense>
+      </div>
+    </main>
+    </SearchScope>
+  );
+}
+
+/** Loads the event (by id or slug) for the current workspace. */
+async function EventDetail({ params }: Params) {
+  const [{ id }, ctx] = await Promise.all([params, requireWorkspace()]);
+  const event = await getEvent(ctx, id).catch((err: unknown) => {
+    if (err instanceof AppError && err.status === 404) return null;
+    throw err;
+  });
+  if (!event) notFound();
+  const workspace = await getWorkspace(ctx.workspace.id);
+  return <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} />;
+}
+
+const PLATFORM_ROW: Record<string, { name: string; className: string; content: React.ReactNode }> = {
+  eventbrite: { name: "Eventbrite", className: "bg-[#F05537] text-xs font-bold", content: "eb" },
+  luma: { name: "Luma", className: "bg-forest-950 text-xs font-bold", content: "lu" },
+  meetup: { name: "Meetup", className: "bg-[#ED1C40]", content: <i className="fa-brands fa-meetup" /> },
+  linkedin: { name: "LinkedIn", className: "bg-[#0A66C2]", content: <i className="fa-brands fa-linkedin-in" /> },
+};
+
+const FORMAT_LABEL = { in_person: "In person", online: "Online", hybrid: "Hybrid" } as const;
+
+function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: string }) {
+  const days = e.startsAt ? daysUntil(e.startsAt, e.timezone) : null;
+  const endTime =
+    e.endsAt && e.endsLocal?.slice(0, 10) === e.startsLocal?.slice(0, 10)
+      ? new Intl.DateTimeFormat("en-US", { timeZone: e.timezone, hour: "numeric", minute: "2-digit" }).format(new Date(e.endsAt))
+      : null;
+  const when = whenLine(e);
+  const regPct = e.capacity ? Math.min(100, Math.round((e.registered / e.capacity) * 100)) : 0;
+  const pageUrl = `${workspaceSlug}.iventis.co/${e.slug}`;
+  const category = e.category ? EVENT_CATEGORIES[e.category as keyof typeof EVENT_CATEGORIES] : null;
+
+  // "Before the day": what we can tell from the event itself is pre-ticked; the rest are the organiser's own ticks.
+  const checklist = [
+    { label: "Venue confirmed", done: e.format === "online" || !!e.venueName },
+    { label: "Listed on 4+ platforms", done: false },
+    { label: "Reminder emails scheduled", done: false },
+    { label: "Speakers' bios collected", done: false },
+    { label: "Door staff invited to check-in", done: false, action: { href: "/settings", text: "Invite" } },
+    { label: "Post-event survey ready", done: false, action: { href: "/emails", text: "Set up" } },
+  ];
+  const checked = checklist.filter((c) => c.done).length;
+
+  return (
+    <>
         {/* ============ <EventHero /> ============ */}
         <section className="relative isolate mt-4 overflow-hidden rounded-[32px] bg-forest-950 text-white">
-          <Image preload src={keynoteScreenImg} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="100vw" />
+          <Image preload src={coverImage(e.cover)} alt="" width={1600} height={800} className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="100vw" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/70 to-forest-950/20" />
           <div className="flex min-h-[300px] flex-col justify-end p-6 sm:p-8 lg:min-h-[340px]">
             <div className="flex flex-wrap gap-2">
-              <span className="flex items-center gap-1.5 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold">
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                Live
-              </span>
+              {e.phase === "live" && (
+                <span className="flex items-center gap-1.5 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  Live
+                </span>
+              )}
+              {e.phase === "draft" && (
+                <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
+                  <i className="fa-regular fa-pen text-[10px]" />
+                  Draft
+                </span>
+              )}
+              {(e.phase === "past" || e.phase === "archived") && (
+                <span className="rounded-full bg-ink-100 px-3 py-1 text-xs font-bold text-ink-700">
+                  {e.phase === "past" ? "Ended" : "Archived"}
+                </span>
+              )}
               <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-                Conference · In person
+                {[category?.split(" / ")[0], FORMAT_LABEL[e.format]].filter(Boolean).join(" · ")}
               </span>
-              <span className="rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-forest-950">
-                17 days to go
-              </span>
+              {days !== null && days >= 0 && e.phase !== "past" && (
+                <span className="rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-forest-950">
+                  {days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days to go`}
+                </span>
+              )}
             </div>
             <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <h1 className="max-w-2xl text-[34px] font-bold leading-[1.05] tracking-tight sm:text-5xl">
-                  Lagos Product Summit 2026
+                  {e.title}
                 </h1>
                 <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/70">
                   <span>
                     <i className="fa-regular fa-calendar mr-1.5" />
-                    Sat 28 Nov · 9:00 AM – 5:00 PM
+                    {when ? (endTime ? `${when} – ${endTime}` : when) : "Date not set"}
                   </span>
                   <span>
                     <i className="fa-regular fa-location-dot mr-1.5" />
-                    Landmark Centre, Victoria Island
+                    {placeLine(e) ?? "Venue not set"}
                   </span>
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">
-                <Link href="/events/new" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-forest-950 transition hover:bg-gold-300">
-                  <i className="fa-regular fa-pen" />
-                  Edit event
-                </Link>
+                {e.phase !== "archived" && (
+                  <Link href={`/events/${e.id}/edit`} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-forest-950 transition hover:bg-gold-300">
+                    <i className="fa-regular fa-pen" />
+                    {e.phase === "draft" ? "Continue editing" : "Edit event"}
+                  </Link>
+                )}
                 <a href="#" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10">
                   <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
                   Open page
@@ -92,7 +162,7 @@ export default function EventPage() {
           <a href="#guests" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
             Guests{" "}
             <span className="opacity-60">
-              412
+              {e.registered}
             </span>
           </a>
           <a href="#tickets" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
@@ -101,7 +171,7 @@ export default function EventPage() {
           <a href="#emails" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
             Emails
           </a>
-          <Link href="/checkin/lagos-product-summit-2026" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
+          <Link href={`/checkin/${e.slug}`} className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
             Check-in{" "}
             <i className="fa-regular fa-arrow-up-right text-[10px]" />
           </Link>
@@ -113,13 +183,18 @@ export default function EventPage() {
               Registered
             </p>
             <p className="mt-3 font-display text-4xl font-bold text-forest-900">
-              412{" "}
-              <span className="text-lg font-medium text-ink-300">
-                / 500
-              </span>
+              {e.registered}
+              {e.capacity !== null && (
+                <>
+                  {" "}
+                  <span className="text-lg font-medium text-ink-300">
+                    / {e.capacity}
+                  </span>
+                </>
+              )}
             </p>
             <div className="mt-3 h-2 rounded-full bg-paper">
-              <div className="h-full w-[82%] rounded-full bg-brand-500" />
+              <div className="h-full rounded-full bg-brand-500" style={{ width: `${regPct}%` }} />
             </div>
           </div>
           <div className="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6">
@@ -127,7 +202,7 @@ export default function EventPage() {
               Ticket revenue
             </p>
             <p className="mt-3 font-display text-4xl font-bold text-forest-900">
-              ₦7.4m
+              {money(0, e.currency, false)}
             </p>
             <p className="mt-2 text-xs text-ink-500">
               across all platforms
@@ -138,13 +213,10 @@ export default function EventPage() {
               Page visits
             </p>
             <p className="mt-3 font-display text-4xl font-bold text-forest-900">
-              5,840
+              —
             </p>
             <p className="mt-2 text-xs text-ink-500">
-              <b className="text-forest-900">
-                7.1%
-              </b>
-              {" "}signed up
+              Counted once your page is live
             </p>
           </div>
           <div className="rounded-3xl bg-forest-900 p-5 text-white sm:p-6">
@@ -152,10 +224,10 @@ export default function EventPage() {
               Email open rate
             </p>
             <p className="mt-3 font-display text-4xl font-bold">
-              68%
+              —
             </p>
             <p className="mt-2 text-xs text-white/55">
-              3 of 5 emails sent
+              No emails sent yet
             </p>
           </div>
         </div>
@@ -168,7 +240,9 @@ export default function EventPage() {
                   Where it&apos;s listed
                 </h2>
                 <p className="text-sm text-ink-500">
-                  One event in Iventis, five listings out there.
+                  {e.platforms.length
+                    ? `One event in Iventis, ${e.platforms.length + 1} listings out there.`
+                    : "One event in Iventis, on your own page."}
                 </p>
               </div>
               <Link href="/sync" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
@@ -207,14 +281,14 @@ export default function EventPage() {
                             Your page
                           </b>
                           <span className="text-xs text-ink-500">
-                            summit.lagosfounders.com
+                            {pageUrl}
                           </span>
                         </div>
                       </div>
                     </td>
                     <td className="py-3.5">
                       <b className="font-display text-lg text-forest-900">
-                        103
+                        {e.registered}
                       </b>
                     </td>
                     <td className="py-3.5">
@@ -229,145 +303,48 @@ export default function EventPage() {
                       </a>
                     </td>
                   </tr>
-                  <tr>
-                    <td className="py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F05537] text-xs font-bold text-white">
-                          eb
-                        </span>
-                        <div>
-                          <b className="block text-forest-900">
-                            Eventbrite
+                  {e.platforms.map((p) => {
+                    const row = PLATFORM_ROW[p];
+                    if (!row) return null;
+                    return (
+                      <tr key={p}>
+                        <td className="py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className={`grid h-9 w-9 place-items-center rounded-xl text-white ${row.className}`}>
+                              {row.content}
+                            </span>
+                            <div>
+                              <b className="block text-forest-900">
+                                {row.name}
+                              </b>
+                              <span className="text-xs text-ink-500">
+                                Waiting for the extension
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5">
+                          <b className="font-display text-lg text-ink-300">
+                            —
                           </b>
-                          <span className="text-xs text-ink-500">
-                            Synced 2 min ago
+                        </td>
+                        <td className="py-3.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500">
+                            <i className="fa-regular fa-clock" />
+                            Not listed yet
                           </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5">
-                      <b className="font-display text-lg text-forest-900">
-                        212
-                      </b>
-                    </td>
-                    <td className="py-3.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold-700">
-                        <i className="fa-regular fa-code-compare" />
-                        Price mismatch
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right">
-                      <Link href="/sync" className="rounded-full bg-gold-100 px-3 py-1.5 text-xs font-semibold text-gold-700 hover:bg-gold-200">
-                        Resolve
-                      </Link>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-forest-950 text-xs font-bold text-white">
-                          lu
-                        </span>
-                        <div>
-                          <b className="block text-forest-900">
-                            Luma
-                          </b>
-                          <span className="text-xs text-ink-500">
-                            Synced 5 min ago
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5">
-                      <b className="font-display text-lg text-forest-900">
-                        56
-                      </b>
-                    </td>
-                    <td className="py-3.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
-                        <i className="fa-solid fa-circle-check" />
-                        In sync
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right">
-                      <a href="#" aria-label="Open on Luma" className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
-                        <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
-                      </a>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ED1C40] text-white">
-                          <i className="fa-brands fa-meetup" />
-                        </span>
-                        <div>
-                          <b className="block text-forest-900">
-                            Meetup
-                          </b>
-                          <span className="text-xs text-ink-500">
-                            Synced 1 hour ago
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5">
-                      <b className="font-display text-lg text-forest-900">
-                        27
-                      </b>
-                    </td>
-                    <td className="py-3.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold-700">
-                        <i className="fa-regular fa-arrow-up-from-bracket" />
-                        Venue to push
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right">
-                      <Link href="/sync" className="rounded-full bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">
-                        Push
-                      </Link>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0A66C2] text-white">
-                          <i className="fa-brands fa-linkedin-in" />
-                        </span>
-                        <div>
-                          <b className="block text-forest-900">
-                            LinkedIn Events
-                          </b>
-                          <span className="text-xs text-ink-500">
-                            Synced 12 min ago
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5">
-                      <b className="font-display text-lg text-forest-900">
-                        14
-                      </b>
-                    </td>
-                    <td className="py-3.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
-                        <i className="fa-solid fa-circle-check" />
-                        In sync
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right">
-                      <a href="#" aria-label="Open on LinkedIn" className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
-                        <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
-                      </a>
-                    </td>
-                  </tr>
+                        </td>
+                        <td className="py-3.5 text-right" />
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            <button type="button" className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest-900/15 py-3 text-sm font-semibold text-forest-900 transition hover:border-brand-400">
+            <Link href={`/events/${e.id}/edit#s-publish`} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest-900/15 py-3 text-sm font-semibold text-forest-900 transition hover:border-brand-400">
               <i className="fa-regular fa-plus" />
               List on another platform
-            </button>
+            </Link>
           </section>
           {/* ============ <EventChecklist /> ============ */}
           <section className="rounded-[28px] bg-forest-900 p-6 xl:self-start text-white sm:p-7">
@@ -376,67 +353,28 @@ export default function EventPage() {
                 Before the day
               </h2>
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
-                4 of 6
+                {checked} of {checklist.length}
               </span>
             </div>
             <div className="mt-3 h-1.5 rounded-full bg-white/10">
-              <div className="h-full w-[66%] rounded-full bg-gold-400" />
+              <div className="h-full rounded-full bg-gold-400" style={{ width: `${Math.round((checked / checklist.length) * 100)}%` }} />
             </div>
             <ul className="mt-5 space-y-2">
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" defaultChecked className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Venue confirmed
-                  </span>
-                </label>
-              </li>
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" defaultChecked className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Listed on 4+ platforms
-                  </span>
-                </label>
-              </li>
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" defaultChecked className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Reminder emails scheduled
-                  </span>
-                </label>
-              </li>
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" defaultChecked className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Speakers&apos; bios collected
-                  </span>
-                </label>
-              </li>
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Door staff invited to check-in
-                  </span>
-                  <Link href="/settings" className="text-xs font-semibold text-gold-300">
-                    Invite
-                  </Link>
-                </label>
-              </li>
-              <li>
-                <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
-                  <input type="checkbox" className="peer h-5 w-5 accent-brand-500" />
-                  <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
-                    Post-event survey ready
-                  </span>
-                  <Link href="/emails" className="text-xs font-semibold text-gold-300">
-                    Set up
-                  </Link>
-                </label>
-              </li>
+              {checklist.map((c) => (
+                <li key={c.label}>
+                  <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm">
+                    <input type="checkbox" defaultChecked={c.done} className="peer h-5 w-5 accent-brand-500" />
+                    <span className="flex-1 peer-checked:text-white/45 peer-checked:line-through">
+                      {c.label}
+                    </span>
+                    {c.action && (
+                      <Link href={c.action.href} className="text-xs font-semibold text-gold-300">
+                        {c.action.text}
+                      </Link>
+                    )}
+                  </label>
+                </li>
+              ))}
             </ul>
           </section>
         </div>
@@ -514,224 +452,23 @@ export default function EventPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Image src={peopleP1Img} alt="" className="h-9 w-9 rounded-full object-cover" sizes="36px" />
-                      <div>
-                        <b className="block text-forest-900">
-                          Amara Okafor
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          amara@paystack.com
-                        </span>
-                      </div>
-                    </div>
+                <tr>
+                  <td colSpan={6} className="py-10 text-center">
+                    <i className="fa-regular fa-user-group text-3xl text-ink-300" />
+                    <p className="mt-3 font-display text-lg font-bold text-forest-900">
+                      No guests yet
+                    </p>
+                    <p className="mt-1 text-ink-500">
+                      People who register, or that you add or import, show up here.
+                    </p>
                   </td>
-                  <td className="py-3 text-forest-900">
-                    VIP
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-[#F05537]/10 px-2 py-0.5 text-xs font-medium text-[#C2381E]">
-                      Eventbrite
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    3 Nov
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-brand-700">
-                      <i className="fa-regular fa-envelope-open mr-1" />
-                      Opened 3
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Image src={peopleP2Img} alt="" className="h-9 w-9 rounded-full object-cover" sizes="36px" />
-                      <div>
-                        <b className="block text-forest-900">
-                          Daniel Reyes
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          daniel@flutterwave.com
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 text-forest-900">
-                    Standard
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                      Your page
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    5 Nov
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-brand-700">
-                      <i className="fa-regular fa-envelope-open mr-1" />
-                      Opened 2
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Image src={peopleP3Img} alt="" className="h-9 w-9 rounded-full object-cover" sizes="36px" />
-                      <div>
-                        <b className="block text-forest-900">
-                          Chloe Martin
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          chloe@studio.ie
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 text-forest-900">
-                    Early bird
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium text-forest-900">
-                      Luma
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    28 Oct
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-ink-500">
-                      <i className="fa-regular fa-envelope mr-1" />
-                      Delivered
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-gold-100 text-xs font-bold text-gold-700">
-                        TB
-                      </span>
-                      <div>
-                        <b className="block text-forest-900">
-                          Tunde Bakare
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          tunde.b@mail.com
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 text-forest-900">
-                    Standard
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-[#ED1C40]/10 px-2 py-0.5 text-xs font-medium text-[#B9122F]">
-                      Meetup
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    9 Nov
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-brand-700">
-                      <i className="fa-regular fa-envelope-open mr-1" />
-                      Opened 1
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Image src={peopleP4Img} alt="" className="h-9 w-9 rounded-full object-cover" sizes="36px" />
-                      <div>
-                        <b className="block text-forest-900">
-                          Marco Bianchi
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          marco@paystack.com
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 text-forest-900">
-                    Speaker
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-gold-100 px-2 py-0.5 text-xs font-medium text-gold-700">
-                      Added by you
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    20 Oct
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-brand-700">
-                      <i className="fa-regular fa-envelope-open mr-1" />
-                      Opened 4
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
-                <SearchItem as="tr">
-                  <td className="py-3">
-                    <div className="flex items-center gap-3">
-                      <Image src={peopleP5Img} alt="" className="h-9 w-9 rounded-full object-cover" sizes="36px" />
-                      <div>
-                        <b className="block text-forest-900">
-                          Siobhan Kelly
-                        </b>
-                        <span className="text-xs text-ink-500">
-                          siobhan@company.co
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 text-forest-900">
-                    Standard
-                  </td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-[#0A66C2]/10 px-2 py-0.5 text-xs font-medium text-[#0A66C2]">
-                      LinkedIn
-                    </span>
-                  </td>
-                  <td className="py-3 text-ink-500">
-                    10 Nov
-                  </td>
-                  <td className="py-3">
-                    <span className="text-xs text-ink-500">
-                      <i className="fa-regular fa-envelope mr-1" />
-                      Delivered
-                    </span>
-                  </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
-                  </td>
-                </SearchItem>
+                </tr>
               </tbody>
             </table>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
             <span className="text-ink-500">
-              Showing 6 of 412
+              Showing {e.registered} of {e.registered}
             </span>
             <Link href="/contacts" className="font-semibold text-brand-600 hover:text-brand-700">
               Open in Contacts{" "}
@@ -748,74 +485,47 @@ export default function EventPage() {
             <p className="text-sm text-ink-500">
               Sold across every platform
             </p>
-            <ul className="mt-6 space-y-5">
-              <li>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-forest-900">
-                    Early bird · ₦15,000
-                  </span>
-                  <span className="text-ink-500">
-                    <b className="text-forest-900">
-                      100
-                    </b>
-                    {" "}/ 100{" "}
-                    <span className="ml-1 rounded-full bg-forest-900 px-2 py-0.5 text-[10px] font-bold uppercase text-gold-400">
-                      Sold out
-                    </span>
-                  </span>
-                </div>
-                <div className="mt-2 h-3 rounded-full bg-paper">
-                  <div className="h-full w-full rounded-full bg-brand-500" />
-                </div>
-              </li>
-              <li>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-forest-900">
-                    Standard · ₦25,000
-                  </span>
-                  <span className="text-ink-500">
-                    <b className="text-forest-900">
-                      260
-                    </b>
-                    {" "}/ 350
-                  </span>
-                </div>
-                <div className="mt-2 h-3 rounded-full bg-paper">
-                  <div className="h-full w-[74%] rounded-full bg-brand-500" />
-                </div>
-              </li>
-              <li>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-forest-900">
-                    VIP · ₦60,000
-                  </span>
-                  <span className="text-ink-500">
-                    <b className="text-forest-900">
-                      40
-                    </b>
-                    {" "}/ 50
-                  </span>
-                </div>
-                <div className="mt-2 h-3 rounded-full bg-paper">
-                  <div className="h-full w-[80%] rounded-full bg-brand-500" />
-                </div>
-              </li>
-              <li>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-forest-900">
-                    Speakers &amp; guests · Free
-                  </span>
-                  <span className="text-ink-500">
-                    <b className="text-forest-900">
-                      12
-                    </b>
-                  </span>
-                </div>
-                <div className="mt-2 h-3 rounded-full bg-paper">
-                  <div className="h-full w-[12%] rounded-full bg-brand-500" />
-                </div>
-              </li>
-            </ul>
+            {e.tickets.length === 0 ? (
+              <p className="mt-6 text-sm text-ink-500">
+                No ticket types yet.{" "}
+                <Link href={`/events/${e.id}/edit#s-tickets`} className="font-semibold text-brand-600 hover:text-brand-700">
+                  Add tickets
+                </Link>
+              </p>
+            ) : (
+              <ul className="mt-6 space-y-5">
+                {e.tickets.map((t) => {
+                  const soldOut = t.capacity !== null && t.sold >= t.capacity;
+                  const pct = t.capacity ? Math.min(100, Math.round((t.sold / t.capacity) * 100)) : 0;
+                  return (
+                    <li key={t.id}>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium text-forest-900">
+                          {t.name} · {money(t.priceMinor, e.currency)}
+                        </span>
+                        <span className="text-ink-500">
+                          <b className="text-forest-900">
+                            {t.sold}
+                          </b>
+                          {t.capacity !== null && <>{" "}/ {t.capacity}</>}
+                          {soldOut && (
+                            <>
+                              {" "}
+                              <span className="ml-1 rounded-full bg-forest-900 px-2 py-0.5 text-[10px] font-bold uppercase text-gold-400">
+                                Sold out
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-3 rounded-full bg-paper">
+                        <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
           {/* ============ <EventEmails /> ============ */}
           <section id="emails" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
@@ -825,85 +535,21 @@ export default function EventPage() {
                   Emails for this event
                 </h2>
                 <p className="text-sm text-ink-500">
-                  Sequence: Conference standard
+                  No sequence yet
                 </p>
               </div>
               <Link href="/emails" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-                Edit
+                Set up
               </Link>
             </div>
-            <ol className="relative mt-5 space-y-3 before:absolute before:bottom-5 before:left-[17px] before:top-5 before:w-px before:bg-ink-100">
-              <li className="relative flex items-center gap-3">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white">
-                  <i className="fa-solid fa-check" />
-                </span>
-                <span className="flex-1 text-sm">
-                  <b className="block text-forest-900">
-                    You&apos;re in, here&apos;s your ticket
-                  </b>
-                  <span className="text-xs text-ink-500">
-                    On sign-up · 412 sent · 81% opened
-                  </span>
-                </span>
-              </li>
-              <li className="relative flex items-center gap-3">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white">
-                  <i className="fa-solid fa-check" />
-                </span>
-                <span className="flex-1 text-sm">
-                  <b className="block text-forest-900">
-                    Meet the speakers
-                  </b>
-                  <span className="text-xs text-ink-500">
-                    3 weeks before · 380 sent · 64% opened
-                  </span>
-                </span>
-              </li>
-              <li className="relative flex items-center gap-3">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white">
-                  <i className="fa-solid fa-check" />
-                </span>
-                <span className="flex-1 text-sm">
-                  <b className="block text-forest-900">
-                    One week to go
-                  </b>
-                  <span className="text-xs text-ink-500">
-                    Sent today · 412 sent · 58% opened so far
-                  </span>
-                </span>
-              </li>
-              <li className="relative flex items-center gap-3">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-400 text-xs text-forest-950">
-                  <i className="fa-regular fa-clock" />
-                </span>
-                <span className="flex-1 text-sm">
-                  <b className="block text-forest-900">
-                    See you tomorrow
-                  </b>
-                  <span className="text-xs text-ink-500">
-                    Fri 27 Nov, 10:00 AM · directions &amp; parking
-                  </span>
-                </span>
-              </li>
-              <li className="relative flex items-center gap-3">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-xs text-ink-500 ring-1 ring-ink-100">
-                  <i className="fa-regular fa-heart" />
-                </span>
-                <span className="flex-1 text-sm">
-                  <b className="block text-forest-900">
-                    Thank you + survey
-                  </b>
-                  <span className="text-xs text-ink-500">
-                    Sun 29 Nov · attendees only
-                  </span>
-                </span>
-              </li>
-            </ol>
+            <div className="mt-5 rounded-2xl bg-paper p-6 text-center">
+              <i className="fa-regular fa-envelope-open-text text-3xl text-ink-300" />
+              <p className="mt-3 text-sm text-ink-500">
+                Confirmation, reminder and thank-you emails for this event will show here once email follow-ups are switched on.
+              </p>
+            </div>
           </section>
         </div>
-      </div>
-    </main>
-    </SearchScope>
     </>
   );
 }

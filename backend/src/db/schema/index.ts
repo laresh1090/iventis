@@ -9,3 +9,4 @@
 export * from "./auth.ts";
 export * from "./email.ts";
 export * from "./rate-limit.ts";
+export * from "./events.ts";

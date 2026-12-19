@@ -18,7 +18,8 @@
     "./api": "./src/api/index.ts",
     "./api/openapi": "./src/api/openapi.ts",
     "./services/*": "./src/services/*.ts",
-    "./schemas/*": "./src/schemas/*.ts"
+    "./schemas/*": "./src/schemas/*.ts",
+    "./shared/*": "./src/shared/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

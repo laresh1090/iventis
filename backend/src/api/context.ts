@@ -87,3 +87,19 @@ export async function resolveWorkspace(ctx: UserContext, headers: Headers): Prom
 export function assertCan(ctx: WorkspaceContext, permission: Permission): void {
   if (!can(ctx.workspace.roles, permission)) throw errors.forbidden();
 }
+
+/**
+ * For server-rendered pages: the workspace context from the request headers,
+ * or why there is none ("login" / "onboarding"), so the page can redirect.
+ */
+export async function pageContext(
+  headers: Headers,
+): Promise<{ ctx: WorkspaceContext } | { redirect: "login" | "onboarding" }> {
+  const caller = await resolveCaller(headers, "page");
+  if (!caller.user) return { redirect: "login" };
+  try {
+    return { ctx: await resolveWorkspace(caller as UserContext, headers) };
+  } catch {
+    return { redirect: "onboarding" };
+  }
+}

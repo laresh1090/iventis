@@ -1,25 +1,39 @@
 "use client";
 
 /**
- * <EventBuilder />: the create-event form (UI only, no backend yet).
- * Inputs stay uncontrolled; after each edit the form is read once to derive
- * section ticks, completion, the live preview and readiness.
+ * <EventBuilder />: create and edit an event.
+ *
+ * Inputs stay uncontrolled. After each edit the form is read once to derive
+ * section ticks, completion, the live preview and readiness (read()), and,
+ * a moment later, saved (collect() -> POST /api/v1/events the first time,
+ * PATCH /api/v1/events/{id} after that). The first save swaps the address
+ * to /events/{id}/edit, so a reload keeps the draft.
  */
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import ballroomSetupImg from "@/assets/images/ballroom-setup.jpg";
-import dinnerSocialImg from "@/assets/images/dinner-social.jpg";
-import festivalPhonesImg from "@/assets/images/festival-phones.jpg";
-import keynoteScreenImg from "@/assets/images/keynote-screen.jpg";
-import meetupAudienceImg from "@/assets/images/meetup-audience.jpg";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { CURRENCIES, EVENT_CATEGORIES, TIME_ZONES, type EventDto, type EventFieldsInput } from "@iventis/backend/schemas/event";
 import peopleP1Img from "@/assets/images/people/p1.jpg";
 import peopleP4Img from "@/assets/images/people/p4.jpg";
-import workshopLoftImg from "@/assets/images/workshop-loft.jpg";
+import { authClient } from "@iventis/backend/auth/client";
+import { FormAlert } from "@/components/auth/auth-forms";
 import { Toggle } from "@/components/ui/toggle";
+import { COVER_LIBRARY, coverImage } from "@/lib/covers";
 
+/** UI format names ("venue") <-> API names ("in_person"). */
 type Format = "venue" | "online" | "hybrid";
+const TO_API = { venue: "in_person", online: "online", hybrid: "hybrid" } as const;
+const FROM_API = { in_person: "venue", online: "online", hybrid: "hybrid" } as const;
+type Currency = keyof typeof CURRENCIES;
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+/** The six library pictures offered in the picker, in the design's order. */
+const PICKER = ["ballroom-setup", "keynote-screen", "meetup-audience", "festival-phones", "workshop-loft", "dinner-social"] as const;
+
+/** Rows keep a stable React key; `id` is the server's id once saved. */
+type TicketRow = { key: number; id?: string; name: string; price: string; qty: string };
+type AgendaRow = { key: number; id?: string; time: string; session: string };
 type Snap = {
   done: Record<string, boolean>;
   pct: number;
@@ -52,7 +66,7 @@ const INITIAL: Snap = {
   price: "₦15,000",
 };
 
-function read(form: HTMLFormElement, format: Format): Snap {
+function read(form: HTMLFormElement, format: Format, currency: Currency): Snap {
   const val = (sel: string) => (form.querySelector<HTMLInputElement>(sel)?.value ?? "").trim();
   const sections = Array.from(form.querySelectorAll<HTMLElement>("[data-section]"));
 
@@ -88,49 +102,197 @@ function read(form: HTMLFormElement, format: Format): Snap {
     when: date ? date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (t ? " · " + date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "") : "",
     datechip: date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "Date",
     venue: format === "online" ? "Online event" : [val('[data-bind="venue"]'), val('[data-bind="city"]')].filter(Boolean).join(", "),
-    price: min === null ? "—" : min === 0 ? "Free" : "₦" + min.toLocaleString("en-NG"),
+    price: min === null ? "—" : min === 0 ? "Free" : CURRENCIES[currency] + min.toLocaleString("en-NG"),
   };
 }
 
-export function EventBuilder() {
+/** Reads the whole form into the API's shape. Half-typed values the API would refuse are left out. */
+function collect(
+  form: HTMLFormElement,
+  state: { format: Format; summary: string; tags: string[]; cover: string; currency: Currency },
+): EventFieldsInput {
+  const val = (sel: string) => (form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(sel)?.value ?? "").trim();
+  const pressed = (field: string) => form.querySelector(`[data-field="${field}"]`)?.getAttribute("aria-pressed") === "true";
+  const local = (date: string, time: string) => (date ? `${date}T${time || "00:00"}` : null);
+  const num = (v: string) => (v === "" ? null : Number(v));
+
+  const tickets = Array.from(form.querySelectorAll<HTMLElement>("[data-ticket]"))
+    .map((row) => {
+      const [name, price, qty] = Array.from(row.querySelectorAll("input")).map((i) => i.value.trim());
+      const capacity = num(qty ?? "");
+      return {
+        ...(row.dataset.ticketId ? { id: row.dataset.ticketId } : {}),
+        name: name ?? "",
+        priceMinor: Math.max(0, Math.round((num(price ?? "") ?? 0) * 100)),
+        capacity: capacity && capacity >= 1 ? Math.floor(capacity) : null,
+      };
+    })
+    .filter((t) => t.name !== "");
+
+  const agenda = Array.from(form.querySelectorAll<HTMLElement>("[data-agenda-row]"))
+    .map((row) => {
+      const [time, title] = Array.from(row.querySelectorAll("input")).map((i) => i.value.trim());
+      return { ...(row.dataset.agendaId ? { id: row.dataset.agendaId } : {}), time: time || null, title: title ?? "" };
+    })
+    .filter((a) => a.title !== "");
+
+  const title = val("#title");
+  const link = val("#link");
+  const payload: EventFieldsInput = {
+    ...(title ? { title } : {}),
+    category: (val("#category") || null) as EventFieldsInput["category"],
+    format: TO_API[state.format],
+    summary: state.summary,
+    description: val("#description"),
+    tags: state.tags,
+    startsLocal: local(val("#start-date"), val("#start-time")),
+    endsLocal: local(val("#end-date"), val("#end-time")),
+    timezone: val("#tz"),
+    venueName: val("#venue"),
+    address: val("#addr"),
+    city: val("#city"),
+    currency: state.currency,
+    showTicketsLeft: pressed("showTicketsLeft"),
+    absorbFees: pressed("absorbFees"),
+    cover: `library:${state.cover}`,
+    registrationForm: { phone: pressed("phone"), company: pressed("company") },
+    platforms: Array.from(form.querySelectorAll<HTMLInputElement>('input[name="platform"]:checked')).map(
+      (i) => i.value,
+    ) as EventFieldsInput["platforms"],
+    tickets,
+    agenda,
+  };
+  // An unfinished link ("https://zo") would be refused; save it once it is a full link.
+  if (link === "") payload.onlineUrl = null;
+  else if (/^https?:\/\/[^\s.]+\.\S+$/.test(link)) payload.onlineUrl = link;
+  return payload;
+}
+
+/** The message of an API error body, or a fallback. */
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: { message?: string } };
+    return body.error?.message ?? "Something went wrong. Please try again.";
+  } catch {
+    return "Something went wrong. Please try again.";
+  }
+}
+
+const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100" }];
+const NEW_AGENDA: AgendaRow[] = [
+  { key: 0, time: "18:00", session: "Doors open & networking" },
+  { key: 1, time: "18:45", session: "Keynote" },
+];
+
+export function EventBuilder({ initial = null }: { initial?: EventDto | null }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [snap, setSnap] = useState<Snap>(INITIAL);
-  const [format, setFormat] = useState<Format>("venue");
-  const [summary, setSummary] = useState("");
-  const [tags, setTags] = useState(["product", "startups"]);
-  const [tickets, setTickets] = useState([{ id: 0 }]);
-  const [agenda, setAgenda] = useState([
-    { id: 0, time: "18:00", session: "Doors open & networking" },
-    { id: 1, time: "18:45", session: "Keynote" },
-  ]);
-  const [cover, setCover] = useState<StaticImageData>(ballroomSetupImg);
+  const [format, setFormat] = useState<Format>(initial ? FROM_API[initial.format] : "venue");
+  const [summary, setSummary] = useState(initial?.summary ?? "");
+  const [tags, setTags] = useState(initial ? initial.tags : ["product", "startups"]);
+  const [currency, setCurrency] = useState<Currency>((initial?.currency as Currency) ?? "NGN");
+  const [tickets, setTickets] = useState<TicketRow[]>(() =>
+    initial
+      ? initial.tickets.map((t, i) => ({
+          key: i,
+          id: t.id,
+          name: t.name,
+          price: String(t.priceMinor / 100),
+          qty: t.capacity === null ? "" : String(t.capacity),
+        }))
+      : NEW_TICKETS,
+  );
+  const [agenda, setAgenda] = useState<AgendaRow[]>(() =>
+    initial ? initial.agenda.map((a, i) => ({ key: i, id: a.id, time: a.time ?? "", session: a.title })) : NEW_AGENDA,
+  );
+  const [cover, setCover] = useState<string>(initial?.cover?.replace(/^library:/, "") ?? "ballroom-setup");
   const [focusId, setFocusId] = useState<number | null>(null);
   const [edits, setEdits] = useState(0);
-  const [saving, setSaving] = useState(false);
   const [ivyBusy, setIvyBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [spy, setSpy] = useState<string | null>(null);
-  const nextId = useRef(2);
+  const nextId = useRef(Math.max(tickets.length, agenda.length) + 1);
+
+  // Saving: one request at a time. Saves asked for while one is waiting merge into it,
+  // so a burst of edits sends at most one request now and one right after.
+  const eventId = useRef<string | null>(initial?.id ?? null);
+  const [saveState, setSaveState] = useState<SaveState>(initial ? "saved" : "idle");
+  const [problem, setProblem] = useState<string | null>(null);
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const queued = useRef<Promise<boolean> | null>(null);
+  const isPublished = initial?.status === "published";
+  const { data: workspace } = authClient.useActiveOrganization();
+
+  // The newest values, for saves that run after a delay.
+  const latest = useRef({ format, summary, tags, cover, currency });
+  useEffect(() => {
+    latest.current = { format, summary, tags, cover, currency };
+  });
 
   const bump = () => setEdits((n) => n + 1);
 
-  // re-read the form after every edit (once the DOM has the new rows/values)
+  /** Sends the whole form once. */
+  const saveOnce = useCallback(async (): Promise<boolean> => {
+    const form = formRef.current;
+    if (!form) return false;
+    setSaveState("saving");
+    const body = JSON.stringify(collect(form, latest.current));
+    const headers = { "Content-Type": "application/json" };
+    const res = eventId.current
+      ? await fetch(`/api/v1/events/${eventId.current}`, { method: "PATCH", headers, body })
+      : await fetch("/api/v1/events", { method: "POST", headers, body });
+    if (!res.ok) {
+      setSaveState("error");
+      setProblem(await errorMessage(res));
+      return false;
+    }
+    const saved = (await res.json()) as EventDto;
+    if (!eventId.current) {
+      eventId.current = saved.id;
+      // Keep the draft on reload, without re-rendering the page.
+      window.history.replaceState(null, "", `/events/${saved.id}/edit`);
+    }
+    // New rows now have server ids: remember them so the next save updates instead of re-creating.
+    form.querySelectorAll<HTMLElement>("[data-ticket]").forEach((row) => {
+      const name = row.querySelector("input")?.value.trim();
+      const match = saved.tickets.find((t) => t.name === name);
+      if (match) row.dataset.ticketId = match.id;
+    });
+    form.querySelectorAll<HTMLElement>("[data-agenda-row]").forEach((row, i) => {
+      const id = saved.agenda[i]?.id;
+      if (id) row.dataset.agendaId = id;
+    });
+    setSaveState("saved");
+    setProblem(null);
+    return true;
+  }, []);
+
+  /** Queues a save after the one in progress (or joins the one already waiting). */
+  const save = useCallback((): Promise<boolean> => {
+    if (queued.current) return queued.current;
+    const next = chain.current.then(() => {
+      queued.current = null;
+      return saveOnce();
+    });
+    queued.current = next;
+    chain.current = next.catch(() => undefined);
+    return next;
+  }, [saveOnce]);
+
+  // re-read the form after every edit (once the DOM has the new rows/values), then save shortly after
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       if (!formRef.current) return;
-      setSnap(read(formRef.current, format));
-      if (edits > 0) {
-        setSaving(true);
-        timer = setTimeout(() => setSaving(false), 700);
-      }
+      setSnap(read(formRef.current, format, currency));
+      if (edits > 0) timer = setTimeout(() => void save(), 800);
     });
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [edits, format, summary, tickets, agenda]);
+  }, [edits, format, summary, tickets, agenda, currency, save]);
 
   // scrollspy for the section nav
   useEffect(() => {
@@ -151,18 +313,19 @@ export function EventBuilder() {
     if (!v) return;
     setTags((t) => [...t, v]);
     e.currentTarget.value = "";
+    bump();
   }
 
   function addTicket() {
-    const id = nextId.current++;
-    setTickets((t) => [...t, { id }]);
-    setFocusId(id);
+    const key = nextId.current++;
+    setTickets((t) => [...t, { key, name: "", price: "", qty: "" }]);
+    setFocusId(key);
   }
 
   function addSession() {
-    const id = nextId.current++;
-    setAgenda((a) => [...a, { id, time: "", session: "" }]);
-    setFocusId(id);
+    const key = nextId.current++;
+    setAgenda((a) => [...a, { key, time: "", session: "" }]);
+    setFocusId(key);
   }
 
   // "Write with Ivy" (scripted demo): types a summary from the title
@@ -180,14 +343,41 @@ export function EventBuilder() {
     type();
   }
 
-  function publish(e: FormEvent) {
+  /** "Publish & sync": save, publish, then open the event. A published event is only saved. */
+  async function publish(e: FormEvent) {
     e.preventDefault();
     setPublishing(true);
-    setTimeout(() => router.push("/events"), 1200);
+    setProblem(null);
+    if (!(await save())) return setPublishing(false);
+    if (!isPublished) {
+      const res = await fetch(`/api/v1/events/${eventId.current}/publish`, { method: "POST" });
+      if (!res.ok) {
+        setProblem(await errorMessage(res));
+        return setPublishing(false);
+      }
+    }
+    router.push(`/events/${eventId.current}`);
+  }
+
+  /** "Save draft": save now and go back to the events list. */
+  async function saveDraft() {
+    if (edits === 0 && !eventId.current) return router.push("/events");
+    if (await save()) router.push("/events");
   }
 
   return (
-      <form ref={formRef} data-builder="" onSubmit={publish} onInput={bump} onChange={bump} className="px-4 pb-32 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+      <form
+        ref={formRef}
+        data-builder=""
+        onSubmit={publish}
+        onInput={bump}
+        onChange={bump}
+        // On/off toggles are buttons, which fire no input/change event.
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("[data-field]")) bump();
+        }}
+        className="px-4 pb-32 pt-8 sm:px-6 lg:px-8 lg:pt-10"
+      >
         <div className="mx-auto max-w-[1320px]">
           {/* header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -197,13 +387,21 @@ export function EventBuilder() {
                 Events
               </Link>
               <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">
-                Create event
+                {initial ? "Edit event" : "Create event"}
               </h1>
               <p className="mt-1 flex items-center gap-2 text-sm text-ink-500">
                 <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-semibold text-ink-700">
-                  Draft
+                  {isPublished ? "Published" : "Draft"}
                 </span>
-                <span data-autosave="">{saving ? "Saving…" : "All changes saved"}</span>
+                <span data-autosave="" aria-live="polite">
+                  {saveState === "saving"
+                    ? "Saving…"
+                    : saveState === "error"
+                      ? "Couldn't save. We'll retry on your next change."
+                      : saveState === "idle"
+                        ? "Saved as a draft as you type"
+                        : "All changes saved"}
+                </span>
               </p>
             </div>
             <div className="flex gap-2">
@@ -220,60 +418,26 @@ export function EventBuilder() {
           <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr] xl:grid-cols-[220px_1fr_340px]">
             {/* ============ <SectionNav /> ============ */}
             <nav aria-label="Event sections" className="iv-noscroll -mx-4 flex gap-2 overflow-x-auto px-4 lg:sticky lg:top-24 lg:mx-0 lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:px-0">
-              <a href="#s-basics" data-nav-link="" data-done={String(snap.done["s-basics"])} aria-current={spy === null ? undefined : spy === "s-basics" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Basics
-              </a>
-              <a href="#s-when" data-nav-link="" data-done={String(snap.done["s-when"])} aria-current={spy === null ? undefined : spy === "s-when" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Date &amp; time
-              </a>
-              <a href="#s-where" data-nav-link="" data-done={String(snap.done["s-where"])} aria-current={spy === null ? undefined : spy === "s-where" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Location
-              </a>
-              <a href="#s-tickets" data-nav-link="" data-done={String(snap.done["s-tickets"])} aria-current={spy === null ? undefined : spy === "s-tickets" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Tickets
-              </a>
-              <a href="#s-details" data-nav-link="" data-done={String(snap.done["s-details"])} aria-current={spy === null ? undefined : spy === "s-details" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Details &amp; agenda
-              </a>
-              <a href="#s-speakers" data-nav-link="" data-done={String(snap.done["s-speakers"])} aria-current={spy === null ? undefined : spy === "s-speakers" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Speakers
-              </a>
-              <a href="#s-media" data-nav-link="" data-done={String(snap.done["s-media"])} aria-current={spy === null ? undefined : spy === "s-media" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Media
-              </a>
-              <a href="#s-form" data-nav-link="" data-done={String(snap.done["s-form"])} aria-current={spy === null ? undefined : spy === "s-form" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Registration form
-              </a>
-              <a href="#s-publish" data-nav-link="" data-done={String(snap.done["s-publish"])} aria-current={spy === null ? undefined : spy === "s-publish" ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
-                <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
-                  <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
-                </span>
-                Publish &amp; sync
-              </a>
+              {(
+                [
+                ["s-basics", "Basics"],
+                ["s-when", "Date &amp; time"],
+                ["s-where", "Location"],
+                ["s-tickets", "Tickets"],
+                ["s-details", "Details &amp; agenda"],
+                ["s-speakers", "Speakers"],
+                ["s-media", "Media"],
+                ["s-form", "Registration form"],
+                ["s-publish", "Publish &amp; sync"],
+                ] as const
+              ).map(([id, label]) => (
+                <a key={id} href={`#${id}`} data-nav-link="" data-done={String(snap.done[id])} aria-current={spy === null ? undefined : spy === id ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
+                    <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 text-[9px] text-white group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500">
+                      <i className="fa-solid fa-check hidden group-data-[done=true]:inline" />
+                    </span>
+                    {label}
+                  </a>
+              ))}
             </nav>
             {/* ============ form sections ============ */}
             <div className="min-w-0 space-y-6">
@@ -293,7 +457,7 @@ export function EventBuilder() {
                         *
                       </span>
                     </label>
-                    <input id="title" data-bind="title" data-req="" maxLength={75} placeholder="e.g. Lagos Product Summit 2026" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-lg font-medium text-forest-900 outline-none transition placeholder:font-normal placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                    <input id="title" data-bind="title" data-req="" defaultValue={initial?.title === "Untitled event" ? "" : (initial?.title ?? "")} maxLength={75} placeholder="e.g. Lagos Product Summit 2026" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-lg font-medium text-forest-900 outline-none transition placeholder:font-normal placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                     <p className="mt-1.5 text-xs text-ink-500">
                       Eventbrite allows 75 characters, so we keep you inside that.
                     </p>
@@ -306,28 +470,15 @@ export function EventBuilder() {
                           *
                         </span>
                       </label>
-                      <select id="category" data-req="" className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+                      <select id="category" data-req="" defaultValue={initial?.category ?? ""} className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
                         <option value="">
                           Choose a category
                         </option>
-                        <option>
-                          Conference
-                        </option>
-                        <option>
-                          Meetup / networking
-                        </option>
-                        <option>
-                          Workshop / class
-                        </option>
-                        <option>
-                          Concert / performance
-                        </option>
-                        <option>
-                          Party / social
-                        </option>
-                        <option>
-                          Panel / talk
-                        </option>
+                        {Object.entries(EVENT_CATEGORIES).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
@@ -376,7 +527,7 @@ export function EventBuilder() {
                       {tags.map((t, i) => (
                         <span key={t + i} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
                           {t}
-                          <button type="button" data-remove="" onClick={() => setTags(tags.filter((_, j) => j !== i))} aria-label="Remove tag" className="text-brand-500 hover:text-forest-900">
+                          <button type="button" data-remove="" onClick={() => { setTags(tags.filter((_, j) => j !== i)); bump(); }} aria-label="Remove tag" className="text-brand-500 hover:text-forest-900">
                             <i className="fa-regular fa-xmark text-xs" />
                           </button>
                         </span>
@@ -403,8 +554,8 @@ export function EventBuilder() {
                       </span>
                     </label>
                     <div className="grid grid-cols-[1fr_120px] gap-2">
-                      <input id="start-date" type="date" data-bind="date" data-req="" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
-                      <input type="time" data-bind="time" data-req="" defaultValue="18:00" aria-label="Start time" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                      <input id="start-date" type="date" data-bind="date" data-req="" defaultValue={initial?.startsLocal?.slice(0, 10) ?? ""} className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                      <input id="start-time" type="time" data-bind="time" data-req="" defaultValue={initial?.startsLocal?.slice(11) ?? "18:00"} aria-label="Start time" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                     </div>
                   </div>
                   <div>
@@ -412,27 +563,20 @@ export function EventBuilder() {
                       Ends
                     </label>
                     <div className="grid grid-cols-[1fr_120px] gap-2">
-                      <input id="end-date" type="date" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
-                      <input type="time" defaultValue="21:00" aria-label="End time" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                      <input id="end-date" type="date" defaultValue={initial?.endsLocal?.slice(0, 10) ?? ""} className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                      <input id="end-time" type="time" defaultValue={initial?.endsLocal?.slice(11) ?? "21:00"} aria-label="End time" className="h-12 w-full rounded-xl border border-ink-100 px-3 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                     </div>
                   </div>
                   <div>
                     <label htmlFor="tz" className="mb-1.5 block text-sm font-medium text-forest-900">
                       Time zone
                     </label>
-                    <select id="tz" className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
-                      <option>
-                        (GMT+1) West Africa Time · Lagos
-                      </option>
-                      <option>
-                        (GMT+0) London
-                      </option>
-                      <option>
-                        (GMT+3) Nairobi
-                      </option>
-                      <option>
-                        (GMT-5) New York
-                      </option>
+                    <select id="tz" defaultValue={initial?.timezone ?? "Africa/Lagos"} className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+                      {Object.entries(TIME_ZONES).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div className="flex items-end">
@@ -468,7 +612,7 @@ export function EventBuilder() {
                       <div className="relative">
                         <i className="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300" />
                         {" "}
-                        <input id="venue" data-bind="venue" data-req="" placeholder="Search for a venue" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                        <input id="venue" data-bind="venue" data-req="" defaultValue={initial?.venueName ?? ""} placeholder="Search for a venue" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                       </div>
                     </div>
                     <div className="grid gap-5 @xl:grid-cols-2 group-data-[format-target=online]/loc:hidden">
@@ -476,13 +620,13 @@ export function EventBuilder() {
                         <label htmlFor="addr" className="mb-1.5 block text-sm font-medium text-forest-900">
                           Street address
                         </label>
-                        <input id="addr" placeholder="1 Water Corporation Dr" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                        <input id="addr" defaultValue={initial?.address ?? ""} placeholder="1 Water Corporation Dr" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                       </div>
                       <div>
                         <label htmlFor="city" className="mb-1.5 block text-sm font-medium text-forest-900">
                           City
                         </label>
-                        <input id="city" data-bind="city" placeholder="Lagos" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                        <input id="city" data-bind="city" defaultValue={initial?.city ?? ""} placeholder="Lagos" className="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                       </div>
                     </div>
                     <div className="hidden group-data-[format-target=hybrid]/loc:block group-data-[format-target=online]/loc:block">
@@ -495,7 +639,7 @@ export function EventBuilder() {
                       <div className="relative">
                         <i className="fa-regular fa-video pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300" />
                         {" "}
-                        <input id="link" type="url" placeholder="https://zoom.us/j/…" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
+                        <input id="link" type="url" defaultValue={initial?.onlineUrl ?? ""} placeholder="https://zoom.us/j/…" className="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
                       </div>
                       <p className="mt-1.5 text-xs text-ink-500">
                         <i className="fa-regular fa-lock mr-1" />
@@ -529,80 +673,48 @@ export function EventBuilder() {
                       Free, paid or invite-only. Prices sync to every platform.
                     </p>
                   </div>
-                  <select aria-label="Currency" className="h-10 rounded-full border border-ink-100 bg-white px-4 text-sm font-medium text-forest-900 outline-none focus:border-brand-500">
-                    <option>
-                      NGN ₦
-                    </option>
-                    <option>
-                      USD $
-                    </option>
-                    <option>
-                      GBP £
-                    </option>
-                    <option>
-                      KES KSh
-                    </option>
+                  <select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)} className="h-10 rounded-full border border-ink-100 bg-white px-4 text-sm font-medium text-forest-900 outline-none focus:border-brand-500">
+                    {Object.entries(CURRENCIES).map(([code, symbol]) => (
+                      <option key={code} value={code}>
+                        {code} {symbol}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div data-tickets="" className="mt-6 space-y-3">
-                  {tickets.map((t) =>
-                    t.id === 0 ? (
-                      <div key={t.id} data-ticket="" className="iv-ticket grid gap-3 rounded-2xl bg-paper p-4 @lg:grid-cols-[1.4fr_1fr_1fr_auto] @lg:items-end @lg:px-6" style={{ "--r": "10px", "--notch": "50%" }}>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Ticket name
-                          </label>
-                          <input data-req="" defaultValue="Early bird" autoFocus={t.id === focusId} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-medium text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Price (₦)
-                          </label>
-                          <input data-price="" type="number" min="0" defaultValue="15000" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Quantity
-                          </label>
-                          <input type="number" min="1" defaultValue="100" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <button type="button" data-remove-row="" onClick={() => tickets.length > 1 && setTickets(tickets.filter((x) => x.id !== t.id))} aria-label="Remove ticket" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-white hover:text-forest-900">
-                          <i className="fa-regular fa-trash-can" />
-                        </button>
+                  {tickets.map((t, i) => (
+                    // The first row is the one the "Tickets" tick checks, as in the design.
+                    <div key={t.key} data-ticket="" data-ticket-id={t.id} className="iv-ticket grid gap-3 rounded-2xl bg-paper p-4 @lg:grid-cols-[1.4fr_1fr_1fr_auto] @lg:items-end @lg:px-6" style={{ "--r": "10px", "--notch": "50%" }}>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-ink-500">
+                          Ticket name
+                        </label>
+                        <input data-req={i === 0 ? "" : undefined} defaultValue={t.name} placeholder={i === 0 ? undefined : "e.g. Standard"} autoFocus={t.key === focusId} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-medium text-forest-900 outline-none focus:border-brand-500" />
                       </div>
-                    ) : (
-                      <div key={t.id} data-ticket="" className="iv-ticket grid gap-3 rounded-2xl bg-paper p-4 @lg:grid-cols-[1.4fr_1fr_1fr_auto] @lg:items-end @lg:px-6" style={{ "--r": "10px", "--notch": "50%" }}>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Ticket name
-                          </label>
-                          <input placeholder="e.g. Standard" autoFocus={t.id === focusId} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-medium text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Price (₦)
-                          </label>
-                          <input data-price="" type="number" min="0" placeholder="0 = free" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-ink-500">
-                            Quantity
-                          </label>
-                          <input type="number" min="1" placeholder="100" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
-                        </div>
-                        <button type="button" data-remove-row="" onClick={() => tickets.length > 1 && setTickets(tickets.filter((x) => x.id !== t.id))} aria-label="Remove ticket" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-white hover:text-forest-900">
-                          <i className="fa-regular fa-trash-can" />
-                        </button>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-ink-500">
+                          Price ({CURRENCIES[currency]})
+                        </label>
+                        <input data-price="" type="number" min="0" defaultValue={t.price} placeholder={i === 0 ? undefined : "0 = free"} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
                       </div>
-                    ),
-                  )}
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-ink-500">
+                          Quantity
+                        </label>
+                        <input type="number" min="1" defaultValue={t.qty} placeholder={i === 0 ? undefined : "100"} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                      </div>
+                      <button type="button" data-remove-row="" onClick={() => tickets.length > 1 && setTickets(tickets.filter((x) => x.key !== t.key))} aria-label="Remove ticket" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-white hover:text-forest-900">
+                        <i className="fa-regular fa-trash-can" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
                 <button type="button" data-add-ticket="" onClick={addTicket} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest-900/15 py-3.5 text-sm font-semibold text-forest-900 transition hover:border-brand-400 hover:bg-brand-50/50">
                   <i className="fa-regular fa-plus" />
                   Add ticket type
                 </button>
                 <div className="mt-6 grid gap-3 @xl:grid-cols-2">
-                  <Toggle initial={true} data-toggle="" className="group flex items-center justify-between gap-3 rounded-2xl border border-ink-100 p-4 text-left transition aria-pressed:border-brand-500">
+                  <Toggle initial={initial?.showTicketsLeft ?? true} data-toggle="" data-field="showTicketsLeft" className="group flex items-center justify-between gap-3 rounded-2xl border border-ink-100 p-4 text-left transition aria-pressed:border-brand-500">
                     <span>
                       <b className="block text-sm text-forest-900">
                         Show tickets left
@@ -615,7 +727,7 @@ export function EventBuilder() {
                       <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5" />
                     </span>
                   </Toggle>
-                  <Toggle initial={false} data-toggle="" className="group flex items-center justify-between gap-3 rounded-2xl border border-ink-100 p-4 text-left transition aria-pressed:border-brand-500">
+                  <Toggle initial={initial?.absorbFees ?? false} data-toggle="" data-field="absorbFees" className="group flex items-center justify-between gap-3 rounded-2xl border border-ink-100 p-4 text-left transition aria-pressed:border-brand-500">
                     <span>
                       <b className="block text-sm text-forest-900">
                         Absorb platform fees
@@ -660,17 +772,17 @@ export function EventBuilder() {
                       <i className="fa-regular fa-image" />
                     </button>
                   </div>
-                  <textarea data-req="" rows={6} aria-label="Event description" placeholder="What will guests learn, see or do? Who is it for?" className="block w-full resize-y px-4 py-3 text-forest-900 outline-none placeholder:text-ink-300" />
+                  <textarea id="description" data-req="" rows={6} defaultValue={initial?.description ?? ""} aria-label="Event description" placeholder="What will guests learn, see or do? Who is it for?" className="block w-full resize-y px-4 py-3 text-forest-900 outline-none placeholder:text-ink-300" />
                 </div>
                 <h3 className="mt-8 font-display text-lg font-bold text-forest-900">
                   Agenda
                 </h3>
                 <ol data-agenda="" className="mt-3 space-y-2">
                   {agenda.map((r) => (
-                    <li key={r.id} data-agenda-row="" className="grid grid-cols-[96px_1fr_auto] items-center gap-2">
-                      <input type="time" defaultValue={r.time} autoFocus={r.id === focusId} aria-label="Time" className="h-11 rounded-lg border border-ink-100 px-2 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                    <li key={r.key} data-agenda-row="" data-agenda-id={r.id} className="grid grid-cols-[96px_1fr_auto] items-center gap-2">
+                      <input type="time" defaultValue={r.time} autoFocus={r.key === focusId} aria-label="Time" className="h-11 rounded-lg border border-ink-100 px-2 text-sm text-forest-900 outline-none focus:border-brand-500" />
                       <input defaultValue={r.session} aria-label="Session" className="h-11 min-w-0 rounded-lg border border-ink-100 px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
-                      <button type="button" data-remove-row="" onClick={() => agenda.length > 1 && setAgenda(agenda.filter((x) => x.id !== r.id))} aria-label="Remove session" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-paper">
+                      <button type="button" data-remove-row="" onClick={() => agenda.length > 1 && setAgenda(agenda.filter((x) => x.key !== r.key))} aria-label="Remove session" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-paper">
                         <i className="fa-regular fa-xmark" />
                       </button>
                     </li>
@@ -735,7 +847,7 @@ export function EventBuilder() {
                   We resize your cover for each platform automatically (2160×1080 for Eventbrite, square for Luma).
                 </p>
                 <div className="relative mt-6 h-56 overflow-hidden rounded-2xl sm:h-72">
-                  <Image data-cover="" src={cover} alt="Event cover" className="h-full w-full object-cover" sizes="100vw" />
+                  <Image data-cover="" src={coverImage(cover)} alt="Event cover" className="h-full w-full object-cover" sizes="100vw" />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest-950/60 to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-forest-900">
@@ -752,24 +864,11 @@ export function EventBuilder() {
                   Or pick from our library
                 </p>
                 <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  <button type="button" data-cover-pick="ballroom-setup" onClick={() => setCover(ballroomSetupImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === ballroomSetupImg ? "ring-brand-500" : "ring-transparent"}`}>
-                    <Image src={ballroomSetupImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
-                  <button type="button" data-cover-pick="keynote-screen" onClick={() => setCover(keynoteScreenImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === keynoteScreenImg ? "ring-brand-500" : "ring-transparent"} hover:ring-brand-300`}>
-                    <Image src={keynoteScreenImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
-                  <button type="button" data-cover-pick="meetup-audience" onClick={() => setCover(meetupAudienceImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === meetupAudienceImg ? "ring-brand-500" : "ring-transparent"} hover:ring-brand-300`}>
-                    <Image src={meetupAudienceImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
-                  <button type="button" data-cover-pick="festival-phones" onClick={() => setCover(festivalPhonesImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === festivalPhonesImg ? "ring-brand-500" : "ring-transparent"} hover:ring-brand-300`}>
-                    <Image src={festivalPhonesImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
-                  <button type="button" data-cover-pick="workshop-loft" onClick={() => setCover(workshopLoftImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === workshopLoftImg ? "ring-brand-500" : "ring-transparent"} hover:ring-brand-300`}>
-                    <Image src={workshopLoftImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
-                  <button type="button" data-cover-pick="dinner-social" onClick={() => setCover(dinnerSocialImg)} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === dinnerSocialImg ? "ring-brand-500" : "ring-transparent"} hover:ring-brand-300`}>
-                    <Image src={dinnerSocialImg} alt="" className="h-full w-full object-cover" sizes="100vw" />
-                  </button>
+                  {PICKER.map((key, i) => (
+                    <button key={key} type="button" data-cover-pick={key} onClick={() => { setCover(key); bump(); }} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === key ? "ring-brand-500" : "ring-transparent"}${i > 0 ? " hover:ring-brand-300" : ""}`}>
+                      <Image src={COVER_LIBRARY[key]!} alt="" className="h-full w-full object-cover" sizes="100vw" />
+                    </button>
+                  ))}
                 </div>
               </section>
               {/* 8. Registration form */}
@@ -800,7 +899,7 @@ export function EventBuilder() {
                     </span>
                   </li>
                   <li>
-                    <Toggle initial={true} data-toggle="" className="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500">
+                    <Toggle initial={initial?.registrationForm.phone ?? true} data-toggle="" data-field="phone" className="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500">
                       <i className="fa-regular fa-phone text-ink-500" />
                       <span className="flex-1 font-medium text-forest-900">
                         Phone number
@@ -811,7 +910,7 @@ export function EventBuilder() {
                     </Toggle>
                   </li>
                   <li>
-                    <Toggle initial={true} data-toggle="" className="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500">
+                    <Toggle initial={initial?.registrationForm.company ?? true} data-toggle="" data-field="company" className="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500">
                       <i className="fa-regular fa-building text-ink-500" />
                       <span className="flex-1 font-medium text-forest-900">
                         Company &amp; job title
@@ -862,8 +961,9 @@ export function EventBuilder() {
                         Your registration page
                       </b>
                       <span className="block truncate text-xs text-white/55">
-                        lagos-founders-meetup.iventis.co/
-                        <span data-preview="slug">{snap.slug}</span>
+                        {workspace?.slug ?? "your-workspace"}.iventis.co/
+                        {/* Published events keep their address; drafts follow the title. */}
+                        <span data-preview="slug">{isPublished ? initial!.slug : snap.slug}</span>
                       </span>
                     </span>
                     <span className="text-xs font-semibold text-brand-300">
@@ -883,7 +983,7 @@ export function EventBuilder() {
                           All required fields mapped
                         </span>
                       </span>
-                      <input type="checkbox" defaultChecked className="h-5 w-5 accent-brand-500" />
+                      <input type="checkbox" name="platform" value="eventbrite" defaultChecked={initial ? initial.platforms.includes("eventbrite") : true} className="h-5 w-5 accent-brand-500" />
                     </label>
                   </li>
                   <li>
@@ -899,7 +999,7 @@ export function EventBuilder() {
                           All required fields mapped
                         </span>
                       </span>
-                      <input type="checkbox" defaultChecked className="h-5 w-5 accent-brand-500" />
+                      <input type="checkbox" name="platform" value="luma" defaultChecked={initial ? initial.platforms.includes("luma") : true} className="h-5 w-5 accent-brand-500" />
                     </label>
                   </li>
                   <li>
@@ -927,7 +1027,7 @@ export function EventBuilder() {
                           Founders Lagos
                         </option>
                       </select>
-                      <input type="checkbox" className="h-5 w-5 accent-brand-500" />
+                      <input type="checkbox" name="platform" value="meetup" defaultChecked={initial ? initial.platforms.includes("meetup") : false} className="h-5 w-5 accent-brand-500" />
                     </label>
                   </li>
                   <li>
@@ -943,7 +1043,7 @@ export function EventBuilder() {
                           Posts from your company page
                         </span>
                       </span>
-                      <input type="checkbox" className="h-5 w-5 accent-brand-500" />
+                      <input type="checkbox" name="platform" value="linkedin" defaultChecked={initial ? initial.platforms.includes("linkedin") : false} className="h-5 w-5 accent-brand-500" />
                     </label>
                   </li>
                 </ul>
@@ -960,7 +1060,7 @@ export function EventBuilder() {
               </p>
               <div className="overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-forest-900/10">
                 <div className="relative h-52">
-                  <Image data-cover="" src={cover} alt="" className="h-full w-full object-cover" sizes="100vw" />
+                  <Image data-cover="" src={coverImage(cover)} alt="" className="h-full w-full object-cover" sizes="100vw" />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/20 to-transparent" />
                   <span className="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold uppercase text-forest-950" data-preview="datechip">{snap.datechip}</span>
                   <div className="absolute inset-x-4 bottom-4 text-white">
@@ -1034,14 +1134,21 @@ export function EventBuilder() {
                 <div data-completion-bar="" className="h-full rounded-full bg-gradient-to-r from-brand-500 to-gold-400 transition-all duration-500" style={{ width: snap.pct + "%" }} />
               </div>
             </div>
-            <button type="button" className="hidden rounded-full px-5 py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 transition hover:ring-forest-900/40 sm:block">
-              Save draft
-            </button>
-            <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-5 py-3 text-sm font-semibold text-forest-950 shadow-gold transition hover:bg-gold-300 sm:px-6">
+            {!isPublished && (
+              <button type="button" onClick={saveDraft} className="hidden rounded-full px-5 py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 transition hover:ring-forest-900/40 sm:block">
+                Save draft
+              </button>
+            )}
+            <button type="submit" disabled={publishing} className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-5 py-3 text-sm font-semibold text-forest-950 shadow-gold transition hover:bg-gold-300 sm:px-6">
               {publishing ? (
                 <>
                   <i className="fa-regular fa-rotate fa-spin" />
-                  Publishing…
+                  {isPublished ? "Saving…" : "Publishing…"}
+                </>
+              ) : isPublished ? (
+                <>
+                  <i className="fa-regular fa-check" />
+                  Save changes
                 </>
               ) : (
                 <>
@@ -1051,6 +1158,11 @@ export function EventBuilder() {
               )}
             </button>
           </div>
+          {problem && (
+            <div className="mx-auto max-w-[1320px] px-4 pb-3.5 sm:px-6 lg:px-8">
+              <FormAlert>{problem}</FormAlert>
+            </div>
+          )}
         </div>
       </form>
   );

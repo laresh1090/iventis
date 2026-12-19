@@ -37,7 +37,8 @@ export const errors = {
   forbidden: (message = "You don't have permission to do that.") => new AppError(403, "forbidden", message),
   notFound: (code: string, message: string) => new AppError(404, code, message),
   conflict: (code: string, message: string) => new AppError(409, code, message),
-  businessRule: (code: string, message: string) => new AppError(422, code, message),
+  businessRule: (code: string, message: string, details?: Record<string, unknown>) =>
+    new AppError(422, code, message, details),
   rateLimited: (retryAfterSeconds: number) =>
     new AppError(429, "rate_limited", "Too many requests. Please wait a moment and try again.", {
       retryAfterSeconds,

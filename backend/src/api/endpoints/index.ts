@@ -2,6 +2,7 @@
  * Every API endpoint, in one list. The OpenAPI document is built from it,
  * so an endpoint missing here is missing from the docs.
  */
+import * as events from "./events.ts";
 import { getMe } from "./me.ts";
 import { health } from "./system.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
@@ -12,4 +13,12 @@ export const endpoints = {
   listWorkspaces,
   getCurrentWorkspace,
   updateCurrentWorkspace,
+  listEvents: events.listEvents,
+  createEvent: events.createEvent,
+  getEvent: events.getEvent,
+  updateEvent: events.updateEvent,
+  publishEvent: events.publishEvent,
+  archiveEvent: events.archiveEvent,
+  duplicateEvent: events.duplicateEvent,
+  deleteEvent: events.deleteEvent,
 };
