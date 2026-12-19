@@ -60,3 +60,42 @@ export const doorStaff = ac.newRole({
 /** Role names as stored in the database. */
 export const roles = { organiser, editor, door_staff: doorStaff };
 export type RoleName = keyof typeof roles;
+
+/**
+ * A permission to check, e.g. { event: ["write"] } or { organization: ["update"] }.
+ * Only actions listed in `statements` above are accepted (TypeScript checks it).
+ */
+export type Permission = {
+  [K in keyof typeof statements]?: ReadonlyArray<(typeof statements)[K][number]>;
+};
+
+/**
+ * Role names from a membership row. Better Auth stores several roles as
+ * "editor,door_staff"; unknown names are ignored (they grant nothing).
+ */
+export function parseRoles(stored: string | null | undefined): RoleName[] {
+  return (stored ?? "")
+    .split(",")
+    .map((r) => r.trim())
+    .filter((r): r is RoleName => Object.hasOwn(roles, r));
+}
+
+type AnyRole = { authorize: (request: Permission) => { success: boolean } };
+
+/** True when at least one of the roles allows every action in `permission`. */
+export function can(roleNames: readonly RoleName[], permission: Permission): boolean {
+  return roleNames.some((name) => (roles[name] as unknown as AnyRole).authorize(permission).success);
+}
+
+/** Everything the roles allow, merged: { event: ["read", "write"], ... }. */
+export function permissionsOf(roleNames: readonly RoleName[]): Record<string, string[]> {
+  const merged: Record<string, Set<string>> = {};
+  for (const name of roleNames) {
+    const granted = (roles[name] as unknown as { statements: Record<string, readonly string[]> }).statements;
+    for (const [resource, actions] of Object.entries(granted)) {
+      merged[resource] ??= new Set();
+      for (const action of actions) merged[resource].add(action);
+    }
+  }
+  return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, [...v]]));
+}

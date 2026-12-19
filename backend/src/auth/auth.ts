@@ -18,6 +18,7 @@ import { db } from "../db/client.ts";
 import * as schema from "../db/schema/index.ts";
 import { sendEmail } from "../email/index.ts";
 import { env } from "../env.ts";
+import { authRateLimitStorage } from "../api/rate-limit.ts";
 import { ac, roles } from "./permissions.ts";
 
 export const AUTH_BASE_PATH = "/api/v1/auth";
@@ -60,6 +61,15 @@ export const auth = betterAuth({
   },
 
   socialProviders,
+
+  // Limit repeated login attempts. Counts live in Postgres (table rate_limit),
+  // so the limit holds across server restarts and multiple servers.
+  // Defaults: 100 requests per 10 seconds per IP; stricter built-in rules apply
+  // to sign-in, sign-up and password reset.
+  rateLimit: {
+    enabled: true,
+    customStorage: authRateLimitStorage,
+  },
 
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days ("Keep me logged in for 30 days")
