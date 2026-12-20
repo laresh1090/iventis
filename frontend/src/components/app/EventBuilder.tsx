@@ -18,6 +18,7 @@ import peopleP1Img from "@/assets/images/people/p1.jpg";
 import peopleP4Img from "@/assets/images/people/p4.jpg";
 import { authClient } from "@iventis/backend/auth/client";
 import { FormAlert } from "@/components/auth/auth-forms";
+import { apiError } from "@/lib/api";
 import { Toggle } from "@/components/ui/toggle";
 import { COVER_LIBRARY, coverImage } from "@/lib/covers";
 
@@ -169,14 +170,7 @@ function collect(
 }
 
 /** The message of an API error body, or a fallback. */
-async function errorMessage(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: { message?: string } };
-    return body.error?.message ?? "Something went wrong. Please try again.";
-  } catch {
-    return "Something went wrong. Please try again.";
-  }
-}
+const errorMessage = async (res: Response) => (await apiError(res)).message;
 
 const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100" }];
 const NEW_AGENDA: AgendaRow[] = [

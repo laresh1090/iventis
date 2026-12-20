@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 
-export type IdPrefix = "evt" | "tkt" | "agd";
+export type IdPrefix = "evt" | "tkt" | "agd" | "con" | "reg";
 
 export function newId(prefix: IdPrefix): string {
   const bytes = randomBytes(20);
@@ -22,4 +22,12 @@ export function newId(prefix: IdPrefix): string {
     if (b! < 252) out += ALPHABET[b! % 36];
   }
   return `${prefix}_${out}`;
+}
+
+/**
+ * A secret that must be unguessable, e.g. the ticket code behind a guest's QR
+ * code: 18 random bytes (144 bits) as 24 URL-safe characters.
+ */
+export function newSecret(): string {
+  return randomBytes(18).toString("base64url");
 }

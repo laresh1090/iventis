@@ -31,6 +31,11 @@ export type EndpointDef = {
   body?: z.ZodType;
   /** The success body. null means "no body" (204). */
   response: z.ZodType | null;
+  /**
+   * Media type of the success body. Default JSON. For "text/csv" the handler
+   * returns the file's text (a string) and sets Content-Disposition itself.
+   */
+  produces?: "application/json" | "text/csv";
   /** Success status. Default: 201 for POST, 204 when response is null, else 200. */
   successStatus?: number;
   /** Override the default limit, or false to switch it off (health checks). */

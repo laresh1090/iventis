@@ -118,6 +118,10 @@ export function handle<const E extends EndpointDef>(
       if (endpoint.response === null || response.status === 204) {
         return new Response(null, { status: response.status, headers });
       }
+      if (endpoint.produces === "text/csv") {
+        headers.set("Content-Type", "text/csv; charset=utf-8");
+        return new Response(result as string, { status: response.status, headers });
+      }
       // Outside production, check the handler returned what the endpoint promises,
       // so the API docs and the real responses never drift apart.
       if (env.NODE_ENV !== "production") {

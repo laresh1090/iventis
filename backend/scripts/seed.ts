@@ -13,17 +13,26 @@
  *
  * Events: the eight events from the design's Events page (four live, two
  * drafts, two past), dated relative to today so "live" events stay upcoming.
- * Guest and email demo data is added in the slices that create those tables.
+ *
+ * Guests: the design's numbers (412 for the summit, 96 for the design meetup,
+ * ...), added through the same services as the API: the six people named in
+ * the design one by one, everyone else through the CSV import. Every guest
+ * email ends in .test, a domain that can never receive mail, so later email
+ * features can't reach a real person by mistake.
+ * Email demo data is added in the slice that creates those tables.
  */
-import { eq, inArray, like } from "drizzle-orm";
+import { eq, inArray, like, sql } from "drizzle-orm";
 import { auth } from "../src/auth/auth.ts";
 import type { RoleName } from "../src/auth/permissions.ts";
 import { db, pool } from "../src/db/client.ts";
-import { emailOutbox, invitation, rateLimit, user, workspace } from "../src/db/schema/index.ts";
+import { emailOutbox, events, invitation, rateLimit, registrations, user, workspace } from "../src/db/schema/index.ts";
 import { env } from "../src/env.ts";
 import type { WorkspaceContext } from "../src/api/context.ts";
 import type { EventFieldsInput } from "../src/schemas/event.ts";
 import { createEvent, publishEvent } from "../src/services/events.ts";
+import { addGuest, importGuests } from "../src/services/guests.ts";
+import type { GuestSource } from "../src/schemas/guest.ts";
+import { toCsv } from "../src/lib/csv.ts";
 import { utcToLocal } from "../src/shared/time.ts";
 
 /** Every demo account uses this password. It is only ever used on your own computer. */
@@ -142,6 +151,7 @@ const DEMO_EVENTS: DemoEvent[] = [
       { name: "Early bird", priceMinor: naira(15_000), capacity: 100 },
       { name: "Standard", priceMinor: naira(25_000), capacity: 350 },
       { name: "VIP", priceMinor: naira(60_000), capacity: 50 },
+      { name: "Speakers & guests", priceMinor: 0, capacity: 20 },
     ],
     agenda: [
       { time: "09:00", title: "Registration & breakfast" },
@@ -250,11 +260,127 @@ async function createDemoEvents(seed: Awaited<ReturnType<typeof createDemoData>>
     activeWorkspaceId: seed.workspaceId,
     workspace: { id: seed.workspaceId, roles: ["organiser"] },
   };
+  const created = new Map<string, Awaited<ReturnType<typeof createEvent>>>();
   for (const { publish, ...input } of DEMO_EVENTS) {
     const event = await createEvent(ctx, input);
     if (publish) await publishEvent(ctx, event.id);
+    created.set(event.title, event);
   }
-  return DEMO_EVENTS.length;
+  return { ctx, created };
+}
+
+// ---------------------------------------------------------------- guests
+
+/** A small seeded random generator (mulberry32), so every seed run makes the same people. */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const FIRST = ["Adaeze", "Bola", "Chidi", "Damilola", "Emeka", "Funmi", "Gbenga", "Halima", "Ifeoma", "Jide", "Kemi", "Lanre", "Musa", "Ngozi", "Obinna", "Precious", "Rotimi", "Sade", "Tolu", "Uche", "Wale", "Yemi", "Zainab", "Kofi", "Ama", "Wanjiru", "Otieno", "Thandi", "Sipho", "Fatou", "Moussa", "Leila", "Omar", "Sarah", "James", "Grace", "David", "Mary", "Peter", "Ruth"];
+const LAST = ["Adeyemi", "Balogun", "Chukwu", "Danjuma", "Eze", "Fashola", "Garba", "Hassan", "Ibrahim", "Johnson", "Kalu", "Lawal", "Mohammed", "Nwosu", "Obi", "Okeke", "Olawale", "Onyeka", "Salami", "Tijani", "Udoh", "Yusuf", "Mensah", "Asante", "Kamau", "Ndlovu", "Diallo", "Traore", "Mwangi", "Owusu"];
+const COMPANIES = ["Paystack", "Flutterwave", "Andela", "Kuda", "Moniepoint", "Piggyvest", "Interswitch", "Cowrywise", "Konga", "Jumia", "Studio Nine", "Bloom Design", "Helium Health", "54gene", ""];
+
+/** A pool of 900 made-up people; events pick from it, so some people come to several events. */
+const POOL = (() => {
+  const rnd = random(2026);
+  const people: { name: string; email: string; company: string }[] = [];
+  for (let i = 0; people.length < 900; i++) {
+    const first = FIRST[Math.floor(rnd() * FIRST.length)]!;
+    const last = LAST[Math.floor(rnd() * LAST.length)]!;
+    people.push({
+      name: `${first} ${last}`,
+      email: `${first}.${last}.${i}@guests.demo.iventis.test`.toLowerCase(),
+      company: COMPANIES[Math.floor(rnd() * COMPANIES.length)]!,
+    });
+  }
+  return people;
+})();
+
+/** The six guests the design shows by name in the summit's guest table. */
+const NAMED_GUESTS: { name: string; email: string; company: string; ticket: string; source: GuestSource }[] = [
+  { name: "Amara Okafor", email: "amara.okafor@guests.demo.iventis.test", company: "Paystack", ticket: "VIP", source: "eventbrite" },
+  { name: "Daniel Reyes", email: "daniel.reyes@guests.demo.iventis.test", company: "Flutterwave", ticket: "Standard", source: "page" },
+  { name: "Chloe Martin", email: "chloe.martin@guests.demo.iventis.test", company: "Studio Nine", ticket: "Early bird", source: "luma" },
+  { name: "Tunde Bakare", email: "tunde.bakare@guests.demo.iventis.test", company: "", ticket: "Standard", source: "meetup" },
+  { name: "Marco Bianchi", email: "marco.bianchi@guests.demo.iventis.test", company: "Paystack", ticket: "Speakers & guests", source: "manual" },
+  { name: "Siobhan Kelly", email: "siobhan.kelly@guests.demo.iventis.test", company: "", ticket: "Standard", source: "linkedin" },
+];
+
+/** How many guests each event gets, per ticket type, and where they came from. */
+const GUEST_PLAN: Record<string, { tickets: Record<string, number>; offset: number }> = {
+  "Lagos Product Summit 2026": { tickets: { "Early bird": 100, Standard: 260, VIP: 40, "Speakers & guests": 12 }, offset: 0 },
+  "Design Meetup #14": { tickets: { General: 96 }, offset: 380 },
+  "Founders Supper Club": { tickets: { "Dinner seat": 42 }, offset: 120 },
+  "UX Workshop: Research Sprints": { tickets: { "Workshop seat": 18 }, offset: 470 },
+  "Lagos Tech Mixer": { tickets: { "Free entry": 300 }, offset: 200 },
+  "Community Awards Night": { tickets: { Guest: 520 }, offset: 340 },
+};
+
+/** Share of sign-ups per source, as on the dashboard ("Where sign-ups come from"). */
+const SOURCE_MIX: [GuestSource, number][] = [["page", 0.46], ["eventbrite", 0.31], ["luma", 0.15], ["meetup", 0.08]];
+
+/**
+ * Guests who signed up on the organiser's own page. That page arrives in a
+ * later phase and the API doesn't let organisers set "page" themselves, so the
+ * seed adds them another way and then changes the source here.
+ */
+async function markFromPage(where: ReturnType<typeof sql>) {
+  await db.update(registrations).set({ source: "page" }).where(where);
+}
+
+async function createDemoGuests(ctx: WorkspaceContext, created: Map<string, Awaited<ReturnType<typeof createEvent>>>) {
+  let total = 0;
+  for (const [title, plan] of Object.entries(GUEST_PLAN)) {
+    const event = created.get(title)!;
+    const rows: { person: (typeof POOL)[number]; ticket: string }[] = [];
+    const named = title === "Lagos Product Summit 2026" ? NAMED_GUESTS : [];
+    let next = plan.offset;
+    for (const [ticket, n] of Object.entries(plan.tickets)) {
+      const own = named.filter((g) => g.ticket === ticket).length;
+      for (let i = 0; i < n - own; i++) rows.push({ person: POOL[next++ % POOL.length]!, ticket });
+    }
+
+    // The named guests first, one by one (like "Add guest" in the app).
+    for (const g of named) {
+      const guest = await addGuest(ctx, event.id, {
+        email: g.email,
+        name: g.name,
+        company: g.company || null,
+        ticketTypeId: event.tickets.find((t) => t.name === g.ticket)!.id,
+        source: g.source === "page" ? "manual" : g.source,
+      });
+      if (g.source === "page") await markFromPage(sql`${registrations.id} = ${guest.id}`);
+    }
+
+    // Everyone else through the CSV import, one file per source.
+    let start = 0;
+    for (const [i, [source, share]] of SOURCE_MIX.entries()) {
+      const end = i === SOURCE_MIX.length - 1 ? rows.length : start + Math.round(rows.length * share);
+      const part = rows.slice(start, end);
+      start = end;
+      if (part.length === 0) continue;
+      const csv = toCsv([["Name", "Email", "Company", "Ticket"], ...part.map((r) => [r.person.name, r.person.email, r.person.company, r.ticket])]);
+      await importGuests(ctx, event.id, { csv, source: source === "page" ? "import" : source, dryRun: false });
+      if (source === "page") {
+        await markFromPage(sql`${registrations.eventId} = ${event.id} and ${registrations.source} = 'import'`);
+      }
+    }
+    total += rows.length + named.length;
+  }
+
+  // Spread registration times over the four weeks before each event (or before today).
+  await db.execute(sql`
+    update ${registrations} r
+    set created_at = least(now(), coalesce(e.starts_at, now())) - (random() * interval '28 days') - interval '1 hour'
+    from ${events} e
+    where e.id = r.event_id and e.workspace_id = ${ctx.workspace.id}
+  `);
+  return total;
 }
 
 async function main() {
@@ -262,9 +388,12 @@ async function main() {
   console.log(`Seeding ${new URL(env.DATABASE_URL).pathname.slice(1)} ...`);
   await removeDemoData();
   const seed = await createDemoData();
-  const eventCount = await createDemoEvents(seed);
+  const { ctx, created } = await createDemoEvents(seed);
+  const guestCount = await createDemoGuests(ctx, created);
 
-  console.log(`\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${eventCount} events`);
+  console.log(
+    `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events and ${guestCount} guests`,
+  );
   console.table(DEMO_PEOPLE.map((p) => ({ name: p.name, email: p.email, role: p.role })));
   console.log(`Password for every demo account: ${DEMO_PASSWORD}`);
   console.log(`Log in at ${env.APP_URL}/login`);

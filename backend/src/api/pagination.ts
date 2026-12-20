@@ -8,7 +8,7 @@
  * Lists are ordered by (created_at, id). The cursor is the last row's pair,
  * encoded as URL-safe base64. Clients must treat it as an opaque string.
  */
-import { and, eq, gt, or, type SQL } from "drizzle-orm";
+import { and, eq, gt, lt, or, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { errors } from "./errors.ts";
@@ -50,6 +50,12 @@ export function decodeCursor(cursor: string | undefined): Cursor | null {
 export function afterCursor(createdAt: PgColumn, id: PgColumn, cursor: Cursor | null): SQL | undefined {
   if (!cursor) return undefined;
   return or(gt(createdAt, cursor.createdAt), and(eq(createdAt, cursor.createdAt), gt(id, cursor.id)));
+}
+
+/** The same for lists ordered newest first: (createdAt desc, id desc). */
+export function beforeCursor(createdAt: PgColumn, id: PgColumn, cursor: Cursor | null): SQL | undefined {
+  if (!cursor) return undefined;
+  return or(lt(createdAt, cursor.createdAt), and(eq(createdAt, cursor.createdAt), lt(id, cursor.id)));
 }
 
 /**

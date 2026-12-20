@@ -87,7 +87,10 @@ export function buildOpenApiDocument(endpoints: Record<string, EndpointDef>, ser
         : undefined,
       responses: {
         [status]: e.response
-          ? { description: "Success", content: { "application/json": { schema: toSchema(e.response, "output") } } }
+          ? {
+              description: "Success",
+              content: { [e.produces ?? "application/json"]: { schema: toSchema(e.response, "output") } },
+            }
           : { description: "Success, no body" },
         ...Object.fromEntries(
           [...new Set(errorCodes)]

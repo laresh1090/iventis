@@ -36,7 +36,8 @@ export const errors = {
   unauthorized: (message = "Please log in to continue.") => new AppError(401, "unauthorized", message),
   forbidden: (message = "You don't have permission to do that.") => new AppError(403, "forbidden", message),
   notFound: (code: string, message: string) => new AppError(404, code, message),
-  conflict: (code: string, message: string) => new AppError(409, code, message),
+  conflict: (code: string, message: string, details?: Record<string, unknown>) =>
+    new AppError(409, code, message, details),
   businessRule: (code: string, message: string, details?: Record<string, unknown>) =>
     new AppError(422, code, message, details),
   rateLimited: (retryAfterSeconds: number) =>

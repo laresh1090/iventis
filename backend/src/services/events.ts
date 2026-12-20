@@ -6,11 +6,12 @@
  *   - an event can be addressed by its id (evt_...) or its slug;
  *   - ticket types and agenda items are saved in the same transaction as the event,
  *     so a half-saved event can never exist;
- *   - a published event must stay publishable: an edit that would break that is refused.
+ *   - a published event must stay publishable: an edit that would break that is refused;
+ *   - a ticket type that guests hold can't be removed, nor made smaller than what is sold.
  */
-import { and, asc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/client.ts";
-import { agendaItems, events, ticketTypes } from "../db/schema/index.ts";
+import { agendaItems, events, registrations, ticketTypes } from "../db/schema/index.ts";
 import type { WorkspaceContext } from "../api/context.ts";
 import { errors } from "../api/errors.ts";
 import { afterCursor, decodeCursor, toPage, type PageQuery } from "../api/pagination.ts";
@@ -22,7 +23,11 @@ import { localToUtc, utcToLocal } from "../shared/time.ts";
 type EventRow = typeof events.$inferSelect;
 type TicketRow = typeof ticketTypes.$inferSelect;
 type AgendaRow = typeof agendaItems.$inferSelect;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Registered (not cancelled) guests per event, in total and per ticket type. */
+type GuestCounts = { total: number; byTicket: Map<string, number> };
+const NO_GUESTS: GuestCounts = { total: 0, byTicket: new Map() };
 
 // ---------------------------------------------------------------- reading
 
@@ -49,7 +54,7 @@ function readinessOf(row: EventRow, tickets: Pick<TicketRow, "name">[]) {
   });
 }
 
-function toSummary(row: EventRow, tickets: TicketRow[]): EventSummaryDto {
+function toSummary(row: EventRow, tickets: TicketRow[], guests: GuestCounts = NO_GUESTS): EventSummaryDto {
   const capacity = tickets.length && tickets.every((t) => t.capacity !== null)
     ? tickets.reduce((sum, t) => sum + t.capacity!, 0)
     : null;
@@ -70,7 +75,7 @@ function toSummary(row: EventRow, tickets: TicketRow[]): EventSummaryDto {
     currency: row.currency,
     platforms: row.platforms,
     capacity,
-    registered: 0, // guests arrive in the next slice of Phase 1
+    registered: guests.total,
     minPriceMinor: tickets.length ? Math.min(...tickets.map((t) => t.priceMinor)) : null,
     readiness: (({ pct, missing, canPublish, blocking }) => ({ pct, missing, canPublish, blocking }))(
       readinessOf(row, tickets),
@@ -79,9 +84,9 @@ function toSummary(row: EventRow, tickets: TicketRow[]): EventSummaryDto {
   };
 }
 
-function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[]): EventDto {
+function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[], guests: GuestCounts = NO_GUESTS): EventDto {
   return {
-    ...toSummary(row, tickets),
+    ...toSummary(row, tickets, guests),
     category: row.category,
     summary: row.summary,
     description: row.description,
@@ -94,13 +99,13 @@ function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[]): EventD
     registrationForm: row.registrationForm,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
-    tickets: tickets.map((t) => ({ id: t.id, name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, sold: 0 })),
+    tickets: tickets.map((t) => ({ id: t.id, name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, sold: guests.byTicket.get(t.id) ?? 0 })),
     agenda: agenda.map((a) => ({ id: a.id, time: a.time, title: a.title })),
   };
 }
 
 /** Finds an event of this workspace by id or slug, or throws 404. */
-async function findRow(ctx: WorkspaceContext, idOrSlug: string, tx: Tx | typeof db = db): Promise<EventRow> {
+export async function findEventRow(ctx: WorkspaceContext, idOrSlug: string, tx: Tx | typeof db = db): Promise<EventRow> {
   const [row] = await tx
     .select()
     .from(events)
@@ -116,23 +121,41 @@ async function findRow(ctx: WorkspaceContext, idOrSlug: string, tx: Tx | typeof 
 }
 
 async function childrenOf(eventIds: string[], tx: Tx | typeof db = db) {
-  if (eventIds.length === 0) return { tickets: new Map<string, TicketRow[]>(), agenda: new Map<string, AgendaRow[]>() };
-  const [ticketRows, agendaRows] = await Promise.all([
+  if (eventIds.length === 0) {
+    return {
+      tickets: new Map<string, TicketRow[]>(),
+      agenda: new Map<string, AgendaRow[]>(),
+      guests: new Map<string, GuestCounts>(),
+    };
+  }
+  const [ticketRows, agendaRows, countRows] = await Promise.all([
     tx.select().from(ticketTypes).where(inArray(ticketTypes.eventId, eventIds)).orderBy(asc(ticketTypes.position)),
     tx.select().from(agendaItems).where(inArray(agendaItems.eventId, eventIds)).orderBy(asc(agendaItems.position)),
+    tx
+      .select({ eventId: registrations.eventId, ticketTypeId: registrations.ticketTypeId, n: count() })
+      .from(registrations)
+      .where(and(inArray(registrations.eventId, eventIds), eq(registrations.status, "registered")))
+      .groupBy(registrations.eventId, registrations.ticketTypeId),
   ]);
+  const guests = new Map<string, GuestCounts>();
+  for (const c of countRows) {
+    const g = guests.get(c.eventId) ?? { total: 0, byTicket: new Map<string, number>() };
+    g.total += c.n;
+    if (c.ticketTypeId) g.byTicket.set(c.ticketTypeId, c.n);
+    guests.set(c.eventId, g);
+  }
   const group = <T extends { eventId: string }>(rows: T[]) => {
     const map = new Map<string, T[]>();
     for (const r of rows) map.set(r.eventId, [...(map.get(r.eventId) ?? []), r]);
     return map;
   };
-  return { tickets: group(ticketRows), agenda: group(agendaRows) };
+  return { tickets: group(ticketRows), agenda: group(agendaRows), guests };
 }
 
 export async function getEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
-  const row = await findRow(ctx, idOrSlug);
-  const { tickets, agenda } = await childrenOf([row.id]);
-  return toDto(row, tickets.get(row.id) ?? [], agenda.get(row.id) ?? []);
+  const row = await findEventRow(ctx, idOrSlug);
+  const { tickets, agenda, guests } = await childrenOf([row.id]);
+  return toDto(row, tickets.get(row.id) ?? [], agenda.get(row.id) ?? [], guests.get(row.id));
 }
 
 /** SQL condition for one phase (all = everything except archived). */
@@ -174,8 +197,8 @@ export async function listEvents(ctx: WorkspaceContext, query: PageQuery & { pha
     )
     .orderBy(asc(events.createdAt), asc(events.id))
     .limit(query.limit + 1);
-  const { tickets } = await childrenOf(rows.slice(0, query.limit).map((r) => r.id));
-  return toPage(rows, query.limit, (r) => r, (r) => toSummary(r, tickets.get(r.id) ?? []));
+  const { tickets, guests } = await childrenOf(rows.slice(0, query.limit).map((r) => r.id));
+  return toPage(rows, query.limit, (r) => r, (r) => toSummary(r, tickets.get(r.id) ?? [], guests.get(r.id)));
 }
 
 /**
@@ -189,8 +212,8 @@ export async function eventBoard(ctx: WorkspaceContext) {
     .from(events)
     .where(and(eq(events.workspaceId, ctx.workspace.id), ne(events.status, "archived")))
     .limit(300);
-  const { tickets } = await childrenOf(rows.map((r) => r.id));
-  const items = rows.map((r) => toSummary(r, tickets.get(r.id) ?? []));
+  const { tickets, guests } = await childrenOf(rows.map((r) => r.id));
+  const items = rows.map((r) => toSummary(r, tickets.get(r.id) ?? [], guests.get(r.id)));
   const time = (v: string | null) => (v ? Date.parse(v) : Number.MAX_SAFE_INTEGER);
   const order = { live: 0, draft: 1, past: 2, archived: 3 } as const;
   items.sort((a, b) => {
@@ -244,22 +267,52 @@ function columnsFrom(input: EventFieldsInput, current: EventRow | null) {
   return { ...plain, timezone, startsAt, endsAt };
 }
 
-/** Saves the ticket list: keeps rows whose id is sent, adds new ones, deletes the rest. */
+/**
+ * Saves the ticket list: keeps rows whose id is sent, adds new ones, deletes the rest.
+ * Refuses (422) to delete a ticket type guests hold, or to make one smaller than
+ * what is already sold: guests would silently lose their ticket otherwise.
+ */
 async function saveTickets(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["tickets"]>) {
-  const existing = await tx.select({ id: ticketTypes.id }).from(ticketTypes).where(eq(ticketTypes.eventId, eventId));
+  const existing = await tx
+    .select({ id: ticketTypes.id, name: ticketTypes.name })
+    .from(ticketTypes)
+    .where(eq(ticketTypes.eventId, eventId))
+    .for("update"); // a guest can't take a ticket while we change the list
+  const soldRows = await tx
+    .select({ ticketTypeId: registrations.ticketTypeId, n: count() })
+    .from(registrations)
+    .where(and(eq(registrations.eventId, eventId), eq(registrations.status, "registered")))
+    .groupBy(registrations.ticketTypeId);
+  const sold = new Map(soldRows.map((r) => [r.ticketTypeId, r.n]));
   const existingIds = new Set(existing.map((t) => t.id));
   const keep = new Set<string>();
   for (const [position, t] of list.entries()) {
     const values = { name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, position };
     if (t.id && existingIds.has(t.id)) {
+      const n = sold.get(t.id) ?? 0;
+      if (t.capacity !== null && t.capacity < n) {
+        throw errors.businessRule(
+          "capacity_below_sold",
+          `"${t.name}" already has ${n} guests, so its quantity can't be lower than ${n}.`,
+          { ticketTypeId: t.id, sold: n },
+        );
+      }
       keep.add(t.id);
       await tx.update(ticketTypes).set(values).where(eq(ticketTypes.id, t.id));
     } else {
       await tx.insert(ticketTypes).values({ id: newId("tkt"), workspaceId: ctx.workspace.id, eventId, ...values });
     }
   }
-  const remove = [...existingIds].filter((id) => !keep.has(id));
-  if (remove.length) await tx.delete(ticketTypes).where(inArray(ticketTypes.id, remove));
+  const remove = existing.filter((t) => !keep.has(t.id));
+  const held = remove.find((t) => (sold.get(t.id) ?? 0) > 0);
+  if (held) {
+    throw errors.businessRule(
+      "ticket_has_guests",
+      `"${held.name}" has guests, so it can't be removed. Move or cancel those guests first.`,
+      { ticketTypeId: held.id, sold: sold.get(held.id) },
+    );
+  }
+  if (remove.length) await tx.delete(ticketTypes).where(inArray(ticketTypes.id, remove.map((t) => t.id)));
 }
 
 async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["agenda"]>) {
@@ -279,9 +332,9 @@ async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: 
 
 /** Reloads the event inside the transaction and refuses if a published event became incomplete. */
 async function finish(tx: Tx, ctx: WorkspaceContext, eventId: string): Promise<EventDto> {
-  const row = await findRow(ctx, eventId, tx);
-  const { tickets, agenda } = await childrenOf([eventId], tx);
-  const dto = toDto(row, tickets.get(eventId) ?? [], agenda.get(eventId) ?? []);
+  const row = await findEventRow(ctx, eventId, tx);
+  const { tickets, agenda, guests } = await childrenOf([eventId], tx);
+  const dto = toDto(row, tickets.get(eventId) ?? [], agenda.get(eventId) ?? [], guests.get(eventId));
   // Throwing inside the transaction rolls the whole edit back.
   if (row.status === "published" && !dto.readiness.canPublish) {
     throw errors.businessRule(
@@ -315,7 +368,7 @@ export async function createEvent(ctx: WorkspaceContext, input: EventFieldsInput
 
 export async function updateEvent(ctx: WorkspaceContext, idOrSlug: string, input: EventFieldsInput): Promise<EventDto> {
   return db.transaction(async (tx) => {
-    const current = await findRow(ctx, idOrSlug, tx);
+    const current = await findEventRow(ctx, idOrSlug, tx);
     if (current.status === "archived") {
       throw errors.businessRule("event_archived", "Archived events can't be edited.");
     }
@@ -349,7 +402,7 @@ export async function publishEvent(ctx: WorkspaceContext, idOrSlug: string): Pro
 }
 
 export async function archiveEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
-  const row = await findRow(ctx, idOrSlug);
+  const row = await findEventRow(ctx, idOrSlug);
   await db.update(events).set({ status: "archived" }).where(eq(events.id, row.id));
   return getEvent(ctx, row.id);
 }
@@ -382,7 +435,7 @@ export async function duplicateEvent(ctx: WorkspaceContext, idOrSlug: string): P
 
 /** Only drafts can be deleted; published events are archived instead, to keep their history. */
 export async function deleteEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<void> {
-  const row = await findRow(ctx, idOrSlug);
+  const row = await findEventRow(ctx, idOrSlug);
   if (row.status !== "draft") {
     throw errors.businessRule("archive_instead", "Only drafts can be deleted. Archive this event instead.");
   }

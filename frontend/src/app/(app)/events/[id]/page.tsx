@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppError } from "@iventis/backend/api";
 import { EVENT_CATEGORIES, type EventDto } from "@iventis/backend/schemas/event";
+import { can as roleCan } from "@iventis/backend/auth/permissions";
 import { getEvent } from "@iventis/backend/services/events";
+import { guestsBySource, listGuests } from "@iventis/backend/services/guests";
 import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
-import { SearchInput, SearchScope } from "@/components/ui/search";
+import { GuestsSection } from "@/components/app/guests";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
 import { requireWorkspace } from "@/lib/workspace";
@@ -20,7 +22,6 @@ type Params = { params: Promise<{ id: string }> };
 
 export default function EventPage({ params }: Params) {
   return (
-    <SearchScope>
     <main className="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="mx-auto max-w-[1320px]">
         <Link href="/events" className="inline-flex items-center gap-2 text-sm font-medium text-ink-500 hover:text-forest-900">
@@ -32,7 +33,6 @@ export default function EventPage({ params }: Params) {
         </Suspense>
       </div>
     </main>
-    </SearchScope>
   );
 }
 
@@ -44,8 +44,20 @@ async function EventDetail({ params }: Params) {
     throw err;
   });
   if (!event) notFound();
-  const workspace = await getWorkspace(ctx.workspace.id);
-  return <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} />;
+  const [workspace, guests, bySource] = await Promise.all([
+    getWorkspace(ctx.workspace.id),
+    listGuests(ctx, event.id, { limit: 25, status: "registered" }),
+    guestsBySource(ctx, event.id),
+  ]);
+  const roles = ctx.workspace.roles;
+  const can = {
+    write: roleCan(roles, { guest: ["write"] }),
+    import: roleCan(roles, { guest: ["import"] }),
+    export: roleCan(roles, { guest: ["export"] }),
+  };
+  return (
+    <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} guests={guests} bySource={bySource} can={can} />
+  );
 }
 
 const PLATFORM_ROW: Record<string, { name: string; className: string; content: React.ReactNode }> = {
@@ -57,7 +69,17 @@ const PLATFORM_ROW: Record<string, { name: string; className: string; content: R
 
 const FORMAT_LABEL = { in_person: "In person", online: "Online", hybrid: "Hybrid" } as const;
 
-function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: string }) {
+type DetailProps = {
+  event: EventDto;
+  workspaceSlug: string;
+  guests: Awaited<ReturnType<typeof listGuests>>;
+  /** Registered guests per source ("page", "eventbrite", ...). */
+  bySource: Awaited<ReturnType<typeof guestsBySource>>;
+  can: { write: boolean; import: boolean; export: boolean };
+};
+
+function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps) {
+  const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
   const days = e.startsAt ? daysUntil(e.startsAt, e.timezone) : null;
   const endTime =
     e.endsAt && e.endsLocal?.slice(0, 10) === e.startsLocal?.slice(0, 10)
@@ -202,7 +224,7 @@ function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: s
               Ticket revenue
             </p>
             <p className="mt-3 font-display text-4xl font-bold text-forest-900">
-              {money(0, e.currency, false)}
+              {money(revenue, e.currency, false)}
             </p>
             <p className="mt-2 text-xs text-ink-500">
               across all platforms
@@ -288,7 +310,7 @@ function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: s
                     </td>
                     <td className="py-3.5">
                       <b className="font-display text-lg text-forest-900">
-                        {e.registered}
+                        {bySource.page ?? 0}
                       </b>
                     </td>
                     <td className="py-3.5">
@@ -324,9 +346,15 @@ function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: s
                           </div>
                         </td>
                         <td className="py-3.5">
-                          <b className="font-display text-lg text-ink-300">
-                            —
-                          </b>
+                          {bySource[p as keyof typeof bySource] ? (
+                            <b className="font-display text-lg text-forest-900">
+                              {bySource[p as keyof typeof bySource]}
+                            </b>
+                          ) : (
+                            <b className="font-display text-lg text-ink-300">
+                              —
+                            </b>
+                          )}
                         </td>
                         <td className="py-3.5">
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500">
@@ -379,103 +407,12 @@ function Detail({ event: e, workspaceSlug }: { event: EventDto; workspaceSlug: s
           </section>
         </div>
         {/* ============ <GuestsTable /> ============ */}
-        <section id="guests" className="mt-6 scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-forest-900">
-                Guests
-              </h2>
-              <p className="text-sm text-ink-500">
-                Everyone registered for this event, from every platform, in one list.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
-                {" "}
-                <span className="sr-only">
-                  Search guests
-                </span>
-                {" "}
-                <i className="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300" />
-                {" "}
-                <SearchInput type="search" placeholder="Search guests" className="h-10 w-full rounded-full bg-paper pl-11 pr-4 text-sm text-forest-900 outline-none ring-1 ring-transparent transition placeholder:text-ink-300 focus:bg-white focus:ring-brand-500" />
-                {" "}
-              </label>
-              <select aria-label="Filter by source" className="h-10 rounded-full bg-paper px-4 text-sm font-medium text-forest-900 outline-none">
-                <option>
-                  All sources
-                </option>
-                <option>
-                  Your page
-                </option>
-                <option>
-                  Eventbrite
-                </option>
-                <option>
-                  Luma
-                </option>
-                <option>
-                  Meetup
-                </option>
-                <option>
-                  LinkedIn
-                </option>
-              </select>
-              <button type="button" className="inline-flex h-10 items-center gap-2 rounded-full bg-forest-900 px-4 text-sm font-semibold text-white hover:bg-forest-800">
-                <i className="fa-regular fa-arrow-down-to-line" />
-                Export
-              </button>
-            </div>
-          </div>
-          <div className="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-ink-500">
-                <tr className="border-b border-ink-100">
-                  <th className="pb-3 font-medium">
-                    Guest
-                  </th>
-                  <th className="pb-3 font-medium">
-                    Ticket
-                  </th>
-                  <th className="pb-3 font-medium">
-                    Source
-                  </th>
-                  <th className="pb-3 font-medium">
-                    Registered
-                  </th>
-                  <th className="pb-3 font-medium">
-                    Emails
-                  </th>
-                  <th className="pb-3 font-medium">
-                    Check-in
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink-100">
-                <tr>
-                  <td colSpan={6} className="py-10 text-center">
-                    <i className="fa-regular fa-user-group text-3xl text-ink-300" />
-                    <p className="mt-3 font-display text-lg font-bold text-forest-900">
-                      No guests yet
-                    </p>
-                    <p className="mt-1 text-ink-500">
-                      People who register, or that you add or import, show up here.
-                    </p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span className="text-ink-500">
-              Showing {e.registered} of {e.registered}
-            </span>
-            <Link href="/contacts" className="font-semibold text-brand-600 hover:text-brand-700">
-              Open in Contacts{" "}
-              <i className="fa-regular fa-arrow-right ml-1 text-xs" />
-            </Link>
-          </div>
-        </section>
+        <GuestsSection
+          event={{ id: e.id, title: e.title, timezone: e.timezone, open: e.status !== "archived" }}
+          tickets={e.tickets.map(({ id, name, capacity, sold }) => ({ id, name, capacity, sold }))}
+          initial={guests}
+          can={can}
+        />
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {/* ============ <TicketBreakdown /> ============ */}
           <section id="tickets" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">

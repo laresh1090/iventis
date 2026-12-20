@@ -3,6 +3,7 @@
  * so an endpoint missing here is missing from the docs.
  */
 import * as events from "./events.ts";
+import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
 import { health } from "./system.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
@@ -21,4 +22,9 @@ export const endpoints = {
   archiveEvent: events.archiveEvent,
   duplicateEvent: events.duplicateEvent,
   deleteEvent: events.deleteEvent,
+  listGuests: guests.listGuests,
+  addGuest: guests.addGuest,
+  cancelGuest: guests.cancelGuest,
+  importGuests: guests.importGuests,
+  exportGuests: guests.exportGuests,
 };
