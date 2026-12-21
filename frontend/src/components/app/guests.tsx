@@ -41,6 +41,7 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
   const filtered = q.trim() !== "" || source !== "";
   const first = useRef(true);
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: event.timezone });
+  const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: event.timezone });
 
   const query = (cursor?: string | null) => {
     const p = new URLSearchParams({ limit: String(PAGE_SIZE) });
@@ -216,8 +217,30 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
                     <i className="fa-regular fa-envelope mr-1" />
                     None yet
                   </td>
-                  <td className="py-3 text-xs text-ink-500">
-                    Not yet
+                  <td className="py-3 text-xs">
+                    <div className="flex items-center gap-2">
+                      {g.checkedInAt ? (
+                        <span className="whitespace-nowrap rounded-md bg-brand-50 px-2 py-0.5 font-medium text-brand-700">
+                          <i className="fa-solid fa-check mr-1 text-[10px]" />
+                          {clock.format(new Date(g.checkedInAt))}
+                          {g.checkinGate && ` · ${g.checkinGate}`}
+                        </span>
+                      ) : (
+                        <span className="text-ink-500">
+                          Not yet
+                        </span>
+                      )}
+                      <a
+                        href={`/t/${g.ticketCode}`}
+                        target="_blank"
+                        rel="noopener"
+                        title="Open their ticket (QR code)"
+                        aria-label={`Open ${g.name}'s ticket`}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-paper hover:text-forest-900"
+                      >
+                        <i className="fa-regular fa-ticket" />
+                      </a>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -50,6 +50,23 @@ const eventCount = sql<number>`(
   where r.contact_id = ${contactId} and r.status = 'registered'
 )`;
 
+/**
+ * An event "used check-in" once it is over and at least one guest was checked
+ * in. Only those events say anything about who came (see CONTACT_SEGMENTS).
+ * `e` is the events table's alias in the query around it.
+ */
+const trackedEvent = sql.raw(`(coalesce(e.ends_at, e.starts_at) < now()
+  and exists (select 1 from registrations x where x.event_id = e.id and x.checked_in_at is not null))`);
+
+/** True when the contact didn't come to the last finished event (that used check-in) they registered for. */
+const missedLastEvent = sql`coalesce((
+  select r.checked_in_at is null
+  from ${registrations} r join ${events} e on e.id = r.event_id
+  where r.contact_id = ${contactId} and r.status = 'registered' and ${trackedEvent}
+  order by e.starts_at desc
+  limit 1
+), false)`;
+
 /** WHERE condition for a segment. */
 function segmentWhere(segment: ContactSegment): SQL | undefined {
   switch (segment) {
@@ -66,6 +83,8 @@ function segmentWhere(segment: ContactSegment): SQL | undefined {
       return eq(contacts.firstSource, "eventbrite");
     case "speakers":
       return sql`exists (select 1 from unnest(${contacts.tags}) tag where lower(tag) in ('speaker', 'speakers', 'host', 'hosts'))`;
+    case "no_shows":
+      return missedLastEvent;
   }
 }
 
@@ -142,7 +161,14 @@ const initialsOf = (name: string) =>
 /** GET /contacts/overview: the five numbers at the top and the segment cards. */
 export async function contactsOverview(ctx: WorkspaceContext): Promise<ContactsOverview> {
   const mine = eq(contacts.workspaceId, ctx.workspace.id);
-  const [[totals], ...segmentRows] = await Promise.all([
+  const [[turnout], [totals], ...segmentRows] = await Promise.all([
+    db.execute<{ registered: number; arrived: number; events: number }>(sql`
+      select count(*)::int as registered,
+             (count(*) filter (where r.checked_in_at is not null))::int as arrived,
+             count(distinct e.id)::int as events
+      from ${registrations} r join ${events} e on e.id = r.event_id
+      where r.workspace_id = ${ctx.workspace.id} and r.status = 'registered' and ${trackedEvent}
+    `).then((r) => r.rows),
     db
       .select({
         total: sql<number>`count(*)::int`,
@@ -167,6 +193,7 @@ export async function contactsOverview(ctx: WorkspaceContext): Promise<ContactsO
     newThisMonth: totals?.newThisMonth ?? 0,
     cameBack: { count: totals?.cameBack ?? 0, pct: pct(totals?.cameBack ?? 0, total) },
     unsubscribed: { count: totals?.unsubscribed ?? 0, pct: pct(totals?.unsubscribed ?? 0, total) },
+    turnout: turnout?.events ? { pct: pct(turnout.arrived, turnout.registered), events: turnout.events } : null,
     segments: segmentRows,
   };
 }
@@ -222,6 +249,8 @@ export async function getContact(ctx: WorkspaceContext, id: string): Promise<Con
       guestId: registrations.id,
       source: registrations.source,
       status: registrations.status,
+      checkedInAt: registrations.checkedInAt,
+      tracked: sql<boolean>`coalesce((select ${trackedEvent} from ${events} e where e.id = ${registrations.eventId}), false)`,
       ticket: ticketTypes.name,
       event: events,
     })
@@ -236,6 +265,10 @@ export async function getContact(ctx: WorkspaceContext, id: string): Promise<Con
     city: row.city,
     notes: row.notes,
     unsubscribedAt: row.unsubscribedAt?.toISOString() ?? null,
+    turnout: {
+      attended: history.filter((h) => h.tracked && h.status === "registered" && h.checkedInAt).length,
+      of: history.filter((h) => h.tracked && h.status === "registered").length,
+    },
     history: history.map((h) => ({
       guestId: h.guestId,
       event: {
@@ -250,6 +283,8 @@ export async function getContact(ctx: WorkspaceContext, id: string): Promise<Con
       ticket: h.ticket,
       source: h.source as GuestSource,
       status: h.status as "registered" | "cancelled",
+      checkedInAt: h.checkedInAt?.toISOString() ?? null,
+      tracked: h.tracked,
     })),
   };
 }

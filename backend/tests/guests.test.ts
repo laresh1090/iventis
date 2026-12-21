@@ -275,7 +275,7 @@ describe("CSV export", () => {
     expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="guest-test(-\d+)?-guests-\d{4}-\d{2}-\d{2}\.csv"$/);
     const rows = parseCsv(await res.text());
-    expect(rows[0]).toEqual(["Name", "Email", "Phone", "Company", "Job title", "Ticket", "Source", "Registered", "Status"]);
+    expect(rows[0]).toEqual(["Name", "Email", "Phone", "Company", "Job title", "Ticket", "Source", "Registered", "Status", "Checked in"]);
     expect(rows[1]!.slice(0, 7)).toEqual(["'=HYPERLINK(\"http://evil\")", "x@export.test", "", "Acme, Inc.", "", "General", "Added by you"]);
     expect(rows[1]![8]).toBe("Registered");
   });

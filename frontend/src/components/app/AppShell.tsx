@@ -29,7 +29,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "On the day",
     items: [
-      { href: "/checkin/lagos-product-summit-2026", label: "Check-in", icon: "fa-qrcode" },
+      { href: "/checkin", label: "Check-in", icon: "fa-qrcode" },
       { href: "/analytics", label: "Analytics", icon: "fa-chart-mixed" },
     ],
   },

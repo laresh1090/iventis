@@ -19,13 +19,17 @@
  * the design one by one, everyone else through the CSV import. Every guest
  * email ends in .test, a domain that can never receive mail, so later email
  * features can't reach a real person by mistake.
+ *
+ * Check-in: the two past events have arrivals (about 78% and 71% came),
+ * scanned by Tunde at Gate A and Chloe at Gate B, so turnout, No-shows and the
+ * door's numbers have something to show. Upcoming events have none yet.
  * Email demo data is added in the slice that creates those tables.
  */
 import { eq, inArray, like, sql } from "drizzle-orm";
 import { auth } from "../src/auth/auth.ts";
 import type { RoleName } from "../src/auth/permissions.ts";
 import { db, pool } from "../src/db/client.ts";
-import { contacts, emailOutbox, events, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
+import { checkinScans, contacts, emailOutbox, events, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
 import { env } from "../src/env.ts";
 import type { WorkspaceContext } from "../src/api/context.ts";
 import type { EventFieldsInput } from "../src/schemas/event.ts";
@@ -414,6 +418,47 @@ async function finishDemoContacts(ctx: WorkspaceContext) {
   `);
 }
 
+/** Share of guests who came, per past event. */
+const TURNOUT: Record<string, number> = { "Lagos Tech Mixer": 78, "Community Awards Night": 71 };
+
+/**
+ * Arrivals for the past events: a fixed share of guests (picked by a hash of
+ * their id, so the same people every run), arriving from 30 minutes before the
+ * start to about two hours after, most in the first hour. Odd ones at Gate A
+ * by Tunde, even ones at Gate B by Chloe; each arrival is also in the scan log.
+ */
+async function createDemoCheckins(ctx: WorkspaceContext, created: Map<string, Awaited<ReturnType<typeof createEvent>>>) {
+  const staff = await db
+    .select({ id: user.id, email: user.email })
+    .from(user)
+    .where(inArray(user.email, [`tunde@${DEMO_DOMAIN}`, `chloe@${DEMO_DOMAIN}`]));
+  const tunde = staff.find((u) => u.email.startsWith("tunde"))!.id;
+  const chloe = staff.find((u) => u.email.startsWith("chloe"))!.id;
+  let total = 0;
+  for (const [title, pct] of Object.entries(TURNOUT)) {
+    const event = created.get(title)!;
+    const came = await db.execute(sql`
+      update ${registrations} r
+      set checked_in_at = e.starts_at - interval '30 minutes'
+            + (power((abs(hashtext(r.id || 'when')) % 1000) / 1000.0, 1.8) * interval '150 minutes'),
+          checkin_gate = case when abs(hashtext(r.id)) % 2 = 1 then 'Gate A' else 'Gate B' end,
+          checked_in_by = case when abs(hashtext(r.id)) % 2 = 1 then ${tunde} else ${chloe} end
+      from ${events} e
+      where e.id = r.event_id and r.event_id = ${event.id} and r.status = 'registered'
+        and abs(hashtext(r.id || 'came')) % 100 < ${pct}
+    `);
+    total += came.rowCount ?? 0;
+  }
+  await db.execute(sql`
+    insert into ${checkinScans} (id, workspace_id, event_id, scan_key, registration_id, user_id, gate, method, result, scanned_at)
+    select 'scn_' || substr(md5(r.id || 'scan'), 1, 20), r.workspace_id, r.event_id, 'seed-' || r.id, r.id,
+           r.checked_in_by, r.checkin_gate, 'qr', 'checked_in', r.checked_in_at
+    from ${registrations} r
+    where r.workspace_id = ${ctx.workspace.id} and r.checked_in_at is not null
+  `);
+  return total;
+}
+
 async function main() {
   refuseOutsideDevelopment();
   console.log(`Seeding ${new URL(env.DATABASE_URL).pathname.slice(1)} ...`);
@@ -422,9 +467,10 @@ async function main() {
   const { ctx, created } = await createDemoEvents(seed);
   const guestCount = await createDemoGuests(ctx, created);
   await finishDemoContacts(ctx);
+  const arrived = await createDemoCheckins(ctx, created);
 
   console.log(
-    `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events and ${guestCount} guests`,
+    `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events, ${guestCount} guests, ${arrived} checked in`,
   );
   console.table(DEMO_PEOPLE.map((p) => ({ name: p.name, email: p.email, role: p.role })));
   console.log(`Password for every demo account: ${DEMO_PASSWORD}`);

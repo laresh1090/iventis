@@ -89,7 +89,7 @@ describe("overview and segments", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ total: 3, newThisMonth: 3, cameBack: { count: 1, pct: 33.3 }, unsubscribed: { count: 0, pct: 0 } });
     const seg = Object.fromEntries(res.body.segments.map((s: { key: string; count: number }) => [s.key, s.count]));
-    expect(seg).toEqual({ all: 3, regulars: 1, vip: 1, eventbrite: 1, speakers: 0 });
+    expect(seg).toEqual({ all: 3, regulars: 1, vip: 1, eventbrite: 1, speakers: 0, no_shows: 0 });
     expect(res.body.segments.find((s: { key: string }) => s.key === "regulars").initials).toEqual(["AO"]);
   });
 });

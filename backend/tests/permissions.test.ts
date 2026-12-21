@@ -33,7 +33,7 @@ describe("can", () => {
 describe("permissionsOf", () => {
   it("merges the actions of all roles", () => {
     const merged = permissionsOf(["door_staff", "editor"]);
-    expect(merged.checkin).toEqual(["scan"]);
+    expect(merged.checkin).toEqual(["scan", "walk_in"]);
     expect(merged.event).toEqual(expect.arrayContaining(["read", "write", "publish"]));
     expect(merged.organization).toBeUndefined();
   });

@@ -106,6 +106,9 @@ export const guestSchema = z.object({
   status: z.enum(GUEST_STATUSES),
   registeredAt: z.string(),
   cancelledAt: z.string().nullable(),
+  checkedInAt: z.string().nullable().describe("When they arrived; null until checked in."),
+  checkinGate: z.string().nullable(),
+  ticketCode: z.string().describe("The secret behind their QR code. Their ticket is at /t/{ticketCode}."),
 });
 export type GuestDto = z.infer<typeof guestSchema>;
 

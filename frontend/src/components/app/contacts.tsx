@@ -152,7 +152,15 @@ export function ContactsBoard({ overview: initialOverview, initial, events, can 
               </dd>
             </div>
             <Stat label="Came back" value={`${Math.round(overview.cameBack.pct)}%`} note="registered for 2+ events" />
-            <Stat label="Avg. turnout" value="—" note="shows after check-in" />
+            {overview.turnout ? (
+              <Stat
+                label="Avg. turnout"
+                value={`${Math.round(overview.turnout.pct)}%`}
+                note={`across ${overview.turnout.events} past ${overview.turnout.events === 1 ? "event" : "events"}`}
+              />
+            ) : (
+              <Stat label="Avg. turnout" value="—" note="shows after check-in" />
+            )}
             <Stat label="Email opens" value="—" note="once emails are sent" />
             <Stat
               label="Unsubscribed"
@@ -203,19 +211,6 @@ export function ContactsBoard({ overview: initialOverview, initial, events, can 
                   </button>
                 );
               })}
-              <div aria-disabled="true" className="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left opacity-60 ring-1 ring-forest-900/10">
-                <div className="flex h-8 -space-x-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-ink-100 text-xs text-ink-500 ring-2 ring-white">
-                    <i className="fa-regular fa-user-clock" />
-                  </span>
-                </div>
-                <p className="mt-4 font-display text-lg font-bold text-forest-900">
-                  No-shows
-                </p>
-                <p className="text-sm text-ink-500">
-                  Shows after check-in
-                </p>
-              </div>
             </div>
           </section>
           {/* ============ <ContactsTable /> ============ */}
@@ -411,6 +406,7 @@ const SEGMENT_NOTE: Record<ContactSegment, string> = {
   vip: "Bought a VIP ticket · ",
   eventbrite: "First source · ",
   speakers: "Tagged speaker · ",
+  no_shows: "Missed their last event · ",
 };
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
@@ -531,8 +527,14 @@ function ContactDrawer({ canWrite, onChanged }: { canWrite: boolean; onChanged: 
 
 const STATUS_PILL = {
   cancelled: { text: "Cancelled", className: "bg-ink-100 text-ink-500" },
-  registered: { text: "Registered", className: "bg-brand-50 text-brand-700" },
+  registered: { text: "Registered", className: "bg-paper text-forest-900" },
+  attended: { text: "Attended", className: "bg-brand-50 text-brand-700" },
+  missed: { text: "Didn't come", className: "bg-gold-100 text-gold-700" },
 };
+
+/** Cancelled, attended or missed (finished events that used check-in), else registered. */
+const visit = (h: ContactDto["history"][number]): keyof typeof STATUS_PILL =>
+  h.status === "cancelled" ? "cancelled" : h.checkedInAt ? "attended" : h.tracked ? "missed" : "registered";
 
 function ContactProfile({ id, canWrite, onChanged }: { id: string; canWrite: boolean; onChanged: () => Promise<void> }) {
   const [contact, setContact] = useState<ContactDto | null>(null);
@@ -684,7 +686,13 @@ function ContactProfile({ id, canWrite, onChanged }: { id: string; canWrite: boo
             <dt className="text-[11px] text-ink-500">{contact.events === 1 ? "event" : "events"}</dt>
           </div>
           <div className="rounded-2xl bg-paper py-3">
-            <dd className="font-display text-2xl font-bold text-ink-300">—</dd>
+            {contact.turnout.of ? (
+              <dd className="font-display text-2xl font-bold text-forest-900">
+                {Math.round((contact.turnout.attended / contact.turnout.of) * 100)}%
+              </dd>
+            ) : (
+              <dd className="font-display text-2xl font-bold text-ink-300">—</dd>
+            )}
             <dt className="text-[11px] text-ink-500">turnout</dt>
           </div>
           <div className="rounded-2xl bg-paper py-3">
@@ -700,7 +708,7 @@ function ContactProfile({ id, canWrite, onChanged }: { id: string; canWrite: boo
         ) : (
           <ol className="mt-3 space-y-3">
             {contact.history.map((h) => {
-              const pill = STATUS_PILL[h.status];
+              const pill = STATUS_PILL[visit(h)];
               return (
                 <li key={h.guestId} className="flex items-center gap-3">
                   <Image src={coverImage(h.event.cover)} alt="" width={48} height={48} className="h-12 w-12 rounded-xl object-cover" sizes="48px" />

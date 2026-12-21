@@ -8,8 +8,10 @@ import { GUEST_SOURCES, normaliseEmail, type GuestSource } from "./guest.ts";
 const sourceKeys = Object.keys(GUEST_SOURCES) as [GuestSource, ...GuestSource[]];
 
 /**
- * Ready-made groups on the Contacts page. "No-shows" needs check-in data and
- * arrives with the check-in slice, so it isn't a filter yet.
+ * Ready-made groups on the Contacts page. "No-shows" are people who didn't
+ * come to the last finished event they registered for, counting only events
+ * where check-in was used (at least one guest checked in), so an event run
+ * without check-in doesn't make everyone a no-show.
  */
 export const CONTACT_SEGMENTS = {
   all: "All contacts",
@@ -17,6 +19,7 @@ export const CONTACT_SEGMENTS = {
   vip: "VIP buyers",
   eventbrite: "Found us on Eventbrite",
   speakers: "Speakers & hosts",
+  no_shows: "No-shows",
 } as const;
 export type ContactSegment = keyof typeof CONTACT_SEGMENTS;
 
@@ -152,6 +155,9 @@ export const contactSchema = contactRowSchema.extend({
   city: z.string().nullable(),
   notes: z.string().nullable(),
   unsubscribedAt: z.string().nullable(),
+  turnout: z
+    .object({ attended: z.number(), of: z.number() })
+    .describe("Of their finished events that used check-in, how many they came to."),
   history: z.array(
     z.object({
       guestId: z.string(),
@@ -167,6 +173,8 @@ export const contactSchema = contactRowSchema.extend({
       ticket: z.string().nullable(),
       source: z.enum(sourceKeys),
       status: z.enum(["registered", "cancelled"]),
+      checkedInAt: z.string().nullable(),
+      tracked: z.boolean().describe("The event is over and used check-in, so not checked in means they didn't come."),
     }),
   ),
 });
@@ -178,6 +186,10 @@ export const contactsOverviewSchema = z.object({
   total: z.number(),
   newThisMonth: z.number(),
   cameBack: share.describe("Registered for 2 or more events."),
+  turnout: z
+    .object({ pct: z.number(), events: z.number() })
+    .nullable()
+    .describe("Checked in ÷ registered, over finished events that used check-in. Null before any."),
   unsubscribed: share,
   segments: z.array(
     z.object({

@@ -8,8 +8,15 @@
  *                  where they signed up (source), and a ticket code for the QR
  *                  code used at check-in.
  *
+ *   checkin_scans  every scan at the door, good or bad, from every phone: the
+ *                  log behind "On the door" and the way offline phones sync
+ *                  (each scan carries the phone's own key, so sending it twice
+ *                  saves it once).
+ *
  * A person can be registered for an event only once (unique event + contact).
  * Cancelling keeps the row (status "cancelled") so history and counts stay true.
+ * A guest is "checked in" when registrations.checked_in_at is set; the first
+ * scan wins (see services/checkin.ts).
  */
 import { sql } from "drizzle-orm";
 import { index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
@@ -72,9 +79,13 @@ export const registrations = pgTable(
     // page | eventbrite | luma | meetup | linkedin | manual | import | walk_in
     source: text().notNull(),
     status: text().notNull().default("registered"), // registered | cancelled
-    // Secret code printed as the QR code on the ticket (check-in, next slice)
+    // Secret code printed as the QR code on the ticket (services/checkin.ts)
     ticketCode: text().notNull(),
     cancelledAt: timestamp({ withTimezone: true, precision: 3 }),
+    // Check-in: when they arrived (the phone's clock at the scan), who scanned them, at which gate
+    checkedInAt: timestamp({ withTimezone: true, precision: 3 }),
+    checkedInBy: text().references(() => user.id, { onDelete: "set null" }),
+    checkinGate: text(),
     addedBy: text().references(() => user.id, { onDelete: "set null" }),
     ...timestamps, // createdAt = when they registered
   },
@@ -84,5 +95,34 @@ export const registrations = pgTable(
     index("registrations_event_created_idx").on(t.eventId, t.createdAt, t.id),
     index("registrations_contact_idx").on(t.contactId),
     index("registrations_ticket_type_idx").on(t.ticketTypeId),
+    index("registrations_event_checked_in_idx").on(t.eventId, t.checkedInAt),
+    index("registrations_event_updated_idx").on(t.eventId, t.updatedAt),
+  ],
+);
+
+export const checkinScans = pgTable(
+  "checkin_scans",
+  {
+    id: text().primaryKey(), // scn_...
+    workspaceId: text()
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    eventId: text()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    // The phone's own id for this scan (a UUID). Unique, so a resent scan is saved once.
+    scanKey: text().notNull(),
+    registrationId: text().references(() => registrations.id, { onDelete: "set null" }),
+    userId: text().references(() => user.id, { onDelete: "set null" }),
+    gate: text(),
+    method: text().notNull(), // qr | search | walk_in | undo
+    // checked_in | already_in | not_found | other_event | cancelled | undone
+    result: text().notNull(),
+    scannedAt: timestamp({ withTimezone: true, precision: 3 }).notNull(), // the phone's clock
+    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(), // when the server got it
+  },
+  (t) => [
+    uniqueIndex("checkin_scans_workspace_key_idx").on(t.workspaceId, t.scanKey),
+    index("checkin_scans_event_scanned_idx").on(t.eventId, t.scannedAt),
   ],
 );

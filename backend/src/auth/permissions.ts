@@ -7,7 +7,8 @@
  *
  *   organiser   everything, including billing and deleting the workspace
  *   editor      events, guests, emails, contacts, listings; no billing or team
- *   door_staff  check-in only (can read events and guests to find people)
+ *   door_staff  check-in only (can read events and guests to find people, and
+ *               register walk-ins at the door)
  */
 import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements } from "better-auth/plugins/organization/access";
@@ -18,7 +19,7 @@ export const statements = {
   // Iventis actions
   event: ["read", "write", "publish", "delete"],
   guest: ["read", "write", "import", "export"],
-  checkin: ["scan"],
+  checkin: ["scan", "walk_in"],
   listing: ["read", "write", "publish"],
   email: ["read", "write", "send"],
   contact: ["read", "write", "export"],
@@ -35,7 +36,7 @@ export const organiser = ac.newRole({
   ac: ["create", "read", "update", "delete"],
   event: ["read", "write", "publish", "delete"],
   guest: ["read", "write", "import", "export"],
-  checkin: ["scan"],
+  checkin: ["scan", "walk_in"],
   listing: ["read", "write", "publish"],
   email: ["read", "write", "send"],
   contact: ["read", "write", "export"],
@@ -45,7 +46,7 @@ export const organiser = ac.newRole({
 export const editor = ac.newRole({
   event: ["read", "write", "publish"],
   guest: ["read", "write", "import", "export"],
-  checkin: ["scan"],
+  checkin: ["scan", "walk_in"],
   listing: ["read", "write", "publish"],
   email: ["read", "write", "send"],
   contact: ["read", "write", "export"],
@@ -54,7 +55,7 @@ export const editor = ac.newRole({
 export const doorStaff = ac.newRole({
   event: ["read"],
   guest: ["read"],
-  checkin: ["scan"],
+  checkin: ["scan", "walk_in"],
 });
 
 /** Role names as stored in the database. */

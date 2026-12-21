@@ -51,11 +51,15 @@ const guestColumns = {
   status: registrations.status,
   createdAt: registrations.createdAt,
   cancelledAt: registrations.cancelledAt,
+  checkedInAt: registrations.checkedInAt,
+  checkinGate: registrations.checkinGate,
+  ticketCode: registrations.ticketCode,
 };
 type GuestRow = { [K in keyof typeof guestColumns]: (typeof guestColumns)[K]["_"]["data"] | null } & {
   id: string;
   contactId: string;
   createdAt: Date;
+  ticketCode: string;
 };
 
 function toGuest(r: GuestRow): GuestDto {
@@ -72,6 +76,9 @@ function toGuest(r: GuestRow): GuestDto {
     status: r.status as GuestDto["status"],
     registeredAt: r.createdAt.toISOString(),
     cancelledAt: r.cancelledAt?.toISOString() ?? null,
+    checkedInAt: r.checkedInAt?.toISOString() ?? null,
+    checkinGate: r.checkinGate,
+    ticketCode: r.ticketCode,
   };
 }
 
@@ -339,7 +346,7 @@ export async function exportGuests(ctx: WorkspaceContext, eventRef: string): Pro
     timeStyle: "short",
   });
   const csv = toCsv([
-    ["Name", "Email", "Phone", "Company", "Job title", "Ticket", "Source", "Registered", "Status"],
+    ["Name", "Email", "Phone", "Company", "Job title", "Ticket", "Source", "Registered", "Status", "Checked in"],
     ...rows.map((r) => [
       r.name,
       r.email,
@@ -350,6 +357,7 @@ export async function exportGuests(ctx: WorkspaceContext, eventRef: string): Pro
       GUEST_SOURCES[r.source as GuestSource] ?? r.source,
       when.format(r.createdAt),
       r.status === "cancelled" ? "Cancelled" : "Registered",
+      r.checkedInAt ? when.format(r.checkedInAt) : "",
     ]),
   ]);
   const today = new Date().toISOString().slice(0, 10);
