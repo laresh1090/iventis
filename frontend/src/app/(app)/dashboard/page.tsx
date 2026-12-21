@@ -35,7 +35,7 @@ export default function DashboardPage() {
               4 events coming up · 126 new registrations since Monday
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             <ChoiceScope name="range" initial="1">
             <div data-tabs="range" role="tablist" aria-label="Date range" className="inline-flex rounded-full bg-white p-1 text-sm font-semibold ring-1 ring-forest-900/10">
               <ChoiceOption scope="range" value="0" role="tab" className="rounded-full px-3.5 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">

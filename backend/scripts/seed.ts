@@ -25,12 +25,13 @@ import { eq, inArray, like, sql } from "drizzle-orm";
 import { auth } from "../src/auth/auth.ts";
 import type { RoleName } from "../src/auth/permissions.ts";
 import { db, pool } from "../src/db/client.ts";
-import { emailOutbox, events, invitation, rateLimit, registrations, user, workspace } from "../src/db/schema/index.ts";
+import { contacts, emailOutbox, events, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
 import { env } from "../src/env.ts";
 import type { WorkspaceContext } from "../src/api/context.ts";
 import type { EventFieldsInput } from "../src/schemas/event.ts";
 import { createEvent, publishEvent } from "../src/services/events.ts";
 import { addGuest, importGuests } from "../src/services/guests.ts";
+import { tagContacts } from "../src/services/contacts.ts";
 import type { GuestSource } from "../src/schemas/guest.ts";
 import { toCsv } from "../src/lib/csv.ts";
 import { utcToLocal } from "../src/shared/time.ts";
@@ -383,6 +384,36 @@ async function createDemoGuests(ctx: WorkspaceContext, created: Map<string, Awai
   return total;
 }
 
+/** Tags from the design's Contacts page, contact dates and a few unsubscribes. */
+async function finishDemoContacts(ctx: WorkspaceContext) {
+  const idOf = async (email: string) =>
+    (await db.select({ id: contacts.id }).from(contacts).where(eq(contacts.email, email)))[0]!.id;
+  const tagged: [string, string[]][] = [
+    ["amara.okafor@guests.demo.iventis.test", ["VIP", "fintech"]],
+    ["daniel.reyes@guests.demo.iventis.test", ["product"]],
+    ["chloe.martin@guests.demo.iventis.test", ["design"]],
+    ["marco.bianchi@guests.demo.iventis.test", ["speaker", "VIP"]],
+    ["tunde.bakare@guests.demo.iventis.test", ["door staff"]],
+  ];
+  for (const [email, add] of tagged) await tagContacts(ctx, { ids: [await idOf(email)], add });
+
+  // Everyone holding a speaker ticket is tagged "speaker" (the "Speakers & hosts" segment).
+  const speakers = await db
+    .select({ id: registrations.contactId })
+    .from(registrations)
+    .innerJoin(ticketTypes, eq(ticketTypes.id, registrations.ticketTypeId))
+    .where(eq(ticketTypes.name, "Speakers & guests"));
+  if (speakers.length) await tagContacts(ctx, { ids: speakers.map((s) => s.id), add: ["speaker"] });
+
+  // A contact exists since their first registration; about 1.2% have unsubscribed (as in the design).
+  await db.execute(sql`
+    update ${contacts} c
+    set created_at = coalesce((select min(r.created_at) from ${registrations} r where r.contact_id = c.id), c.created_at),
+        unsubscribed_at = case when abs(hashtext(c.email)) % 1000 < 12 then now() - interval '3 days' end
+    where c.workspace_id = ${ctx.workspace.id}
+  `);
+}
+
 async function main() {
   refuseOutsideDevelopment();
   console.log(`Seeding ${new URL(env.DATABASE_URL).pathname.slice(1)} ...`);
@@ -390,6 +421,7 @@ async function main() {
   const seed = await createDemoData();
   const { ctx, created } = await createDemoEvents(seed);
   const guestCount = await createDemoGuests(ctx, created);
+  await finishDemoContacts(ctx);
 
   console.log(
     `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events and ${guestCount} guests`,

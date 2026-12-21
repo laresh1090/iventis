@@ -2,6 +2,7 @@
  * Every API endpoint, in one list. The OpenAPI document is built from it,
  * so an endpoint missing here is missing from the docs.
  */
+import * as contacts from "./contacts.ts";
 import * as events from "./events.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
@@ -27,4 +28,12 @@ export const endpoints = {
   cancelGuest: guests.cancelGuest,
   importGuests: guests.importGuests,
   exportGuests: guests.exportGuests,
+  contactsOverview: contacts.contactsOverview,
+  listContacts: contacts.listContacts,
+  getContact: contacts.getContact,
+  createContact: contacts.createContact,
+  updateContact: contacts.updateContact,
+  tagContacts: contacts.tagContacts,
+  importContacts: contacts.importContacts,
+  exportContacts: contacts.exportContacts,
 };

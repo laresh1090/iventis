@@ -11,12 +11,13 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { GUEST_SOURCES, type GuestDto, type GuestSource, type ImportResult } from "@iventis/backend/schemas/guest";
 import { FormAlert } from "@/components/auth/auth-forms";
 import { Drawer, DrawerClose, DrawerOpen, DrawerScope, DrawerScrim, useDrawer } from "@/components/ui/drawer";
 import { Toast, toast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { INPUT, initials, LABEL, SOURCE_PILL, Tab } from "./people-ui";
 
 type Page = { data: GuestDto[]; nextCursor: string | null; total: number };
 type TicketOption = { id: string; name: string; capacity: number | null; sold: number };
@@ -28,31 +29,7 @@ type Props = {
 };
 
 const PAGE_SIZE = 25;
-
-/** Source labels and colours, as in the design's guest table. */
-const SOURCE_PILL: Record<GuestSource, string> = {
-  page: "bg-brand-50 text-brand-700",
-  eventbrite: "bg-[#F05537]/10 text-[#C2381E]",
-  luma: "bg-ink-100 text-forest-900",
-  meetup: "bg-[#ED1C40]/10 text-[#B9122F]",
-  linkedin: "bg-[#0A66C2]/10 text-[#0A66C2]",
-  manual: "bg-gold-100 text-gold-700",
-  import: "bg-paper text-forest-900",
-  walk_in: "bg-ink-100 text-forest-900",
-};
 const FILTER_SOURCES: GuestSource[] = ["page", "eventbrite", "luma", "meetup", "linkedin", "manual", "import", "walk_in"];
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0]!.toUpperCase())
-    .filter((_, i, all) => i === 0 || i === all.length - 1)
-    .join("");
-
-const INPUT =
-  "h-12 w-full rounded-xl border border-ink-100 bg-white px-3 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-[invalid=true]:border-[#B42318]";
-const LABEL = "mb-1.5 block text-sm font-medium text-forest-900";
 
 export function GuestsSection({ event, tickets, initial, can }: Props) {
   const router = useRouter();
@@ -340,20 +317,6 @@ function AddGuestsDrawer({
           ))}
       </Drawer>
     </>
-  );
-}
-
-function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={on}
-      onClick={onClick}
-      className={`rounded-full px-4 py-2 transition ${on ? "bg-forest-900 text-white" : "text-ink-500 hover:text-forest-900"}`}
-    >
-      {children}
-    </button>
   );
 }
 

@@ -19,20 +19,18 @@ import { contacts, events, registrations, ticketTypes } from "../db/schema/index
 import type { WorkspaceContext } from "../api/context.ts";
 import { errors } from "../api/errors.ts";
 import { beforeCursor, decodeCursor, toPage, type PageQuery } from "../api/pagination.ts";
-import { parseCsv, toCsv } from "../lib/csv.ts";
+import { toCsv } from "../lib/csv.ts";
 import { newId, newSecret } from "../lib/id.ts";
 import {
   GUEST_SOURCES,
-  MAX_IMPORT_ROWS,
-  normaliseEmail,
   type AddGuestInput,
   type GuestDto,
   type GuestSource,
-  type ImportColumns,
   type ImportGuestsInput,
   type ImportResult,
 } from "../schemas/guest.ts";
 import { findEventRow, type Tx } from "./events.ts";
+import { readPeopleCsv, upsertContacts, withDryRun } from "./people.ts";
 
 type EventRow = typeof events.$inferSelect;
 type TicketRow = typeof ticketTypes.$inferSelect;
@@ -187,56 +185,6 @@ async function assertCapacity(tx: Tx, eventId: string, tickets: TicketRow[]) {
   }
 }
 
-type ContactInput = {
-  email: string;
-  name: string;
-  phone?: string | null;
-  company?: string | null;
-  jobTitle?: string | null;
-  city?: string | null;
-};
-
-/**
- * Creates the contacts that don't exist yet and fills in empty details of
- * those that do. Returns email → { id, created }.
- */
-async function upsertContacts(tx: Tx, workspaceId: string, people: ContactInput[], source: GuestSource) {
-  const out = new Map<string, { id: string; created: boolean }>();
-  // 500 rows per statement keeps us far below Postgres's 65,535 parameter limit.
-  for (let i = 0; i < people.length; i += 500) {
-    const chunk = people.slice(i, i + 500);
-    const rows = await tx
-      .insert(contacts)
-      .values(
-        chunk.map((p) => ({
-          id: newId("con"),
-          workspaceId,
-          email: p.email,
-          name: p.name,
-          phone: p.phone ?? null,
-          company: p.company ?? null,
-          jobTitle: p.jobTitle ?? null,
-          city: p.city ?? null,
-          firstSource: source,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [contacts.workspaceId, contacts.email],
-        set: {
-          phone: sql`coalesce(${contacts.phone}, excluded.phone)`,
-          company: sql`coalesce(${contacts.company}, excluded.company)`,
-          jobTitle: sql`coalesce(${contacts.jobTitle}, excluded.job_title)`,
-          city: sql`coalesce(${contacts.city}, excluded.city)`,
-          updatedAt: sql`now()`,
-        },
-      })
-      // xmax = 0 only for a row this statement inserted (a Postgres detail).
-      .returning({ id: contacts.id, email: contacts.email, created: sql<boolean>`(xmax = 0)` });
-    for (const r of rows) out.set(r.email, { id: r.id, created: r.created });
-  }
-  return out;
-}
-
 /**
  * Registers contacts for the event. People already registered are left as they
  * are; people who had cancelled are registered again with the new ticket.
@@ -338,135 +286,43 @@ export async function cancelGuest(ctx: WorkspaceContext, eventRef: string, guest
 
 // ---------------------------------------------------------------- CSV import
 
-/** Header names we recognise, after lower-casing and removing spaces, dashes and underscores. */
-const HEADER_ALIASES: Record<keyof ImportColumns, string[]> = {
-  email: ["email", "emailaddress", "mail", "attendeeemail"],
-  name: ["name", "fullname", "attendeename", "guestname", "attendee", "guest"],
-  firstName: ["firstname", "first", "givenname"],
-  lastName: ["lastname", "last", "surname", "familyname"],
-  phone: ["phone", "phonenumber", "mobile", "mobilephone", "cellphone", "tel", "telephone", "whatsapp"],
-  company: ["company", "companyname", "organisation", "organization", "employer"],
-  jobTitle: ["jobtitle", "title", "role", "position"],
-  city: ["city", "town", "location"],
-  ticket: ["ticket", "tickettype", "ticketname", "tickettier", "tier"],
-};
-
-const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/** Finds the column index for each field from the header row. */
-function mapColumns(header: string[]) {
-  const keys = header.map(normaliseHeader);
-  const index = {} as Record<keyof ImportColumns, number>;
-  const columns = {} as ImportColumns;
-  for (const field of Object.keys(HEADER_ALIASES) as (keyof ImportColumns)[]) {
-    const i = keys.findIndex((k) => HEADER_ALIASES[field].includes(k));
-    index[field] = i;
-    columns[field] = i >= 0 ? header[i]!.trim() : null;
-  }
-  return { index, columns };
-}
-
-/** Thrown inside the transaction to undo a dry run; carries the result out. */
-class DryRunDone {
-  readonly result: ImportResult;
-  constructor(result: ImportResult) {
-    this.result = result;
-  }
-}
-
 /**
  * POST /events/{id}/guests/import. A dry run does the whole import inside a
  * transaction and then rolls it back, so its numbers are exactly what a real
  * import would do (including the sold-out check).
  */
 export async function importGuests(ctx: WorkspaceContext, eventRef: string, input: ImportGuestsInput): Promise<ImportResult> {
-  const [header, ...dataRows] = parseCsv(input.csv);
-  if (!header) throw errors.businessRule("empty_file", "The file has no rows.");
-  if (dataRows.length > MAX_IMPORT_ROWS) {
-    throw errors.businessRule(
-      "too_many_rows",
-      `The file has ${dataRows.length} rows; import at most ${MAX_IMPORT_ROWS} at a time.`,
+  return withDryRun(input.dryRun, async (tx) => {
+    const event = await findEventRow(ctx, eventRef, tx);
+    assertOpen(event);
+    const tickets = await lockTickets(tx, event.id);
+    const fallback = pickTicket(tickets, input.ticketTypeId);
+    const byName = new Map(tickets.map((t) => [t.name.trim().toLowerCase(), t]));
+    const ticketOf = (name: string) => (name ? byName.get(name.toLowerCase()) : fallback) ?? null;
+
+    const file = readPeopleCsv(input.csv, (p) =>
+      p.ticket && !byName.has(p.ticket.toLowerCase()) ? `No ticket type called "${p.ticket.slice(0, 60)}"` : null,
     );
-  }
-  const { index, columns } = mapColumns(header);
-  if (index.email < 0) {
-    throw errors.businessRule("no_email_column", "We couldn't find an email column. Name it \"Email\".", {
-      headers: header.map((h) => h.trim()),
-    });
-  }
-
-  try {
-    return await db.transaction(async (tx) => {
-      const event = await findEventRow(ctx, eventRef, tx);
-      assertOpen(event);
-      const tickets = await lockTickets(tx, event.id);
-      const fallback = pickTicket(tickets, input.ticketTypeId);
-      const byName = new Map(tickets.map((t) => [t.name.trim().toLowerCase(), t]));
-
-      const skipped: ImportResult["skipped"] = [];
-      const seen = new Map<string, number>(); // email -> first row number
-      const people: (ContactInput & { ticketTypeId: string | null })[] = [];
-      const cell = (row: string[], i: number) => (i >= 0 ? (row[i] ?? "").trim() : "");
-
-      dataRows.forEach((row, n) => {
-        const rowNumber = n + 2; // as the spreadsheet shows it: header is row 1
-        const rawEmail = cell(row, index.email);
-        const email = normaliseEmail(rawEmail);
-        if (!rawEmail) return skipped.push({ row: rowNumber, reason: "No email" });
-        if (!email) return skipped.push({ row: rowNumber, reason: `"${rawEmail.slice(0, 60)}" is not a valid email` });
-        if (seen.has(email)) {
-          return skipped.push({ row: rowNumber, reason: `Same email as row ${seen.get(email)}` });
-        }
-        let ticketTypeId = fallback?.id ?? null;
-        const ticketName = cell(row, index.ticket);
-        if (ticketName) {
-          const t = byName.get(ticketName.toLowerCase());
-          if (!t) return skipped.push({ row: rowNumber, reason: `No ticket type called "${ticketName.slice(0, 60)}"` });
-          ticketTypeId = t.id;
-        }
-        const name =
-          cell(row, index.name) ||
-          [cell(row, index.firstName), cell(row, index.lastName)].filter(Boolean).join(" ") ||
-          email.split("@")[0]!;
-        seen.set(email, rowNumber);
-        people.push({
-          email,
-          name: name.slice(0, 120),
-          phone: cell(row, index.phone).slice(0, 40) || null,
-          company: cell(row, index.company).slice(0, 120) || null,
-          jobTitle: cell(row, index.jobTitle).slice(0, 120) || null,
-          city: cell(row, index.city).slice(0, 120) || null,
-          ticketTypeId,
-        });
-      });
-
-      const contactIds = await upsertContacts(tx, ctx.workspace.id, people, input.source);
-      const added = await register(
-        tx,
-        ctx,
-        event,
-        people.map((p) => ({ contactId: contactIds.get(p.email)!.id, ticketTypeId: p.ticketTypeId })),
-        input.source,
-      );
-      await assertCapacity(tx, event.id, tickets);
-
-      const result: ImportResult = {
-        dryRun: input.dryRun,
-        rows: dataRows.length,
-        columns,
-        added: added.size,
-        alreadyRegistered: people.length - added.size,
-        newContacts: [...contactIds.values()].filter((c) => c.created).length,
-        skipped: skipped.slice(0, 50),
-        skippedCount: skipped.length,
-      };
-      if (input.dryRun) throw new DryRunDone(result);
-      return result;
-    });
-  } catch (err) {
-    if (err instanceof DryRunDone) return err.result;
-    throw err;
-  }
+    const contactIds = await upsertContacts(tx, ctx.workspace.id, file.people, input.source);
+    const added = await register(
+      tx,
+      ctx,
+      event,
+      file.people.map((p) => ({ contactId: contactIds.get(p.email)!.id, ticketTypeId: ticketOf(p.ticket)?.id ?? null })),
+      input.source,
+    );
+    await assertCapacity(tx, event.id, tickets);
+    return {
+      dryRun: input.dryRun,
+      rows: file.rows,
+      columns: file.columns,
+      added: added.size,
+      alreadyRegistered: file.people.length - added.size,
+      newContacts: [...contactIds.values()].filter((c) => c.created).length,
+      skipped: file.skipped.slice(0, 50),
+      skippedCount: file.skipped.length,
+    };
+  });
 }
 
 // ---------------------------------------------------------------- CSV export

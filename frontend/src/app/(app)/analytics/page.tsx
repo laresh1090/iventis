@@ -22,7 +22,7 @@ export default function AnalyticsPage() {
               How your events perform, across every platform, in one place.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             <select aria-label="Events" className="h-11 rounded-full bg-white px-4 text-sm font-medium text-forest-900 outline-none ring-1 ring-forest-900/10">
               <option>
                 All events

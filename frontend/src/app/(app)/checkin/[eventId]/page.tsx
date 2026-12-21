@@ -46,7 +46,7 @@ export default function CheckinPage() {
               </select>
             </label>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10">
               <i className="fa-regular fa-wifi-slash text-gold-600" />
               Works offline ·{" "}
