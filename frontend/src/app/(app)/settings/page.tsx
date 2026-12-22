@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { can } from "@iventis/backend/auth/permissions";
+import { listBrowsers } from "@iventis/backend/services/extension";
 import { getPaymentSettings } from "@iventis/backend/services/payments";
 import { getCurrent } from "@iventis/backend/services/workspaces";
+import { BrowserSettings } from "@/components/app/extension";
 import { PaymentSettings, ProfileSettings, WorkspaceSettings } from "@/components/app/settings";
 import { requireWorkspace } from "@/lib/workspace";
 import confettiImg from "@/assets/images/confetti.jpg";
@@ -55,6 +57,10 @@ export default function SettingsPage() {
             <a href="#integrations" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-ink-500 hover:bg-white hover:text-forest-900">
               <i className="fa-regular fa-plug w-4" />
               Payments &amp; tools
+            </a>
+            <a href="#extension" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-ink-500 hover:bg-white hover:text-forest-900">
+              <i className="fa-regular fa-puzzle-piece w-4" />
+              Browser extension
             </a>
             <a href="#data" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-ink-500 hover:bg-white hover:text-forest-900">
               <i className="fa-regular fa-shield-check w-4" />
@@ -433,6 +439,10 @@ export default function SettingsPage() {
             <Suspense fallback={<div aria-hidden="true" className="h-[300px] animate-pulse rounded-[28px] bg-white ring-1 ring-forest-900/10" />}>
               <LivePayments />
             </Suspense>
+            {/* ============ Browser extension ============ */}
+            <Suspense fallback={<div aria-hidden="true" className="h-[200px] animate-pulse rounded-[28px] bg-white ring-1 ring-forest-900/10" />}>
+              <LiveBrowsers />
+            </Suspense>
             {/* ============ Data ============ */}
             <section id="data" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
               <h2 className="text-xl font-bold text-forest-900">
@@ -492,6 +502,11 @@ async function LivePayments() {
   const ctx = await requireWorkspace();
   const settings = await getPaymentSettings(ctx);
   return <PaymentSettings initial={settings} canEdit={can(ctx.workspace.roles, { organization: ["update"] })} />;
+}
+
+async function LiveBrowsers() {
+  const ctx = await requireWorkspace();
+  return <BrowserSettings initial={await listBrowsers(ctx)} />;
 }
 
 function SectionsLoading() {

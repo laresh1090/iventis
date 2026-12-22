@@ -1,0 +1,31 @@
+{
+  "name": "@iventis/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Iventis browser extension (Chrome, Edge, Brave): fills event platforms' create-event forms from an Iventis event, using site packs served by the API.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "practice-site": "node scripts/practice-site.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/k2d": "^5.3.1",
+    "@fontsource/roboto": "^5.2.0",
+    "@iventis/site-pack": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.25.12",
+    "jsdom": "^31.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

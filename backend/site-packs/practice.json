@@ -1,0 +1,463 @@
+{
+  "schema": 1,
+  "id": "practice",
+  "name": "Practice platform",
+  "version": "2026-12-22.3",
+  "status": "published",
+  "internal": true,
+  "hosts": [
+    "127.0.0.1"
+  ],
+  "startUrl": "http://127.0.0.1:4600/create/basics",
+  "color": "#3B1F8E",
+  "tips": [
+    "Start the practice platform first: npm run practice-site --workspace extension"
+  ],
+  "limits": {
+    "title": 75,
+    "summary": 140
+  },
+  "pages": [
+    {
+      "id": "basics",
+      "name": "Basic info",
+      "match": {
+        "url": "^/create/basics",
+        "heading": "^Basic info$"
+      }
+    },
+    {
+      "id": "when",
+      "name": "Date and location",
+      "match": {
+        "url": "^/create/when",
+        "heading": "^Date and location$"
+      }
+    },
+    {
+      "id": "details",
+      "name": "Details",
+      "match": {
+        "url": "^/create/details",
+        "heading": "^Details$"
+      }
+    },
+    {
+      "id": "tickets",
+      "name": "Tickets",
+      "match": {
+        "url": "^/create/tickets",
+        "heading": "^Tickets$"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "field": "title",
+      "label": "Event title",
+      "page": "basics",
+      "source": "event.title",
+      "kind": "text",
+      "find": {
+        "label": "^Event title"
+      },
+      "transform": [
+        {
+          "name": "text",
+          "maxLength": 75
+        }
+      ]
+    },
+    {
+      "field": "summary",
+      "label": "Summary",
+      "page": "basics",
+      "source": "event.summary",
+      "kind": "textarea",
+      "find": {
+        "label": "^Summary"
+      },
+      "transform": [
+        {
+          "name": "text",
+          "maxLength": 140,
+          "singleLine": true
+        }
+      ]
+    },
+    {
+      "field": "category",
+      "label": "Category",
+      "page": "basics",
+      "source": "event.category",
+      "kind": "select",
+      "find": {
+        "label": "^Category"
+      },
+      "transform": [
+        {
+          "name": "map",
+          "table": {
+            "conference": "Business",
+            "meetup": "Community",
+            "workshop": "Technology",
+            "concert": "Music",
+            "party": "Music",
+            "panel": "Business"
+          },
+          "otherwise": "Other"
+        }
+      ]
+    },
+    {
+      "field": "tags",
+      "label": "Tags",
+      "page": "basics",
+      "source": "event.tags",
+      "kind": "text",
+      "find": {
+        "label": "^Tags$"
+      },
+      "transform": [
+        {
+          "name": "join",
+          "separator": ", "
+        }
+      ]
+    },
+    {
+      "field": "format",
+      "label": "Where will it happen?",
+      "page": "basics",
+      "source": "event.format",
+      "kind": "radio",
+      "find": {
+        "name": "format"
+      },
+      "transform": [
+        {
+          "name": "map",
+          "table": {
+            "in_person": "At a venue",
+            "hybrid": "At a venue",
+            "online": "Online"
+          }
+        }
+      ]
+    },
+    {
+      "field": "start-date",
+      "label": "Start date",
+      "page": "when",
+      "source": "event.startDate",
+      "kind": "text",
+      "find": {
+        "label": "^Start date"
+      },
+      "transform": [
+        {
+          "name": "date",
+          "format": "MM/DD/YYYY"
+        }
+      ]
+    },
+    {
+      "field": "start-time",
+      "label": "Start time",
+      "page": "when",
+      "source": "event.startTime",
+      "kind": "combobox",
+      "find": {
+        "label": "^Start time"
+      },
+      "transform": [
+        {
+          "name": "time",
+          "format": "h:mm A"
+        }
+      ]
+    },
+    {
+      "field": "end-date",
+      "label": "End date",
+      "page": "when",
+      "source": "event.endDate",
+      "kind": "text",
+      "find": {
+        "label": "^End date"
+      },
+      "transform": [
+        {
+          "name": "date",
+          "format": "MM/DD/YYYY"
+        }
+      ]
+    },
+    {
+      "field": "end-time",
+      "label": "End time",
+      "page": "when",
+      "source": "event.endTime",
+      "kind": "select",
+      "find": {
+        "label": "^End time"
+      },
+      "transform": [
+        {
+          "name": "time",
+          "format": "h:mm A"
+        }
+      ]
+    },
+    {
+      "field": "venue",
+      "label": "Venue name",
+      "page": "when",
+      "source": "event.venueName",
+      "kind": "text",
+      "find": {
+        "label": "^Venue name"
+      },
+      "when": {
+        "source": "event.format",
+        "oneOf": [
+          "in_person",
+          "hybrid"
+        ]
+      }
+    },
+    {
+      "field": "address",
+      "label": "Address",
+      "page": "when",
+      "source": "event.address",
+      "kind": "text",
+      "find": {
+        "label": "^Address"
+      },
+      "waitMs": 1500,
+      "when": {
+        "source": "event.format",
+        "oneOf": [
+          "in_person",
+          "hybrid"
+        ]
+      }
+    },
+    {
+      "field": "city",
+      "label": "City",
+      "page": "when",
+      "source": "event.city",
+      "kind": "text",
+      "find": {
+        "label": "^City"
+      },
+      "optional": true
+    },
+    {
+      "field": "description",
+      "label": "Description",
+      "page": "details",
+      "source": "event.description",
+      "kind": "richtext",
+      "find": {
+        "label": "^Description"
+      }
+    },
+    {
+      "field": "website",
+      "label": "Website or registration link",
+      "page": "details",
+      "source": "event.pageUrl",
+      "kind": "text",
+      "find": {
+        "label": "^Website"
+      }
+    },
+    {
+      "field": "ticket-name",
+      "label": "Ticket name",
+      "page": "tickets",
+      "source": "tickets.0.name",
+      "kind": "text",
+      "find": {
+        "label": "^Ticket name"
+      }
+    },
+    {
+      "field": "price",
+      "label": "Price",
+      "page": "tickets",
+      "source": "tickets.0.priceMinor",
+      "kind": "text",
+      "find": {
+        "label": "^Price"
+      },
+      "transform": [
+        {
+          "name": "money",
+          "decimals": 0
+        }
+      ]
+    },
+    {
+      "field": "quantity",
+      "label": "Quantity",
+      "page": "tickets",
+      "source": "tickets.0.capacity",
+      "kind": "text",
+      "find": {
+        "label": "^Quantity"
+      }
+    },
+    {
+      "field": "free",
+      "label": "Free ticket",
+      "page": "tickets",
+      "source": "tickets.0.free",
+      "kind": "checkbox",
+      "find": {
+        "label": "^Free ticket"
+      }
+    }
+  ],
+  "success": {
+    "match": {
+      "url": "^/events/\\d+$",
+      "heading": "^Your event is live"
+    },
+    "idPattern": "/events/(\\d+)",
+    "listingUrlTemplate": "http://127.0.0.1:4600/e/{{id}}"
+  },
+  "baseline": {
+    "basics": {
+      "controlCount": 6,
+      "anchors": [
+        {
+          "field": "title",
+          "present": true,
+          "kind": "text",
+          "label": "Event title *"
+        },
+        {
+          "field": "summary",
+          "present": true,
+          "kind": "textarea",
+          "label": "Summary"
+        },
+        {
+          "field": "category",
+          "present": true,
+          "kind": "select",
+          "label": "Category"
+        },
+        {
+          "field": "tags",
+          "present": true,
+          "kind": "text",
+          "label": "Tags"
+        },
+        {
+          "field": "format",
+          "present": true,
+          "kind": "radio",
+          "label": "Where will it happen?"
+        }
+      ]
+    },
+    "when": {
+      "controlCount": 7,
+      "anchors": [
+        {
+          "field": "start-date",
+          "present": true,
+          "kind": "text",
+          "label": "Start date"
+        },
+        {
+          "field": "start-time",
+          "present": true,
+          "kind": "combobox",
+          "label": "Start time"
+        },
+        {
+          "field": "end-date",
+          "present": true,
+          "kind": "text",
+          "label": "End date"
+        },
+        {
+          "field": "end-time",
+          "present": true,
+          "kind": "select",
+          "label": "End time"
+        },
+        {
+          "field": "venue",
+          "present": true,
+          "kind": "text",
+          "label": "Venue name"
+        },
+        {
+          "field": "address",
+          "present": true,
+          "kind": "text",
+          "label": "Address"
+        },
+        {
+          "field": "city",
+          "present": true,
+          "kind": "text",
+          "label": "City"
+        }
+      ]
+    },
+    "details": {
+      "controlCount": 2,
+      "anchors": [
+        {
+          "field": "description",
+          "present": true,
+          "kind": "richtext",
+          "label": "Description"
+        },
+        {
+          "field": "website",
+          "present": true,
+          "kind": "text",
+          "label": "Website or registration link"
+        }
+      ]
+    },
+    "tickets": {
+      "controlCount": 4,
+      "anchors": [
+        {
+          "field": "ticket-name",
+          "present": true,
+          "kind": "text",
+          "label": "Ticket name"
+        },
+        {
+          "field": "price",
+          "present": true,
+          "kind": "number",
+          "label": "Price (₦)"
+        },
+        {
+          "field": "quantity",
+          "present": true,
+          "kind": "number",
+          "label": "Quantity"
+        },
+        {
+          "field": "free",
+          "present": true,
+          "kind": "checkbox",
+          "label": "Free ticket"
+        }
+      ]
+    }
+  }
+}

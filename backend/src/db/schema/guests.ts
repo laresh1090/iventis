@@ -78,6 +78,8 @@ export const registrations = pgTable(
     ticketTypeId: text().references(() => ticketTypes.id, { onDelete: "set null" }),
     // page | eventbrite | luma | meetup | linkedin | manual | import | walk_in
     source: text().notNull(),
+    // For source "page": the ?src= of the link the guest came by ("eventbrite" = from the Eventbrite listing), else null
+    channel: text(),
     status: text().notNull().default("registered"), // registered | cancelled
     // Secret code printed as the QR code on the ticket (services/checkin.ts)
     ticketCode: text().notNull(),

@@ -38,6 +38,11 @@ const schema = z.object({
   // Paystack's API. Only tests change it (they point it at a stand-in server).
   PAYSTACK_API_URL: z.string().url().default("https://api.paystack.co"),
 
+  // Show internal site packs (the practice platform) to the extension.
+  // Empty = on everywhere except production. Set "true" to see them on a
+  // local production build (next start), "false" to hide them anywhere.
+  SITE_PACKS_INTERNAL: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["true", "false"]).optional()),
+
   // Social login: each provider is switched on only when both values are set.
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
@@ -53,3 +58,7 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
+/** Whether the extension is offered internal site packs (see SITE_PACKS_INTERNAL). */
+export const showInternalPacks =
+  env.SITE_PACKS_INTERNAL === undefined ? env.NODE_ENV !== "production" : env.SITE_PACKS_INTERNAL === "true";

@@ -4,9 +4,11 @@
  *
  *   page_settings  how a workspace's pages look (one row per workspace; no row
  *                  means the defaults). Edited on the Pages screen.
- *   page_views     visits per event per day, counted when the page opens in a
- *                  browser (see services/pages.ts). Feeds "visits" and
- *                  "signed up" on the Pages screen, and analytics later.
+ *   page_views     visits per event per day and channel, counted when the page
+ *                  opens in a browser (see services/pages.ts). Feeds "visits"
+ *                  and "signed up" on the Pages screen, and analytics later.
+ *                  `channel` is the link's ?src= value ("eventbrite" for a
+ *                  visit from the Eventbrite listing), "" for a direct visit.
  */
 import { boolean, date, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { workspace } from "./auth.ts";
@@ -38,7 +40,8 @@ export const pageViews = pgTable(
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
     day: date().notNull(), // UTC day
+    channel: text().notNull().default(""), // ?src= of the link followed ("" = direct)
     views: integer().notNull().default(0),
   },
-  (t) => [primaryKey({ columns: [t.eventId, t.day] })],
+  (t) => [primaryKey({ columns: [t.eventId, t.day, t.channel] })],
 );

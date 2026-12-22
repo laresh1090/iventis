@@ -14,3 +14,4 @@ export * from "./guests.ts";
 export * from "./files.ts";
 export * from "./pages.ts";
 export * from "./payments.ts";
+export * from "./extension.ts";

@@ -55,6 +55,18 @@ export type PageListItemDto = z.infer<typeof pageListItemSchema>;
 
 // ---------------------------------------------------------------- the public page (guests)
 
+/**
+ * The ?src= of the link a visitor followed ("eventbrite" for the Eventbrite
+ * listing's link). Anything that isn't a plain platform id becomes null: a
+ * mangled link must never stop someone registering.
+ */
+export const channelSchema = z
+  .unknown()
+  .optional()
+  .transform((v) => (typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : null));
+
+export const viewQuerySchema = z.object({ src: channelSchema });
+
 export const pageParamsSchema = z.object({
   workspace: slugSchema,
   event: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/, "Not an event address."),
@@ -124,6 +136,8 @@ export const registerOnPageSchema = z
     jobTitle: optionalText(120),
     // A field people never see. Bots that fill every field fill this one too.
     website: z.string().max(500).optional(),
+    // The ?src= of the link they came by (see channelSchema).
+    src: channelSchema.optional(),
   })
   .strict();
 export type RegisterOnPageInput = z.infer<typeof registerOnPageSchema>;

@@ -228,12 +228,12 @@ export async function publicPage(workspaceSlug: string, eventSlug: string, now =
  * once per browser tab session, from the browser, so link previews and most
  * bots (which don't run scripts) aren't counted.
  */
-export async function recordView(workspaceSlug: string, eventSlug: string): Promise<void> {
+export async function recordView(workspaceSlug: string, eventSlug: string, channel: string | null = null): Promise<void> {
   const { event } = await findPageEvent(workspaceSlug, eventSlug);
   await db
     .insert(pageViews)
-    .values({ workspaceId: event.workspaceId, eventId: event.id, day: sql`(now() at time zone 'utc')::date`, views: 1 })
-    .onConflictDoUpdate({ target: [pageViews.eventId, pageViews.day], set: { views: sql`${pageViews.views} + 1` } });
+    .values({ workspaceId: event.workspaceId, eventId: event.id, day: sql`(now() at time zone 'utc')::date`, channel: channel ?? "", views: 1 })
+    .onConflictDoUpdate({ target: [pageViews.eventId, pageViews.day, pageViews.channel], set: { views: sql`${pageViews.views} + 1` } });
 }
 
 /**
@@ -367,6 +367,12 @@ export async function registerOnPage(
       { contactId, ticketTypeId: ticket.id },
     ], "page");
     if (added.size) await assertCapacity(tx, event.id, tickets);
+    if (added.size && input.src) {
+      await tx
+        .update(registrations)
+        .set({ channel: input.src })
+        .where(and(eq(registrations.eventId, event.id), eq(registrations.contactId, contactId)));
+    }
     const [reg] = await tx
       .select({ code: registrations.ticketCode })
       .from(registrations)

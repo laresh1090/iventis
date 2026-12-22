@@ -6,6 +6,7 @@ import * as checkin from "./checkin.ts";
 import * as contacts from "./contacts.ts";
 import { getDashboard } from "./dashboard.ts";
 import * as events from "./events.ts";
+import * as extension from "./extension.ts";
 import * as files from "./files.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
@@ -67,4 +68,17 @@ export const endpoints = {
   disconnectPaystack: payments.disconnectPaystack,
   eventPayments: payments.eventPayments,
   paystackWebhook: payments.paystackWebhook,
+  connectBrowser: extension.connectBrowser,
+  listBrowsers: extension.listBrowsers,
+  disconnectBrowser: extension.disconnectBrowser,
+  disconnectSelf: extension.disconnectSelf,
+  extensionMe: extension.extensionMe,
+  listSites: extension.listSites,
+  getSite: extension.getSite,
+  extensionEvents: extension.extensionEvents,
+  listingSource: extension.listingSource,
+  saveListing: extension.saveListing,
+  eventListings: extension.eventListings,
+  listingActivity: extension.listingActivity,
+  uploadRecording: extension.uploadRecording,
 };

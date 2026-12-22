@@ -8,6 +8,7 @@ import {
   publicPageSchema,
   registerOnPageResult,
   registerOnPageSchema,
+  viewQuerySchema,
   updatePageSettingsSchema,
 } from "../../schemas/page.ts";
 import { defineEndpoint } from "../endpoint.ts";
@@ -92,10 +93,11 @@ export const recordPageView = defineEndpoint({
   method: "POST",
   path: "/pages/{workspace}/{event}/views",
   summary: "Count a visit to an event page",
-  description: "Public. The page calls this once per browser tab session.",
+  description: "Public. The page calls this once per browser tab session, with ?src= when the visitor came by a tracked link (a listing on another platform).",
   tag,
   access: "public",
   params: pageParamsSchema,
+  query: viewQuerySchema,
   response: null,
   rateLimit: { max: 30, window: 60 },
 });

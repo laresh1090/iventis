@@ -30,6 +30,10 @@
  * The photos come from frontend/src/assets/images/people and go through the
  * normal upload processing into file storage. A re-run deletes the previous
  * run's files from storage too.
+ *
+ * Site packs: the packs in backend/site-packs are loaded (as `npm run
+ * packs:sync` does), so the extension has platforms to offer, including the
+ * practice platform outside production.
  */
 import { readFile } from "node:fs/promises";
 import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
@@ -48,6 +52,7 @@ import { tagContacts } from "../src/services/contacts.ts";
 import type { GuestSource } from "../src/schemas/guest.ts";
 import { toCsv } from "../src/lib/csv.ts";
 import { utcToLocal } from "../src/shared/time.ts";
+import { syncPacks } from "../src/services/site-packs.ts";
 
 /** Every demo account uses this password. It is only ever used on your own computer. */
 export const DEMO_PASSWORD = "iventis-demo-2026";
@@ -108,7 +113,7 @@ async function createDemoData() {
     ids.set(person.email, result.user.id);
     // Their profile photo, through the same upload code as Settings > Your profile.
     await setAvatar(
-      { requestId: "seed", user: { id: result.user.id, email: person.email, name: person.name, image: null }, sessionId: "seed", activeWorkspaceId: null },
+      { requestId: "seed", user: { id: result.user.id, email: person.email, name: person.name, image: null }, sessionId: "seed", via: "session", activeWorkspaceId: null },
       await peoplePhoto(person.photo),
     );
   }
@@ -297,6 +302,7 @@ async function createDemoEvents(seed: Awaited<ReturnType<typeof createDemoData>>
     requestId: "seed",
     user: { id: seed.ownerId, email: seed.owner.email, name: seed.owner.name, image: null },
     sessionId: "seed",
+    via: "session",
     activeWorkspaceId: seed.workspaceId,
     workspace: { id: seed.workspaceId, roles: ["organiser"] },
   };
@@ -552,11 +558,15 @@ async function main() {
   await finishDemoContacts(ctx);
   const arrived = await createDemoCheckins(ctx, created);
   await createDemoPageViews(ctx);
+  const packs = await syncPacks();
+  const bad = packs.filter((p) => p.outcome === "invalid");
+  if (bad.length) throw new Error(`Invalid site packs: ${bad.map((p) => p.file).join(", ")} (run npm run packs:sync for details)`);
 
   console.log(
     `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events, ${guestCount} guests, ${arrived} checked in`,
   );
   console.table(DEMO_PEOPLE.map((p) => ({ name: p.name, email: p.email, role: p.role })));
+  console.log(`Site packs: ${packs.filter((p) => p.outcome === "synced").map((p) => ("id" in p ? p.id : p.file)).join(", ")}`);
   console.log(`Password for every demo account: ${DEMO_PASSWORD}`);
   console.log(`Log in at ${env.APP_URL}/login`);
 }

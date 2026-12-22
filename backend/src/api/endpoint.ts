@@ -26,6 +26,12 @@ export type EndpointDef = {
   access: Access;
   /** Checked after the workspace is known (only for access "workspace"). */
   permission?: Permission;
+  /**
+   * Also accept the browser extension's token (Authorization: Bearer ivx_...),
+   * as well as the login session. Off by default: the extension can only use
+   * endpoints made for it (D-67).
+   */
+  extension?: boolean;
   params?: z.ZodType;
   query?: z.ZodType;
   body?: z.ZodType;

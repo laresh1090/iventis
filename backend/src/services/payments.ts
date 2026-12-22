@@ -134,6 +134,7 @@ export async function createOrder(tx: Tx, event: EventRow, ticket: TicketRow, in
       phone: input.phone,
       company: input.company,
       jobTitle: input.jobTitle,
+      channel: input.src ?? null,
       priceMinor: ticket.priceMinor,
       feeMinor,
       amountMinor: ticket.priceMinor + feeMinor,
@@ -314,6 +315,7 @@ export async function completeOrder(reference: string, now = new Date()): Promis
         .from(registrations)
         .where(and(eq(registrations.eventId, event.id), eq(registrations.contactId, contactId)));
       await tx.update(orders).set({ registrationId: reg!.id }).where(eq(orders.id, order.id));
+      if (order.channel) await tx.update(registrations).set({ channel: order.channel }).where(eq(registrations.id, reg!.id));
       return reg!.code;
     });
   } catch (err) {

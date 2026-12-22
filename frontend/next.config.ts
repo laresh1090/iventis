@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   // The backend package ships TypeScript source; Next compiles it with the app.
-  transpilePackages: ["@iventis/backend"],
+  transpilePackages: ["@iventis/backend", "@iventis/site-pack"],
   // node-postgres is a server-only Node library; load it at runtime, never bundle it.
   serverExternalPackages: ["pg"],
   images: {

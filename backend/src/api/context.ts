@@ -14,8 +14,9 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db/client.ts";
 import { membership } from "../db/schema/index.ts";
 import { getSession } from "../auth/session.ts";
+import { findTokenOwner } from "../auth/extension-token.ts";
 import { can, parseRoles, type Permission, type RoleName } from "../auth/permissions.ts";
-import { errors } from "./errors.ts";
+import { AppError, errors } from "./errors.ts";
 
 export type Access = "public" | "user" | "workspace";
 
@@ -24,7 +25,10 @@ export type ContextUser = { id: string; email: string; name: string; image: stri
 export type PublicContext = {
   requestId: string;
   user: ContextUser | null;
+  /** The login session's id, or "ext:<token id>" when the extension is calling. */
   sessionId: string | null;
+  /** "extension" when the call came with an extension token (Bearer), else "session". */
+  via: "session" | "extension";
   /** The workspace saved in the login session ("current workspace"), if any. */
   activeWorkspaceId: string | null;
 };
@@ -40,17 +44,35 @@ export type ContextFor<A extends Access> = A extends "workspace"
 /** Header a client can send to pick a workspace other than the current one. */
 export const WORKSPACE_HEADER = "x-workspace-id";
 
-/** Reads the login session from the request headers (cookie). */
-export async function resolveCaller(headers: Headers, requestId: string): Promise<PublicContext> {
-  // Bearer tokens (extension, API clients) arrive with the extension in Phase 2.
-  // Until then, refuse them clearly instead of silently ignoring them.
-  if (headers.get("authorization")?.toLowerCase().startsWith("bearer ")) {
-    throw errors.unauthorized("API tokens are not supported yet. Use the web app's login session.");
+/**
+ * Who is calling: the login session (cookie), or, on endpoints that allow it
+ * (`extension: true`), the extension's token (Authorization: Bearer).
+ * A token sent to any other endpoint is refused rather than ignored, so a
+ * misconfigured client finds out at once.
+ */
+export async function resolveCaller(headers: Headers, requestId: string, allowExtensionToken = false): Promise<PublicContext> {
+  const authorization = headers.get("authorization");
+  if (authorization?.toLowerCase().startsWith("bearer ")) {
+    if (!allowExtensionToken) {
+      throw errors.unauthorized("This endpoint needs the web app's login session, not a token.");
+    }
+    const owner = await findTokenOwner(authorization.slice(7).trim());
+    if (!owner) {
+      throw new AppError(401, "extension_token_invalid", "This browser was disconnected from Iventis. Connect it again.");
+    }
+    return {
+      requestId,
+      user: owner.user,
+      sessionId: `ext:${owner.tokenId}`,
+      via: "extension",
+      activeWorkspaceId: owner.workspaceId,
+    };
   }
   const result = await getSession(headers);
-  if (!result) return { requestId, user: null, sessionId: null, activeWorkspaceId: null };
+  if (!result) return { requestId, user: null, sessionId: null, via: "session", activeWorkspaceId: null };
   return {
     requestId,
+    via: "session",
     user: {
       id: result.user.id,
       email: result.user.email,
@@ -67,7 +89,8 @@ export async function resolveCaller(headers: Headers, requestId: string): Promis
  * current workspace) and checks the user is a member of it.
  */
 export async function resolveWorkspace(ctx: UserContext, headers: Headers): Promise<WorkspaceContext> {
-  const workspaceId = headers.get(WORKSPACE_HEADER)?.trim() || ctx.activeWorkspaceId;
+  // An extension token is made for one workspace and can't be pointed at another.
+  const workspaceId = ctx.via === "extension" ? ctx.activeWorkspaceId : headers.get(WORKSPACE_HEADER)?.trim() || ctx.activeWorkspaceId;
   if (!workspaceId) {
     throw errors.invalidInput("Choose a workspace first.", { reason: "workspace_required" });
   }

@@ -63,6 +63,7 @@ export const orders = pgTable(
     phone: text(),
     company: text(),
     jobTitle: text(),
+    channel: text(), // ?src= of the link the buyer came by; copied to the registration once paid
     // Money, in the smallest unit: what the ticket costs, the fee added for the guest (0 when absorbed), the total charged
     priceMinor: integer().notNull(),
     feeMinor: integer().notNull().default(0),

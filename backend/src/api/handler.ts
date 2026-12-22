@@ -70,7 +70,7 @@ export function handle<const E extends EndpointDef>(
 
     try {
       // 2. Who is calling
-      const caller = await resolveCaller(request.headers, requestId);
+      const caller = await resolveCaller(request.headers, requestId, endpoint.extension === true);
 
       // 3. Rate limit, per endpoint and per user (or per IP when logged out).
       //    Done before the login check so logged-out guessing is limited too.

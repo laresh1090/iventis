@@ -25,17 +25,35 @@ function blockedBecause(t: Ticket, timeZone: string, payments: boolean): string 
   return null;
 }
 
+/**
+ * The ?src= of the link the visitor came by ("eventbrite" from the Eventbrite
+ * listing). Remembered for the tab, so it still counts if they register after
+ * the address has lost it. The server ignores values that aren't a platform id.
+ */
+function channelOf(path: string): string | null {
+  const key = `iv:src:${path}`;
+  try {
+    const src = new URLSearchParams(window.location.search).get("src");
+    if (src) sessionStorage.setItem(key, src);
+    return src ?? sessionStorage.getItem(key);
+  } catch {
+    return new URLSearchParams(window.location.search).get("src");
+  }
+}
+
 /** Counts this visit once per browser tab session (bots and link previews don't run this). */
 export function ViewBeacon({ path }: { path: string }) {
   useEffect(() => {
     const key = `iv:viewed:${path}`;
+    const src = channelOf(path);
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
     } catch {
       // Private mode without storage: count it anyway.
     }
-    fetch(`/api/v1/pages${path.replace(/^\/e/, "")}/views`, { method: "POST", keepalive: true }).catch(() => {});
+    const query = src ? `?src=${encodeURIComponent(src)}` : "";
+    fetch(`/api/v1/pages${path.replace(/^\/e/, "")}/views${query}`, { method: "POST", keepalive: true }).catch(() => {});
   }, [path]);
   return null;
 }
@@ -133,6 +151,7 @@ export function RegisterPanel({ path, tickets, currency, timezone, form, registr
           company: form.company ? text("company") : null,
           jobTitle: form.company ? text("jobTitle") : null,
           website: text("website") || undefined,
+          src: channelOf(path) ?? undefined,
         },
       });
       if (result.paymentUrl) {
