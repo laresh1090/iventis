@@ -14,6 +14,9 @@ export const GUEST_SOURCES = {
   luma: "Luma",
   meetup: "Meetup",
   linkedin: "LinkedIn",
+  eventio: "Event.io",
+  // The practice platform used to try the extension (D-71); never seen in production
+  practice: "Practice platform",
   manual: "Added by you",
   import: "Imported",
   walk_in: "Walk-in",
@@ -22,7 +25,12 @@ export type GuestSource = keyof typeof GUEST_SOURCES;
 const sourceKeys = Object.keys(GUEST_SOURCES) as [GuestSource, ...GuestSource[]];
 
 /** Sources an organiser may set when adding or importing ("page" is only for the public registration page). */
-const ORGANISER_SOURCES = ["manual", "walk_in", "import", "eventbrite", "luma", "meetup", "linkedin"] as const;
+const ORGANISER_SOURCES = ["manual", "walk_in", "import", "eventbrite", "luma", "meetup", "linkedin", "eventio"] as const;
+
+/** A site pack's platform id as a guest source, or null when Iventis has no source for it yet (add it to GUEST_SOURCES). */
+export function platformSource(platform: string): GuestSource | null {
+  return Object.hasOwn(GUEST_SOURCES, platform) && !["page", "manual", "import", "walk_in"].includes(platform) ? (platform as GuestSource) : null;
+}
 
 /** At most this many rows per CSV import. */
 export const MAX_IMPORT_ROWS = 5000;

@@ -64,6 +64,13 @@
       "when": 1797944524737,
       "tag": "0008_extension_and_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797952013315,
+      "tag": "0009_attendees_read_back",
+      "breakpoints": true
     }
   ]
 }

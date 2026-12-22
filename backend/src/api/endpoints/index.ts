@@ -81,4 +81,7 @@ export const endpoints = {
   eventListings: extension.eventListings,
   listingActivity: extension.listingActivity,
   uploadRecording: extension.uploadRecording,
+  saveAttendees: extension.saveAttendees,
+  liveListings: extension.liveListings,
+  platformAttendees: extension.platformAttendees,
 };

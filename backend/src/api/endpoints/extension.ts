@@ -19,7 +19,12 @@ import {
   listingSchema,
   listingSourceQuerySchema,
   listingSourceSchema,
+  liveListingSchema,
+  liveListingsQuerySchema,
+  platformAttendeeSchema,
   recordingSchema,
+  saveAttendeesResultSchema,
+  saveAttendeesSchema,
   saveListingSchema,
   sitePackResponseSchema,
   siteParamsSchema,
@@ -201,3 +206,55 @@ export const uploadRecording = defineEndpoint({
   response: uploadRecordingResult,
   rateLimit: { max: 20, window: 3600 },
 });
+
+// --- Reading guests back (two-way, D-72) -------------------------------------
+
+export const saveAttendees = defineEndpoint({
+  id: "extension.saveAttendees",
+  method: "POST",
+  path: "/extension/events/{id}/listings/{platform}/attendees",
+  summary: "Bring in the people who booked on a platform",
+  description:
+    "The extension reads the event's attendee list on the platform (while the organiser is signed in there) and sends up to 500 people per request. " +
+    "Each becomes a contact; attending ones join the guest list with the platform as source (no ticket email: the platform sent theirs); " +
+    "a booking that changes to cancelled or refunded takes the guest off the list unless they were checked in or came another way. " +
+    "422 listing_not_live when the event isn't published on that platform through the extension.",
+  tag,
+  access: "workspace",
+  permission: { listing: ["write"], guest: ["write"] },
+  extension: true,
+  params: listingParamsSchema,
+  body: saveAttendeesSchema,
+  response: saveAttendeesResultSchema,
+  successStatus: 200, // nothing new is created at an address of its own
+  rateLimit: { max: 240, window: 3600 },
+});
+
+export const liveListings = defineEndpoint({
+  id: "extension.liveListings",
+  method: "GET",
+  path: "/extension/listings",
+  summary: "Live listings on one platform, with the platform's id for each",
+  description: "Lets the extension recognise an attendee page the organiser opens on the platform, and bring that event's guests in.",
+  tag,
+  access: "workspace",
+  permission: { listing: ["read"] },
+  extension: true,
+  query: liveListingsQuerySchema,
+  response: z.array(liveListingSchema),
+});
+
+export const platformAttendees = defineEndpoint({
+  id: "listings.attendees",
+  method: "GET",
+  path: "/events/{id}/platform-attendees",
+  summary: "People read back from the platforms for one event",
+  description: "As each platform last showed them: ticket, status, amount paid, order date and answers to the organiser's questions. Newest booking first, at most 2000.",
+  tag: "Listings",
+  access: "workspace",
+  permission: { guest: ["read"] },
+  params: eventParamsSchema,
+  query: z.object({ platform: siteParamsSchema.shape.id.optional() }),
+  response: z.array(platformAttendeeSchema),
+});
+

@@ -76,7 +76,8 @@ export const registrations = pgTable(
     // A ticket type can't be deleted while guests hold it (services/events.ts),
     // so "set null" only happens when the whole event is deleted anyway.
     ticketTypeId: text().references(() => ticketTypes.id, { onDelete: "set null" }),
-    // page | eventbrite | luma | meetup | linkedin | manual | import | walk_in
+    // page | eventbrite | luma | meetup | linkedin | eventio | practice | manual | import | walk_in
+    // (a platform id = read back from that platform by the extension, or imported from its CSV by hand)
     source: text().notNull(),
     // For source "page": the ?src= of the link the guest came by ("eventbrite" = from the Eventbrite listing), else null
     channel: text(),

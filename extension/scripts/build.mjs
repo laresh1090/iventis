@@ -8,7 +8,7 @@
  *
  * What it makes:
  *   background.js            the service worker (an ES module)
- *   connect.js, filler.js, recorder.js   content scripts (each one self-contained file)
+ *   connect.js, filler.js, reader.js, recorder.js   content scripts (each one self-contained file)
  *   sidepanel.*, popup.*, options.*      the three pages (html + js + css)
  *   assets/                  fonts used by the pages
  *   icons/icon-*.png         toolbar icons, drawn here from the Iventis mark
@@ -56,6 +56,7 @@ const builds = [
       connect: "src/content/connect.ts",
       filler: "src/content/filler.ts",
       recorder: "src/content/recorder.ts",
+      reader: "src/content/reader.ts",
       sidepanel: "src/sidepanel/main.tsx",
       popup: "src/popup/main.tsx",
       options: "src/options/main.tsx",

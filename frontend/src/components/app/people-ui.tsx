@@ -11,6 +11,8 @@ export const SOURCE_PILL: Record<GuestSource, string> = {
   luma: "bg-ink-100 text-forest-900",
   meetup: "bg-[#ED1C40]/10 text-[#B9122F]",
   linkedin: "bg-[#0A66C2]/10 text-[#0A66C2]",
+  eventio: "bg-[#6D28D9]/10 text-[#5B21B6]",
+  practice: "bg-[#3B1F8E]/10 text-[#3B1F8E]",
   manual: "bg-gold-100 text-gold-700",
   import: "bg-paper text-forest-900",
   walk_in: "bg-ink-100 text-forest-900",

@@ -1,5 +1,6 @@
 /**
- * The options page: the connection (and Disconnect), the site recorder switch
+ * The options page: the connection (and Disconnect), bringing guests in by
+ * itself (two-way, D-72), the site recorder switch
  * (which asks Chrome for permission to read any site, only for people who map
  * platforms), developer details, and what the extension does with your data.
  */
@@ -79,6 +80,19 @@ function Options() {
         <section className="card">
           <div className="between">
             <div>
+              <h2>Bring in guests by itself</h2>
+              <p className="small muted">
+                When you open the attendee list of an event you listed with Iventis, the extension reads it and adds new bookings and cancellations to your
+                guest list. At most every 5 minutes per event.
+              </p>
+            </div>
+            <Switch label="Bring in guests by itself" checked={settings.autoRead} onChange={(v) => save({ autoRead: v })} />
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="between">
+            <div>
               <h2>Site recorder</h2>
               <p className="small muted">For people adding new platforms to Iventis. Records a platform's create-event form so it can be mapped.</p>
             </div>
@@ -100,9 +114,13 @@ function Options() {
         <section className="card">
           <h2>Your data</h2>
           <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-            <li>The extension only works on a platform's site after you allow it, and only while you're listing an event there.</li>
+            <li>The extension only works on a platform's site after you allow it, and only while you're listing an event there or reading its guests.</li>
             <li>It never sees or stores your platform passwords, and never presses Publish for you.</li>
             <li>It sends Iventis the listing's address and what it filled, so your event shows where it's listed.</li>
+            <li>
+              For events you listed with it, it reads the platform's attendee list (names, emails, phones, tickets, answers, payments and cancellations) into
+              your own Iventis guest list and contacts. Nothing goes anywhere else.
+            </li>
           </ul>
         </section>
 

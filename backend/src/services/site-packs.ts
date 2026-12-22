@@ -16,6 +16,7 @@ import { sitePackSchema, type SitePack } from "@iventis/site-pack";
 import { z } from "zod";
 import { db } from "../db/client.ts";
 import { sitePacks } from "../db/schema/index.ts";
+import { platformSource } from "../schemas/guest.ts";
 
 /** backend/site-packs */
 export const PACKS_DIR = resolve(import.meta.dirname, "../../site-packs");
@@ -41,6 +42,10 @@ export async function readPackFiles(dir = PACKS_DIR): Promise<Array<{ file: stri
       }
       if (`${parsed.data.id}.json` !== file) {
         return { file, problems: [`The file must be named after the pack's id: ${parsed.data.id}.json`] };
+      }
+      // Guests read back are saved with the platform as their source, which the guest list must know.
+      if (parsed.data.attendees && !platformSource(parsed.data.id)) {
+        return { file, problems: [`attendees: add "${parsed.data.id}" to GUEST_SOURCES (backend/src/schemas/guest.ts) before reading guests back.`] };
       }
       return { file, pack: parsed.data };
     }),

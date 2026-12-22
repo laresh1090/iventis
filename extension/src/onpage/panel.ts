@@ -35,7 +35,7 @@ export type PanelOptions = {
 type Child = Node | string | null | false | undefined;
 
 /** Tiny element builder: h("button", { class: "x", onclick }, "Text"). */
-function h(tag: string, attrs: Record<string, string | ((e: Event) => void) | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
+export function h(tag: string, attrs: Record<string, string | ((e: Event) => void) | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === false) continue;
@@ -47,7 +47,7 @@ function h(tag: string, attrs: Record<string, string | ((e: Event) => void) | bo
 }
 
 /** An icon (our own fixed SVG markup, never text from a page). */
-function icon(name: IconName, size = 16): HTMLElement {
+export function icon(name: IconName, size = 16): HTMLElement {
   const span = h("span", { class: "icon" });
   span.innerHTML = iconSvg(name, size);
   return span;

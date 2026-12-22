@@ -10,6 +10,9 @@ import { can as roleCan } from "@iventis/backend/auth/permissions";
 import { getEvent } from "@iventis/backend/services/events";
 import { guestsBySource, listGuests } from "@iventis/backend/services/guests";
 import { eventPayments } from "@iventis/backend/services/payments";
+import { eventListings } from "@iventis/backend/services/extension";
+import { eventPlatformAttendees } from "@iventis/backend/services/attendees";
+import type { ListingDto, PlatformAttendeeDto } from "@iventis/backend/schemas/extension";
 import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
 import { GuestsSection } from "@/components/app/guests";
 import { coverImage } from "@/lib/covers";
@@ -48,11 +51,13 @@ async function EventDetail({ params }: Params) {
     throw err;
   });
   if (!event) notFound();
-  const [workspace, guests, bySource, online] = await Promise.all([
+  const [workspace, guests, bySource, online, listings, booked] = await Promise.all([
     getWorkspace(ctx.workspace.id),
     listGuests(ctx, event.id, { limit: 25, status: "registered" }),
     guestsBySource(ctx, event.id),
     eventPayments(ctx, event.id),
+    eventListings(ctx, event.id),
+    eventPlatformAttendees(ctx, event.id),
   ]);
   const roles = ctx.workspace.roles;
   const can = {
@@ -61,7 +66,16 @@ async function EventDetail({ params }: Params) {
     export: roleCan(roles, { guest: ["export"] }),
   };
   return (
-    <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} guests={guests} bySource={bySource} online={online} can={can} />
+    <Detail
+      event={event}
+      workspaceSlug={workspace?.slug ?? "your-workspace"}
+      guests={guests}
+      bySource={bySource}
+      online={online}
+      listings={listings}
+      booked={booked}
+      can={can}
+    />
   );
 }
 
@@ -70,6 +84,38 @@ const PLATFORM_ROW: Record<string, { name: string; className: string; content: R
   luma: { name: "Luma", className: "bg-forest-950 text-xs font-bold", content: "lu" },
   meetup: { name: "Meetup", className: "bg-[#ED1C40]", content: <i className="fa-brands fa-meetup" /> },
   linkedin: { name: "LinkedIn", className: "bg-[#0A66C2]", content: <i className="fa-brands fa-linkedin-in" /> },
+  eventio: { name: "Event.io", className: "bg-[#6D28D9] text-xs font-bold", content: "ei" },
+  practice: { name: "Practice platform", className: "bg-[#3B1F8E]", content: <i className="fa-regular fa-flask" /> },
+};
+
+/** A listing's state, as the listings table shows it. */
+const LISTING_STATUS = {
+  live: { text: "Live", icon: "fa-solid fa-circle-check", className: "text-brand-600" },
+  filling: { text: "In progress", icon: "fa-regular fa-pen-to-square", className: "text-gold-700" },
+  failed: { text: "Not finished", icon: "fa-regular fa-circle-exclamation", className: "text-[#B42318]" },
+} as const;
+
+const BOOKING_STATUS = {
+  attending: "bg-brand-50 text-brand-700",
+  cancelled: "bg-ink-100 text-ink-700",
+  refunded: "bg-gold-100 text-gold-700",
+} as const;
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+function timeAgo(iso: string): string {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 };
 
 const FORMAT_LABEL = { in_person: "In person", online: "Online", hybrid: "Hybrid" } as const;
@@ -82,10 +128,16 @@ type DetailProps = {
   bySource: Awaited<ReturnType<typeof guestsBySource>>;
   /** Payments taken on the event page through Paystack. */
   online: EventPaymentsDto;
+  /** The event on other platforms (listed with the extension), with the guests read back from each. */
+  listings: ListingDto[];
+  /** People who booked on other platforms, as each platform last showed them. */
+  booked: PlatformAttendeeDto[];
   can: { write: boolean; import: boolean; export: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, booked, can }: DetailProps) {
+  // Platforms ticked in the builder, then any listed without being ticked.
+  const platforms = [...new Set([...e.platforms, ...listings.map((l) => l.platform)])];
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
   const days = e.startsAt ? daysUntil(e.startsAt, e.timezone) : null;
   const endTime =
@@ -104,7 +156,7 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
   // "Before the day": what we can tell from the event itself is pre-ticked; the rest are the organiser's own ticks.
   const checklist = [
     { label: "Venue confirmed", done: e.format === "online" || !!e.venueName },
-    { label: "Listed on 4+ platforms", done: false },
+    { label: "Listed on 4+ platforms", done: listings.filter((l) => l.status === "live").length >= 4 },
     { label: "Reminder emails scheduled", done: false },
     // Ticked when every speaker has a bio; with no speakers yet, a link to add them.
     e.speakers.length > 0 && e.speakers.every((p) => p.bio)
@@ -292,8 +344,8 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
                   Where it&apos;s listed
                 </h2>
                 <p className="text-sm text-ink-500">
-                  {e.platforms.length
-                    ? `One event in Iventis, ${e.platforms.length + 1} listings out there.`
+                  {platforms.length
+                    ? `One event in Iventis, ${platforms.length + 1} listings out there. Guests who book on a platform join your list when the extension reads it.`
                     : "One event in Iventis, on your own page."}
                 </p>
               </div>
@@ -350,14 +402,16 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
                       </span>
                     </td>
                     <td className="py-3.5 text-right">
-                      <a href="#" aria-label="Open your page" className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
+                      <a href={hasPage ? pagePath : `/events/${e.id}/edit#s-publish`} target={hasPage ? "_blank" : undefined} rel="noopener" aria-label="Open your page" className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
                         <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
                       </a>
                     </td>
                   </tr>
-                  {e.platforms.map((p) => {
-                    const row = PLATFORM_ROW[p];
-                    if (!row) return null;
+                  {platforms.map((p) => {
+                    const listing = listings.find((l) => l.platform === p);
+                    const row = PLATFORM_ROW[p] ?? { name: listing?.platformName ?? p, className: "bg-ink-500 text-xs font-bold", content: p.slice(0, 2) };
+                    const status = listing ? LISTING_STATUS[listing.status] : null;
+                    const fromPlatform = listing?.guests.readAt ? listing.guests.attending : (bySource[p as keyof typeof bySource] ?? 0);
                     return (
                       <tr key={p}>
                         <td className="py-3.5">
@@ -370,29 +424,49 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
                                 {row.name}
                               </b>
                               <span className="text-xs text-ink-500">
-                                Waiting for the extension
+                                {listing?.url ? hostOf(listing.url) : listing ? "Listing in progress" : "Waiting for the extension"}
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="py-3.5">
-                          {bySource[p as keyof typeof bySource] ? (
+                          {fromPlatform ? (
                             <b className="font-display text-lg text-forest-900">
-                              {bySource[p as keyof typeof bySource]}
+                              {fromPlatform}
                             </b>
                           ) : (
                             <b className="font-display text-lg text-ink-300">
                               —
                             </b>
                           )}
+                          {listing?.status === "live" && (
+                            <span className="block text-xs text-ink-500">
+                              {listing.guests.readAt
+                                ? `read ${timeAgo(listing.guests.readAt)}${listing.guests.cancelled + listing.guests.refunded ? ` · ${listing.guests.cancelled + listing.guests.refunded} cancelled` : ""}`
+                                : "not read yet"}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5">
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500">
-                            <i className="fa-regular fa-clock" />
-                            Not listed yet
-                          </span>
+                          {status ? (
+                            <span className={`inline-flex items-center gap-1 text-xs font-semibold ${status.className}`}>
+                              <i className={status.icon} />
+                              {status.text}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500">
+                              <i className="fa-regular fa-clock" />
+                              Not listed yet
+                            </span>
+                          )}
                         </td>
-                        <td className="py-3.5 text-right" />
+                        <td className="py-3.5 text-right">
+                          {listing?.url && (
+                            <a href={listing.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the listing on ${row.name}`} className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
+                              <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
+                            </a>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -443,6 +517,7 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
           initial={guests}
           can={can}
         />
+        {booked.length > 0 && <BookedElsewhere booked={booked} listings={listings} currency={e.currency} timezone={e.timezone} />}
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {/* ============ <TicketBreakdown /> ============ */}
           <section id="tickets" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
@@ -525,5 +600,78 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: Deta
           </section>
         </div>
     </>
+  );
+}
+
+/**
+ * People who booked on other platforms, as each platform last showed them
+ * (read back by the extension, D-72): ticket, what they paid, when, their
+ * status there and their answers to the organiser's questions. Attending
+ * ones are also on the guest list above.
+ */
+function BookedElsewhere({ booked, listings, currency, timezone }: { booked: PlatformAttendeeDto[]; listings: ListingDto[]; currency: string; timezone: string }) {
+  const SHOW = 12;
+  const name = (platform: string) => PLATFORM_ROW[platform]?.name ?? listings.find((l) => l.platform === platform)?.platformName ?? platform;
+  const when = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(iso));
+  return (
+    <section id="booked" className="mt-6 scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-forest-900">
+            Booked on other platforms
+          </h2>
+          <p className="text-sm text-ink-500">
+            Read back by the Iventis extension: {booked.filter((b) => b.status === "attending").length} attending,{" "}
+            {booked.filter((b) => b.status !== "attending").length} cancelled or refunded. Attending people are on your guest list and can be checked in.
+          </p>
+        </div>
+      </div>
+      <div className="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="text-xs uppercase tracking-wider text-ink-500">
+            <tr className="border-b border-ink-100">
+              <th className="pb-3 font-medium">Person</th>
+              <th className="pb-3 font-medium">Platform</th>
+              <th className="pb-3 font-medium">Ticket</th>
+              <th className="pb-3 font-medium">Paid</th>
+              <th className="pb-3 font-medium">Booked</th>
+              <th className="pb-3 font-medium">Status</th>
+              <th className="pb-3 font-medium">Answers</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink-100">
+            {booked.slice(0, SHOW).map((b) => (
+              <tr key={b.id} className="align-top">
+                <td className="py-3">
+                  <b className="block text-forest-900">{b.name}</b>
+                  <span className="text-xs text-ink-500">{b.email}{b.phone ? ` · ${b.phone}` : ""}</span>
+                </td>
+                <td className="py-3 text-ink-700">{name(b.platform)}</td>
+                <td className="py-3 text-ink-700">{b.ticket ?? "—"}</td>
+                <td className="py-3 text-ink-700">{b.amountPaidMinor === null ? "—" : money(b.amountPaidMinor, b.currency ?? currency)}</td>
+                <td className="py-3 text-ink-700">{b.orderedAt ? when(b.orderedAt) : "—"}</td>
+                <td className="py-3">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${BOOKING_STATUS[b.status]}`}>{b.status}</span>
+                </td>
+                <td className="py-3 text-xs text-ink-700">
+                  {Object.entries(b.answers).length
+                    ? Object.entries(b.answers).map(([q, a]) => (
+                        <span key={q} className="block">
+                          <span className="text-ink-500">{q}:</span> {a}
+                        </span>
+                      ))
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {booked.length > SHOW && (
+        <p className="mt-3 text-xs text-ink-500">
+          And {booked.length - SHOW} more. Everyone attending is in the guest list above, marked with their platform.
+        </p>
+      )}
+    </section>
   );
 }

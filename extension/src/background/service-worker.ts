@@ -10,6 +10,9 @@
  *     every page load
  *   - receives fill reports and "published" from the filler, and reports
  *     them to Iventis (PUT /extension/events/{id}/listings/{platform})
+ *   - reads guests back from the platforms (two-way, D-72; background/reads.ts):
+ *     "Bring in guests", and quietly when the organiser opens a live
+ *     listing's attendee page
  *   - runs the recorder: puts it into the recorded tab and collects pages
  *
  * Every message gets a { ok, data } / { ok, error } reply (shared/messages.ts).
@@ -21,6 +24,17 @@ import type { FillerContext, Reply, ToContent, ToWorker } from "../shared/messag
 import { KEYS, getConnection, getJobs, removeJob, updateJob, type Connection, type Job, type JobData, type RecordingState } from "../shared/state.ts";
 import type { ExtensionEvent, ExtensionMe } from "../shared/api-types.ts";
 import { api } from "./api.ts";
+import {
+  dismissRead,
+  forgetLiveListings,
+  maybeAutoRead,
+  onReadTabLoaded,
+  onReadTabRemoved,
+  readerFailed,
+  readerReady,
+  readerResult,
+  startRead,
+} from "./reads.ts";
 
 const appOrigin = new URL(APP_URL).origin;
 
@@ -83,6 +97,20 @@ async function handle(message: ToWorker, sender: chrome.runtime.MessageSender): 
       return stopJob(message.tabId, true);
     case "job:published":
       return markPublished(message.tabId, message.url, null);
+
+    // --- Reading guests back ------------------------------------------------
+    case "guests:read":
+      return startRead(message.eventId, message.eventTitle, message.platform);
+    case "guests:dismiss":
+      return dismissRead(message.key);
+    case "reader:ready":
+      return tabId === undefined ? null : readerReady(tabId);
+    case "reader:result":
+      if (tabId === undefined) return null;
+      return readerResult(tabId, message.attendees, message.skipped, message.method, message.pages);
+    case "reader:failed":
+      if (tabId !== undefined) await readerFailed(tabId, message.message);
+      return null;
 
     // --- The filler, on a platform's page -----------------------------------
     case "filler:ready": {
@@ -202,6 +230,7 @@ async function markPublished(tabId: number, url: string | null, externalId: stri
   if (!job || job.status === "published") return job ?? null;
   const next = await updateJob(tabId, (j) => ({ ...j, status: "published", listingUrl: url }));
   await report(job, { event: "published", packVersion: job.packVersion, ...(url ? { url } : {}), ...(externalId ? { externalId } : {}) });
+  await forgetLiveListings(); // so its attendee page is recognised straight away
   return next;
 }
 
@@ -227,6 +256,11 @@ async function injectFiller(tabId: number, url: string | undefined) {
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.status !== "complete") return;
   injectFiller(tabId, tab.url).catch(() => {});
+  // A tab reading guests gets the reader; any other platform page may be an attendee page worth reading.
+  (async () => {
+    if (await onReadTabLoaded(tabId, tab.url)) return;
+    if (tab.url && !(await getJobs())[tabId]) await maybeAutoRead(tabId, tab.url);
+  })().catch(() => {});
   getRecording().then((r) => {
     if (r && r.tabId === tabId && !r.recording.finishedAt) {
       chrome.scripting.executeScript({ target: { tabId }, files: ["recorder.js"] }).catch(() => {});
@@ -237,6 +271,7 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   // Closing the tab before publishing = stopped. After publishing, the job is simply done.
   stopJob(tabId, false).catch(() => {});
+  onReadTabRemoved(tabId).catch(() => {});
 });
 
 // ---------------------------------------------------------------------------

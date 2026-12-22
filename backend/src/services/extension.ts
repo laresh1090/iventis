@@ -12,7 +12,7 @@
  * never read or change another's events (the context pins token callers to
  * their own workspace, see api/context.ts).
  */
-import { sitePackSchema, summarizePack, type ListingSource, type Recording, type SitePack } from "@iventis/site-pack";
+import { summarizePack, type ListingSource, type Recording, type SitePack } from "@iventis/site-pack";
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { UserContext, WorkspaceContext } from "../api/context.ts";
 import { AppError, errors } from "../api/errors.ts";
@@ -32,7 +32,7 @@ import {
   user,
   workspace,
 } from "../db/schema/index.ts";
-import { env, showInternalPacks } from "../env.ts";
+import { env } from "../env.ts";
 import { newId } from "../lib/id.ts";
 import type {
   BrowserDto,
@@ -42,6 +42,7 @@ import type {
   ExtensionMeDto,
   ListingActivityDto,
   ListingDto,
+  ListingGuestsDto,
   SaveListingInput,
   SiteSummaryDto,
 } from "../schemas/extension.ts";
@@ -50,6 +51,8 @@ import { utcToLocal } from "../shared/time.ts";
 import { findEventRow, phaseOf } from "./events.ts";
 import { eventPagePath } from "./pages.ts";
 import { appUrl } from "./ticket-email.ts";
+import { findPack, loadPacks } from "./packs.ts";
+import { guestsByListing } from "./attendees.ts";
 
 type ListingRow = typeof listings.$inferSelect;
 type TokenRow = typeof extensionTokens.$inferSelect;
@@ -130,27 +133,6 @@ export async function extensionMe(ctx: WorkspaceContext): Promise<ExtensionMeDto
 // Site packs
 // ---------------------------------------------------------------------------
 
-/** Published packs, plus internal ones (the practice platform) when SITE_PACKS_INTERNAL allows. */
-async function loadPacks(): Promise<SitePack[]> {
-  const rows = await db
-    .select()
-    .from(sitePacks)
-    .where(and(eq(sitePacks.status, "published"), showInternalPacks ? undefined : eq(sitePacks.internal, false)))
-    .orderBy(asc(sitePacks.name));
-  // Stored packs were validated when synced; parse again so a hand-edited row can't reach the extension broken.
-  return rows.flatMap((r) => {
-    const parsed = sitePackSchema.safeParse(r.pack);
-    if (!parsed.success) console.error(`[extension] site pack ${r.id} is invalid and was skipped`);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
-
-async function findPack(id: string): Promise<SitePack> {
-  const pack = (await loadPacks()).find((p) => p.id === id);
-  if (!pack) throw errors.notFound("site_not_found", "Iventis can't list on that platform yet.");
-  return pack;
-}
-
 /** GET /extension/sites */
 export async function listSites(): Promise<SiteSummaryDto[]> {
   return (await loadPacks()).map(summarizePack);
@@ -165,7 +147,7 @@ export async function getSite(id: string): Promise<SitePack> {
 // Listings
 // ---------------------------------------------------------------------------
 
-function listingDto(row: ListingRow, platformName: string): ListingDto {
+function listingDto(row: ListingRow, platformName: string, guests?: ListingGuestsDto): ListingDto {
   return {
     id: row.id,
     eventId: row.eventId,
@@ -180,6 +162,7 @@ function listingDto(row: ListingRow, platformName: string): ListingDto {
     lastError: row.lastError,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     updatedAt: row.updatedAt.toISOString(),
+    guests: guests ?? { attending: 0, cancelled: 0, refunded: 0, paidMinor: 0, currency: null, readAt: row.attendeesReadAt?.toISOString() ?? null },
   };
 }
 
@@ -212,7 +195,7 @@ export async function extensionEvents(ctx: WorkspaceContext, now = new Date()): 
   const listed = rows.length
     ? await db.select().from(listings).where(inArray(listings.eventId, rows.map((r) => r.id)))
     : [];
-  const [names, venues] = [await platformNames(), new Map(rows.map((r) => [r.id, r.venueName ?? r.city]))];
+  const [names, venues, guests] = [await platformNames(), new Map(rows.map((r) => [r.id, r.venueName ?? r.city])), await guestsByListing(listed)];
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -225,8 +208,8 @@ export async function extensionEvents(ctx: WorkspaceContext, now = new Date()): 
     listings: listed
       .filter((l) => l.eventId === r.id)
       .map((l) => {
-        const dto = listingDto(l, names.get(l.platform) ?? l.platform);
-        return { platform: dto.platform, status: dto.status, url: dto.url, toCheck: dto.toCheck };
+        const dto = listingDto(l, names.get(l.platform) ?? l.platform, guests.get(l.id));
+        return { platform: dto.platform, status: dto.status, url: dto.url, toCheck: dto.toCheck, externalId: dto.externalId, guests: dto.guests };
       }),
     notReady: notReadyReason(r),
   }));
@@ -239,7 +222,8 @@ export async function eventListings(ctx: WorkspaceContext, eventRef: string): Pr
     db.select().from(listings).where(eq(listings.eventId, event.id)).orderBy(asc(listings.createdAt)),
     platformNames(),
   ]);
-  return rows.map((r) => listingDto(r, names.get(r.platform) ?? r.platform));
+  const guests = await guestsByListing(rows);
+  return rows.map((r) => listingDto(r, names.get(r.platform) ?? r.platform, guests.get(r.id)));
 }
 
 /** Plain text -> simple HTML: blank lines make paragraphs, single new lines <br>. Escaped. */
@@ -409,7 +393,8 @@ export async function saveListing(ctx: WorkspaceContext, eventRef: string, platf
       message: activityMessage(input, pack.name),
       actorId: ctx.user.id,
     });
-    return listingDto(row, pack.name);
+    const guests = (await guestsByListing([row])).get(row.id);
+    return listingDto(row, pack.name, guests);
   });
 }
 

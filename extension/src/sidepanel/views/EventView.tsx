@@ -5,14 +5,20 @@
  *      its own prompt; only the first time)
  *   2. asks the service worker to start: it opens the platform's create-event
  *      page in a new tab, and the panel switches to that listing (JobView)
+ *
+ * Once live, "Bring in guests" reads the platform's attendee list back into
+ * Iventis (two-way, D-72): the service worker opens the attendee page in a
+ * background tab, and the outcome shows here (session storage, KEYS.reads).
  */
 import { useEffect, useState } from "react";
 import type { SitePackSummary } from "@iventis/site-pack";
 import { hostPermissions } from "@iventis/site-pack/hosts";
 import type { ExtensionEvent } from "../../shared/api-types.ts";
 import { send } from "../../shared/messages.ts";
+import { summaryLines } from "../../shared/read-summary.ts";
+import { KEYS, readKey, type ReadJob } from "../../shared/state.ts";
 import { Button, Icon, Notice, Spinner, StatusPill } from "../../ui/components.tsx";
-import { eventDate, useAction } from "../../ui/runtime.ts";
+import { eventDate, timeAgo, useAction, useStored } from "../../ui/runtime.ts";
 import { openApp } from "../App.tsx";
 
 export function EventView({ event: given, onBack, canList }: { event: ExtensionEvent; onBack: () => void; canList: boolean }) {
@@ -20,6 +26,7 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
   // The list the event came from may be old (a listing finished since), so read it again.
   const [event, setEvent] = useState(given);
   const { busy, error, run } = useAction();
+  const reads = useStored<Record<string, ReadJob>>("session", KEYS.reads, {});
 
   useEffect(() => {
     send<SitePackSummary[]>({ type: "sites:list" }).then(setSites, () => setSites([]));
@@ -35,6 +42,13 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
       const granted = await chrome.permissions.request({ origins: hostPermissions(site) });
       if (!granted) throw new Error(`Iventis needs your permission to fill ${site.name}'s form.`);
       await send({ type: "listing:start", eventId: event.id, eventTitle: event.title, platform: site.id });
+    });
+
+  const bringIn = (site: SitePackSummary) =>
+    run(`guests:${site.id}`, async () => {
+      const granted = await chrome.permissions.request({ origins: hostPermissions(site) });
+      if (!granted) throw new Error(`Iventis needs your permission to read your guests on ${site.name}.`);
+      await send({ type: "guests:read", eventId: event.id, eventTitle: event.title, platform: site.id });
     });
 
   return (
@@ -78,6 +92,7 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
         {sites?.map((site) => {
           const listing = event.listings.find((l) => l.platform === site.id);
           const status = listing?.status ?? "none";
+          const read = reads[readKey(event.id, site.id)];
           return (
             <div key={site.id} className="platform">
               <div className="between">
@@ -92,11 +107,23 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
                   {t}
                 </p>
               ))}
+              {status === "live" && site.readsGuests && <GuestsFrom site={site} guests={read?.result?.guests ?? listing!.guests} read={read} />}
               <div className="btn-row">
                 {listing?.url && (
                   <a className="btn secondary" href={listing.url} target="_blank" rel="noopener noreferrer">
                     <Icon name="external" /> Open listing
                   </a>
+                )}
+                {status === "live" && site.readsGuests && (
+                  <Button
+                    variant="primary"
+                    icon="users"
+                    busy={busy === `guests:${site.id}` || read?.status === "reading"}
+                    disabled={!canList || (busy !== null && busy !== `guests:${site.id}`)}
+                    onClick={() => bringIn(site)}
+                  >
+                    Bring in guests
+                  </Button>
                 )}
                 {status !== "live" && (
                   <Button
@@ -113,7 +140,57 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
           );
         })}
       </section>
-      <p className="small muted">Iventis fills the platform's form for you. You check it and press Publish there yourself.</p>
+      <p className="small muted">
+        Iventis fills the platform's form for you. You check it and press Publish there yourself. Once it's live, Iventis brings the people who book there
+        into your guest list.
+      </p>
+    </>
+  );
+}
+
+/** How many guests came from this platform, and what the last read did. */
+function GuestsFrom({ site, guests, read }: { site: SitePackSummary; guests: ExtensionEvent["listings"][number]["guests"]; read: ReadJob | undefined }) {
+  const dismiss = () => read && send({ type: "guests:dismiss", key: read.key }).catch(() => {});
+  return (
+    <>
+      <p className="guests-line">
+        <Icon name="users" size={14} />
+        <span>
+          <b>{guests.attending}</b> {guests.attending === 1 ? "guest" : "guests"} from {site.name}
+          {guests.readAt ? ` · read ${timeAgo(guests.readAt)}` : " · not read yet"}
+        </span>
+      </p>
+      {read?.status === "reading" && <Spinner label={`Reading your guests on ${site.name}…`} />}
+      {read?.status === "done" && read.result && (
+        <Notice tone="good" title={read.via === "auto" ? `Brought in when you opened ${site.name}` : "Guests brought in"}>
+          <ul className="lines">
+            {summaryLines(read.result, site.name).map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <div className="btn-row" style={{ marginTop: 8 }}>
+            <Button size="sm" icon="external" onClick={() => openApp(`/events/${read.eventId}#guests`)}>
+              See guests
+            </Button>
+            <Button size="sm" variant="ghost" onClick={dismiss}>
+              Dismiss
+            </Button>
+          </div>
+        </Notice>
+      )}
+      {read?.status === "failed" && (
+        <Notice tone="bad" title="Couldn't read the guests">
+          <p>{read.error}</p>
+          <div className="btn-row" style={{ marginTop: 8 }}>
+            <Button size="sm" onClick={() => chrome.tabs.update(read.tabId, { active: true }).catch(() => {})}>
+              Go to that tab
+            </Button>
+            <Button size="sm" variant="ghost" onClick={dismiss}>
+              Dismiss
+            </Button>
+          </div>
+        </Notice>
+      )}
     </>
   );
 }

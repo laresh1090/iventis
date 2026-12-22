@@ -25,6 +25,15 @@
   button.primary { background: #3b1f8e; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
   .actions { display: flex; justify-content: space-between; margin-top: 20px; }
   .radios { display: flex; gap: 16px; }
+  main:has(table.attendees) { max-width: 980px; }
+  table.attendees { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  table.attendees th, table.attendees td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ececf2; vertical-align: top; }
+  table.attendees .email, table.attendees .phone { color: #6b6b80; }
+  table.attendees dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 6px; }
+  table.attendees dt { color: #6b6b80; }
+  table.attendees dd { margin: 0; }
+  .toolbar, .pager { display: flex; gap: 12px; align-items: center; }
+  .pager { justify-content: space-between; margin-top: 14px; }
 </style>
 </head>
 <body>

@@ -4,7 +4,7 @@
  * live in the shared package @iventis/site-pack, so the extension uses the
  * exact same definitions.
  */
-import { fillReportSchema, listingSourceSchema, recordingSchema } from "@iventis/site-pack";
+import { attendeeRecordSchema, fillReportSchema, listingSourceSchema, recordingSchema } from "@iventis/site-pack";
 import { z } from "zod";
 
 const iso = z.string().describe("ISO 8601 date-time (UTC)");
@@ -57,6 +57,8 @@ export const siteSummarySchema = z.object({
   color: z.string().optional(),
   tips: z.array(z.string()).optional(),
   internal: z.boolean(),
+  /** The platform's attendee list can be read back ("Bring in guests"). */
+  readsGuests: z.boolean(),
 });
 export type SiteSummaryDto = z.infer<typeof siteSummarySchema>;
 
@@ -68,6 +70,19 @@ export const sitePackResponseSchema = z.record(z.string(), z.unknown());
 // --- Listings ----------------------------------------------------------------
 
 export const LISTING_STATUSES = ["filling", "live", "failed"] as const;
+
+/** The people read back from one listing, as the platform last showed them. */
+export const listingGuestsSchema = z.object({
+  attending: z.number(),
+  cancelled: z.number(),
+  refunded: z.number(),
+  /** What attending guests paid on the platform, in the smallest unit of `currency`. */
+  paidMinor: z.number(),
+  currency: z.string().nullable(),
+  /** When the extension last read the platform's attendee list; null = never. */
+  readAt: iso.nullable(),
+});
+export type ListingGuestsDto = z.infer<typeof listingGuestsSchema>;
 
 export const listingSchema = z.object({
   id: z.string(),
@@ -84,6 +99,7 @@ export const listingSchema = z.object({
   lastError: z.string().nullable(),
   publishedAt: iso.nullable(),
   updatedAt: iso,
+  guests: listingGuestsSchema,
 });
 export type ListingDto = z.infer<typeof listingSchema>;
 
@@ -128,7 +144,7 @@ export const extensionEventSchema = z.object({
   venue: z.string().nullable(),
   /** Platforms the organiser ticked in the builder ("List on"). */
   platforms: z.array(z.string()),
-  listings: z.array(listingSchema.pick({ platform: true, status: true, url: true, toCheck: true })),
+  listings: z.array(listingSchema.pick({ platform: true, status: true, url: true, toCheck: true, externalId: true, guests: true })),
   /** Why it can't be listed yet (drafts missing a date, ...), or null. */
   notReady: z.string().nullable(),
 });
@@ -147,6 +163,72 @@ export const listingActivitySchema = z.object({
   at: iso,
 });
 export type ListingActivityDto = z.infer<typeof listingActivitySchema>;
+
+// --- Reading guests back (two-way, D-72) ---------------------------------------
+
+/** At most this many attendees per request; the extension sends bigger lists in parts. */
+export const MAX_ATTENDEES_PER_REQUEST = 500;
+
+export const saveAttendeesSchema = z
+  .object({
+    packVersion: z.string().max(40),
+    attendees: z.array(attendeeRecordSchema).max(MAX_ATTENDEES_PER_REQUEST),
+    /** Rows the reader couldn't use (no email...), for the activity log. */
+    skipped: z.int().min(0).max(100_000).optional(),
+    /** button: the organiser pressed "Bring in guests"; auto: they opened the platform's attendee page themselves. */
+    via: z.enum(["button", "auto"]).optional(),
+  })
+  .strict();
+export type SaveAttendeesInput = z.infer<typeof saveAttendeesSchema>;
+
+export const saveAttendeesResultSchema = z.object({
+  /** People in this request (after removing repeats). */
+  received: z.number(),
+  /** Added to the guest list now. */
+  newGuests: z.number(),
+  /** Already on the guest list some other way (e.g. registered on your page too); not added twice. */
+  alreadyGuests: z.number(),
+  /** Guests whose platform booking was cancelled or refunded, and who were taken off the guest list. */
+  cancelled: z.number(),
+  /** Cancelled on the platform, but kept on the list: checked in already, or also registered another way. */
+  keptOnList: z.number(),
+  /** New contacts (people Iventis didn't know). */
+  newContacts: z.number(),
+  guests: listingGuestsSchema,
+});
+export type SaveAttendeesResult = z.infer<typeof saveAttendeesResultSchema>;
+
+export const liveListingsQuerySchema = z.object({ platform: siteParamsSchema.shape.id });
+
+/** A live listing the extension can read guests from: the event's id on the platform finds it. */
+export const liveListingSchema = z.object({
+  id: z.string(),
+  eventId: z.string(),
+  eventTitle: z.string(),
+  platform: z.string(),
+  externalId: z.string(),
+  url: z.string().nullable(),
+  attendeesReadAt: iso.nullable(),
+});
+export type LiveListingDto = z.infer<typeof liveListingSchema>;
+
+/** One person read back from a platform, for the event page. */
+export const platformAttendeeSchema = z.object({
+  id: z.string(),
+  platform: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  ticket: z.string().nullable(),
+  status: z.enum(["attending", "cancelled", "refunded"]),
+  amountPaidMinor: z.number().nullable(),
+  currency: z.string().nullable(),
+  orderedAt: iso.nullable(),
+  answers: z.record(z.string(), z.string()),
+  guestId: z.string().nullable(),
+  lastSeenAt: iso,
+});
+export type PlatformAttendeeDto = z.infer<typeof platformAttendeeSchema>;
 
 // --- Recordings --------------------------------------------------------------
 

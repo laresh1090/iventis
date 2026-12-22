@@ -8,8 +8,8 @@
  * Replies always have the shape { ok: true, data } or { ok: false, error },
  * so every caller handles failure the same way (see send() below).
  */
-import type { FillReport, RecordedPage, Recording } from "@iventis/site-pack";
-import type { Job, JobData } from "./state.ts";
+import type { AttendeeRecord, FillReport, RecordedPage, Recording } from "@iventis/site-pack";
+import type { Job, JobData, ReadJob, ReadSummary } from "./state.ts";
 
 export type ToWorker =
   // From the Iventis web app's connect page (content/connect.ts)
@@ -24,6 +24,9 @@ export type ToWorker =
   | { type: "job:stop"; tabId: number }
   | { type: "job:published"; tabId: number; url: string }
   | { type: "disconnect" }
+  // Reading guests back (two-way, D-72)
+  | { type: "guests:read"; eventId: string; eventTitle: string; platform: string }
+  | { type: "guests:dismiss"; key: string }
   | { type: "recorder:start"; tabId: number; url: string }
   | { type: "recorder:capture" }
   | { type: "recorder:mark-success" }
@@ -36,6 +39,10 @@ export type ToWorker =
   | { type: "filler:report"; report: FillReport }
   | { type: "filler:published"; url: string | null; externalId: string | null }
   | { type: "filler:stop" }
+  // From the reader on a platform's attendee page (content/reader.ts)
+  | { type: "reader:ready" }
+  | { type: "reader:result"; attendees: AttendeeRecord[]; skipped: number; method: "export" | "table"; pages: number }
+  | { type: "reader:failed"; message: string }
   // From the recorder on a platform's page (content/recorder.ts)
   | { type: "recorder:page"; page: RecordedPage }
   | { type: "recorder:success-page"; success: NonNullable<Recording["success"]> };
@@ -49,6 +56,11 @@ export type ToContent =
   | { type: "recorder:capture" }
   | { type: "recorder:mark-success" }
   | { type: "recorder:stop" };
+
+/** What the reader gets back from "reader:ready": its read, or null (nothing to read in this tab). */
+export type ReaderContext = { job: ReadJob };
+/** What the reader gets back from "reader:result". */
+export type ReaderSaved = ReadSummary;
 
 /** What the filler gets back from "filler:ready": its job, pack and source, or null (no job in this tab). */
 export type FillerContext = { job: Job } & JobData;

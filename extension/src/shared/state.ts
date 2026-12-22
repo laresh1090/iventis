@@ -8,12 +8,17 @@
  *   chrome.storage.session  cleared when the browser closes
  *     jobs         one listing being filled per tab: { [tabId]: Job }
  *     job:<tabId>  the pack and listing source for that tab's job (read by the service worker only)
+ *     reads        guests being read back, or last read, per event and platform:
+ *                  { ["<eventId>:<platform>"]: ReadJob } (two-way, D-72)
+ *     cache        site packs and live listings, kept a few minutes so noticing
+ *                  an attendee page doesn't call Iventis on every page load
  *
  * The side panel, popup and options page read these directly and redraw when
  * they change (useStored in ui/runtime.ts). Content scripts can't read
  * session storage; they ask the service worker instead.
  */
-import type { FillReport, ListingSource, Recording, SitePack } from "@iventis/site-pack";
+import type { AttendeesRule, FillReport, ListingSource, Recording, SitePack, SitePackSummary } from "@iventis/site-pack";
+import type { ListingGuests, LiveListing, SaveAttendeesResult } from "./api-types.ts";
 
 export type Connection = {
   token: string;
@@ -29,8 +34,10 @@ export type Settings = {
   recorder: boolean;
   /** Show fingerprints and pack details in the panel (for people maintaining packs). */
   developer: boolean;
+  /** Bring guests in by itself when the organiser opens a live listing's attendee page on a platform. */
+  autoRead: boolean;
 };
-export const DEFAULT_SETTINGS: Settings = { recorder: false, developer: false };
+export const DEFAULT_SETTINGS: Settings = { recorder: false, developer: false, autoRead: true };
 
 export type JobStatus = "filling" | "published" | "stopped";
 
@@ -57,6 +64,47 @@ export type Job = {
 
 export type JobData = { pack: SitePack; source: ListingSource };
 
+/** What one read brought in (the API's answers for every part, added up). */
+export type ReadSummary = Omit<SaveAttendeesResult, "guests"> & {
+  guests: ListingGuests;
+  /** Rows the reader couldn't use (no email...). */
+  skipped: number;
+  method: "export" | "table";
+  pages: number;
+};
+
+/** Reading one event's guests from one platform. */
+export type ReadJob = {
+  /** "<eventId>:<platform>" */
+  key: string;
+  tabId: number;
+  eventId: string;
+  eventTitle: string;
+  platform: string;
+  platformName: string;
+  packVersion: string;
+  /** The event's id on the platform (listings.external_id). */
+  externalId: string;
+  /** button: "Bring in guests" in the panel; auto: the organiser opened the attendee page. */
+  via: "button" | "auto";
+  /** The extension opened the tab (and closes it when the read worked). */
+  openedTab: boolean;
+  status: "reading" | "done" | "failed";
+  startedAt: string;
+  finishedAt: string | null;
+  rule: AttendeesRule;
+  hosts: string[];
+  result: ReadSummary | null;
+  error: string | null;
+};
+
+/** Short-lived copies of what Iventis said, by when they were fetched (ms). */
+export type Cache = {
+  sites?: { at: number; data: SitePackSummary[] };
+  packs?: Record<string, { at: number; data: SitePack }>;
+  live?: Record<string, { at: number; data: LiveListing[] }>;
+};
+
 export type RecordingState = {
   tabId: number;
   recording: Recording;
@@ -69,6 +117,8 @@ export const KEYS = {
   recording: "recording",
   jobs: "jobs",
   jobData: (tabId: number) => `job:${tabId}`,
+  reads: "reads",
+  cache: "cache",
 } as const;
 
 export async function getConnection(): Promise<Connection | null> {
@@ -98,4 +148,26 @@ export async function removeJob(tabId: number): Promise<void> {
   delete jobs[tabId];
   await chrome.storage.session.set({ [KEYS.jobs]: jobs });
   await chrome.storage.session.remove(KEYS.jobData(tabId));
+}
+
+export const readKey = (eventId: string, platform: string) => `${eventId}:${platform}`;
+
+export async function getReads(): Promise<Record<string, ReadJob>> {
+  return ((await chrome.storage.session.get(KEYS.reads))[KEYS.reads] as Record<string, ReadJob> | undefined) ?? {};
+}
+
+/** Saves one read (replacing the last one for that event and platform). */
+export async function putRead(job: ReadJob): Promise<void> {
+  const reads = await getReads();
+  await chrome.storage.session.set({ [KEYS.reads]: { ...reads, [job.key]: job } });
+}
+
+/** Changes the read going on in a tab. Returns it, or null when the tab isn't reading. */
+export async function updateReadInTab(tabId: number, change: (job: ReadJob) => ReadJob): Promise<ReadJob | null> {
+  const reads = await getReads();
+  const current = Object.values(reads).find((r) => r.tabId === tabId && r.status === "reading");
+  if (!current) return null;
+  const next = change(current);
+  await chrome.storage.session.set({ [KEYS.reads]: { ...reads, [current.key]: next } });
+  return next;
 }

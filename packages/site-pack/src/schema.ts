@@ -207,6 +207,97 @@ export const successSchema = z.object({
 export type SuccessRule = z.infer<typeof successSchema>;
 
 // ---------------------------------------------------------------------------
+// Reading guests back: the platform's attendee list (two-way, D-72)
+// ---------------------------------------------------------------------------
+
+/**
+ * What can be read about one attendee. `email` is required (it is how a
+ * person is matched to an Iventis contact); the rest are read when the
+ * platform shows them.
+ *   ref        the platform's own id for the attendee (or ticket); best for following changes
+ *   orderRef   the order (booking) number; with the email it makes a ref when there's no attendee id
+ *   name       the full name, or firstName + lastName
+ *   ticket     the ticket type's name, matched to the event's ticket types by name
+ *   orderedAt  when they booked (any date the browser can read, e.g. "Dec 22, 2026 4:05 PM")
+ *   amountPaid what they paid, as shown ("₦4,500.00", "Free"): turned into kobo/cents
+ *   status     the platform's word for it, turned into attending / cancelled / refunded by `status`
+ */
+export const ATTENDEE_FIELDS = [
+  "ref",
+  "orderRef",
+  "name",
+  "firstName",
+  "lastName",
+  "email",
+  "phone",
+  "ticket",
+  "orderedAt",
+  "amountPaid",
+  "currency",
+  "status",
+] as const;
+export const attendeeFieldSchema = z.enum(ATTENDEE_FIELDS);
+export type AttendeeField = z.infer<typeof attendeeFieldSchema>;
+
+/** One value inside a table row: an element in the row (or the row itself), its text or an attribute, optionally cut with a regex. */
+export const cellSchema = z.object({
+  /** CSS selector inside the row. Leave out to read the row itself. */
+  selector: z.string().min(1).optional(),
+  /** Read this attribute instead of the text, e.g. "href" or "data-id". */
+  attr: z.string().min(1).optional(),
+  /** Regex applied to the text; its first capture group (or the whole match) is kept. */
+  pattern: regex.optional(),
+});
+export type Cell = z.infer<typeof cellSchema>;
+
+export const attendeesRuleSchema = z
+  .object({
+    /** Where one event's attendee list is, with {{id}} = the listing's id on the platform (listings.external_id). */
+    urlTemplate: z.string().min(1),
+    /** How to recognise the attendee page (it may still be loading: the reader waits up to waitMs). */
+    page: pageMatchSchema,
+    /**
+     * Regex on the full address with one capture group: the event's id on the
+     * platform. Lets the extension notice the organiser opening an attendee
+     * page by themselves and bring the guests in quietly.
+     */
+    idPattern: regex.optional(),
+    /** How long to wait for the page (and its list) to appear, in ms (default 10 s). */
+    waitMs: z.int().min(0).max(30_000).optional(),
+    /** Preferred: the platform's CSV export. The link must have an href (the reader downloads it with the organiser's own sign-in). */
+    export: z
+      .object({
+        link: findSchema,
+        /** Regex on the column header for each field, case ignored: { email: "^email", name: "^(attendee )?name$" }. */
+        columns: z.partialRecord(attendeeFieldSchema, regex),
+        /** Which other columns are the organiser's questions: "rest" (every column not used above) or regexes on headers. */
+        answers: z.union([z.literal("rest"), z.array(regex)]).optional(),
+      })
+      .optional(),
+    /** Otherwise (or when the export fails): read the list on the page, row by row, page by page. */
+    table: z
+      .object({
+        /** CSS selector matching each attendee's row. */
+        row: z.string().min(1),
+        cells: z.partialRecord(attendeeFieldSchema, cellSchema),
+        /** The organiser's questions shown in the row, by the label to save them under. */
+        answers: z.array(z.object({ label: z.string().min(1), cell: cellSchema })).optional(),
+        /** The "Next page" button. Missing, hidden or disabled = this is the last page. */
+        next: findSchema.optional(),
+        /** Never read more pages than this (default 50). */
+        maxPages: z.int().min(1).max(200).optional(),
+      })
+      .optional(),
+    /** Regexes on the status text (case ignored). Anything else counts as attending. */
+    status: z.object({ cancelled: regex.optional(), refunded: regex.optional() }).optional(),
+  })
+  .refine((r) => r.export || r.table, "Give export, table, or both.")
+  .refine((r) => r.urlTemplate.includes("{{id}}"), { message: "urlTemplate needs {{id}}.", path: ["urlTemplate"] })
+  .refine((r) => !r.export || r.export.columns.email, { message: "Map the email column.", path: ["export", "columns", "email"] })
+  .refine((r) => !r.table || r.table.cells.email, { message: "Map the email cell.", path: ["table", "cells", "email"] });
+export type AttendeesRule = z.infer<typeof attendeesRuleSchema>;
+
+// ---------------------------------------------------------------------------
 // Drift: what the form looked like when it was recorded
 // ---------------------------------------------------------------------------
 
@@ -269,6 +360,8 @@ export const sitePackSchema = z
     pages: z.array(pageSchema).min(1),
     fields: z.array(fieldRuleSchema),
     success: successSchema,
+    /** How to read the event's attendees back into Iventis. Leave out when the platform has no attendee list to read. */
+    attendees: attendeesRuleSchema.optional(),
     /** Fingerprint of each page when recorded, by page id. Missing = never checked (a warning, not a block). */
     baseline: z.record(z.string(), fingerprintSchema).default({}),
     drift: driftThresholdsSchema.optional(),
@@ -299,6 +392,17 @@ export const sitePackSchema = z
     if (startHost && !pack.hosts.some((h) => hostMatches(h, startHost))) {
       ctx.addIssue({ code: "custom", path: ["startUrl"], message: "startUrl is not on one of the pack's hosts." });
     }
+    if (pack.attendees) {
+      let host: string | null = null;
+      try {
+        host = new URL(pack.attendees.urlTemplate.replace("{{id}}", "1")).hostname;
+      } catch {
+        host = null;
+      }
+      if (!host || !pack.hosts.some((h) => hostMatches(h, host))) {
+        ctx.addIssue({ code: "custom", path: ["attendees", "urlTemplate"], message: "attendees.urlTemplate is not on one of the pack's hosts." });
+      }
+    }
   });
 export type SitePack = z.infer<typeof sitePackSchema>;
 /** A pack as written in a JSON file, before defaults are filled in. */
@@ -307,10 +411,13 @@ export type SitePackInput = z.input<typeof sitePackSchema>;
 /** The short form listed to the extension and the web app (no rules). */
 export type SitePackSummary = Pick<SitePack, "id" | "name" | "version" | "hosts" | "startUrl" | "color" | "tips"> & {
   internal: boolean;
+  /** The pack can read the event's attendees back ("Bring in guests"). */
+  readsGuests: boolean;
 };
 
 export function summarizePack(pack: SitePack): SitePackSummary {
   return {
+    readsGuests: !!pack.attendees,
     id: pack.id,
     name: pack.name,
     version: pack.version,

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "practice",
   "name": "Practice platform",
-  "version": "2026-12-22.3",
+  "version": "2026-12-22.4",
   "status": "published",
   "internal": true,
   "hosts": [
@@ -329,6 +329,91 @@
     },
     "idPattern": "/events/(\\d+)",
     "listingUrlTemplate": "http://127.0.0.1:4600/e/{{id}}"
+  },
+  "attendees": {
+    "urlTemplate": "http://127.0.0.1:4600/manage/{{id}}/attendees",
+    "page": {
+      "url": "^/manage/\\d+/attendees$",
+      "heading": "^Attendees$",
+      "selector": "table.attendees"
+    },
+    "idPattern": "^https?://[^/]+/manage/(\\d+)/attendees",
+    "export": {
+      "link": {
+        "testId": "export-csv"
+      },
+      "columns": {
+        "ref": "^attendee id$",
+        "orderRef": "^order #$",
+        "firstName": "^first name$",
+        "lastName": "^last name$",
+        "email": "^email$",
+        "phone": "^phone$",
+        "ticket": "^ticket type$",
+        "orderedAt": "^order date$",
+        "amountPaid": "^amount paid$",
+        "status": "^status$"
+      },
+      "answers": "rest"
+    },
+    "table": {
+      "row": "tr.attendee",
+      "cells": {
+        "ref": {
+          "attr": "data-attendee-id"
+        },
+        "orderRef": {
+          "selector": ".order",
+          "pattern": "\\d+"
+        },
+        "firstName": {
+          "selector": ".first"
+        },
+        "lastName": {
+          "selector": ".last"
+        },
+        "email": {
+          "selector": ".email"
+        },
+        "phone": {
+          "selector": ".phone"
+        },
+        "ticket": {
+          "selector": ".ticket"
+        },
+        "orderedAt": {
+          "selector": ".date"
+        },
+        "amountPaid": {
+          "selector": ".paid"
+        },
+        "status": {
+          "selector": ".status"
+        }
+      },
+      "answers": [
+        {
+          "label": "Company",
+          "cell": {
+            "selector": "dd[data-q=company]"
+          }
+        },
+        {
+          "label": "How did you hear about us?",
+          "cell": {
+            "selector": "dd[data-q=heard]"
+          }
+        }
+      ],
+      "next": {
+        "selector": "button[aria-label='Next page']"
+      },
+      "maxPages": 50
+    },
+    "status": {
+      "cancelled": "^cancel",
+      "refunded": "^refund"
+    }
   },
   "baseline": {
     "basics": {

@@ -15,6 +15,11 @@
  *                         ("Filled 9 boxes on Eventbrite", "Published", ...).
  *   extension_recordings  recordings of platforms' create-event forms, uploaded by
  *                         the recorder, used to make new site packs.
+ *   platform_attendees    the people who booked on a platform, read back by the
+ *                         extension from the platform's attendee list (two-way,
+ *                         D-72). One row per person per listing, as the platform
+ *                         last showed them; each is also a contact, and while
+ *                         attending, a guest (registrations.source = the platform).
  *
  * Listing status:
  *   filling   the extension opened the platform's form and is filling it; the organiser hasn't published yet
@@ -25,6 +30,7 @@ import type { FillReport, Recording, SitePack } from "@iventis/site-pack";
 import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { user, workspace } from "./auth.ts";
 import { events } from "./events.ts";
+import { contacts, registrations } from "./guests.ts";
 
 const timestamps = {
   createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
@@ -83,6 +89,8 @@ export const listings = pgTable(
     lastReport: jsonb().$type<FillReport>(),
     lastError: text(),
     publishedAt: timestamp({ withTimezone: true, precision: 3 }),
+    // When the extension last read the platform's attendee list ("Bring in guests")
+    attendeesReadAt: timestamp({ withTimezone: true, precision: 3 }),
     updatedBy: text().references(() => user.id, { onDelete: "set null" }),
     ...timestamps,
   },
@@ -129,3 +137,47 @@ export const extensionRecordings = pgTable(
   (t) => [index("extension_recordings_host_idx").on(t.host, t.createdAt)],
 );
 
+
+export const platformAttendees = pgTable(
+  "platform_attendees",
+  {
+    id: text().primaryKey(), // pat_...
+    workspaceId: text()
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    listingId: text()
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    eventId: text()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    platform: text().notNull(),
+    // The platform's id for this attendee, or "<order>:<email>", or the email (see @iventis/site-pack attendees.ts)
+    ref: text().notNull(),
+    contactId: text()
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    // The guest this booking made (or matched). Null when they were never attending, or the guest was deleted.
+    registrationId: text().references(() => registrations.id, { onDelete: "set null" }),
+    email: text().notNull(),
+    name: text().notNull(),
+    phone: text(),
+    ticketName: text(),
+    // attending | cancelled | refunded (as the platform last showed it)
+    status: text().notNull(),
+    amountPaidMinor: integer(),
+    currency: text(),
+    orderedAt: timestamp({ withTimezone: true, precision: 3 }),
+    // The organiser's own questions on the platform: { "Company": "Paystack" }
+    answers: jsonb().$type<Record<string, string>>().notNull().default({}),
+    firstSeenAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    lastSeenAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("platform_attendees_listing_ref_idx").on(t.listingId, t.ref),
+    index("platform_attendees_event_idx").on(t.eventId, t.platform, t.status),
+    index("platform_attendees_registration_idx").on(t.registrationId),
+    index("platform_attendees_contact_idx").on(t.contactId),
+  ],
+);

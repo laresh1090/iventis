@@ -81,9 +81,11 @@
     const path = location.pathname;
     const done = /^\/events\/(\d+)$/.exec(path);
     if (done) {
-      app.innerHTML = `<h1>Your event is live!</h1><p>People can now find and book it.</p><p><a id="view" href="/e/${done[1]}">View your event</a></p>`;
+      app.innerHTML = `<h1>Your event is live!</h1><p>People can now find and book it.</p><p><a id="view" href="/e/${done[1]}">View your event</a> · <a href="/manage/${done[1]}/attendees">Manage attendees</a></p>`;
       return;
     }
+    const manage = /^\/manage\/(\d+)\/attendees$/.exec(path);
+    if (manage) return attendees(manage[1]);
     let i = STEPS.findIndex((s) => s.path === path);
     if (i < 0) {
       history.replaceState(null, "", STEPS[0].path);
@@ -183,6 +185,72 @@
     const key = el.dataset?.key;
     if (!key) return;
     state[key] = el.type === "checkbox" ? el.checked : el.value;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The attendee list (two-way, D-72): drawn after its data arrives, like a real
+  // platform's. 5 people a page; "Next" changes the page without a page load.
+  // ---------------------------------------------------------------------------
+  const PER_PAGE = 5;
+  const money = (naira) => (naira ? `₦${naira.toLocaleString("en-NG", { minimumFractionDigits: 2 })}` : "Free");
+  const shortDate = (iso) =>
+    new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+  async function attendees(id, page = 0) {
+    if (!app.querySelector("table.attendees")) app.innerHTML = `<p class="steps">Loading attendees…</p>`;
+    const res = await fetch(`/api/events/${id}/attendees`);
+    if (!res.ok) {
+      app.innerHTML = `<h1>Not found</h1><p>There's no event ${esc(id)} on this server (it forgets events when restarted).</p>`;
+      return;
+    }
+    const data = await res.json();
+    const pages = Math.max(1, Math.ceil(data.attendees.length / PER_PAGE));
+    page = Math.min(page, pages - 1);
+    const rows = data.attendees.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+    app.innerHTML = `
+      <p class="steps">${esc(data.event)} · ${data.attendees.length} bookings</p>
+      <h1>Attendees</h1>
+      <div class="toolbar">
+        <a data-testid="export-csv" href="/manage/${id}/attendees.csv" download>Export CSV</a>
+        <button type="button" id="add">Add a booking</button>
+      </div>
+      <table class="attendees">
+        <thead><tr><th>Order</th><th>Attendee</th><th>Ticket</th><th>Booked</th><th>Paid</th><th>Status</th><th>Answers</th><th></th></tr></thead>
+        <tbody>${rows
+          .map(
+            (b) => `
+          <tr class="attendee" data-attendee-id="${esc(b.attendeeId)}">
+            <td class="order">#${esc(b.order)}</td>
+            <td><b><span class="first">${esc(b.first)}</span> <span class="last">${esc(b.last)}</span></b>
+              <div class="email">${esc(b.email)}</div><div class="phone">${esc(b.phone)}</div></td>
+            <td class="ticket">${esc(b.ticket)}</td>
+            <td class="date">${esc(shortDate(b.orderedAt))}</td>
+            <td class="paid">${esc(money(b.paid))}</td>
+            <td class="status">${esc(b.status)}</td>
+            <td><dl>${b.company ? `<dt>Company</dt><dd data-q="company">${esc(b.company)}</dd>` : ""}<dt>Heard from</dt><dd data-q="heard">${esc(b.heard)}</dd></dl></td>
+            <td>${b.status === "Attending" ? `<button type="button" data-act="cancel">Cancel</button> <button type="button" data-act="refund">Refund</button>` : ""}</td>
+          </tr>`,
+          )
+          .join("")}</tbody>
+      </table>
+      <nav class="pager">
+        <button type="button" id="prev" ${page === 0 ? "disabled" : ""}>Previous</button>
+        <span>Page ${page + 1} of ${pages}</span>
+        <button type="button" id="next" aria-label="Next page" ${page >= pages - 1 ? "disabled" : ""}>Next</button>
+      </nav>`;
+    document.getElementById("prev").addEventListener("click", () => attendees(id, page - 1));
+    document.getElementById("next").addEventListener("click", () => attendees(id, page + 1));
+    document.getElementById("add").addEventListener("click", async () => {
+      await fetch(`/api/events/${id}/attendees`, { method: "POST" });
+      attendees(id, page);
+    });
+    for (const btn of app.querySelectorAll("button[data-act]")) {
+      btn.addEventListener("click", async () => {
+        const row = btn.closest("tr");
+        await fetch(`/api/events/${id}/attendees/${row.dataset.attendeeId}/${btn.dataset.act}`, { method: "POST" });
+        attendees(id, page);
+      });
+    }
   }
 
   window.addEventListener("popstate", render);

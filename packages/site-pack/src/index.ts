@@ -14,3 +14,5 @@ export * from "./hosts.ts";
 export * from "./path.ts";
 export * from "./reasons.ts";
 export * from "./redact.ts";
+export * from "./attendees.ts";
+export * from "./attendee-schema.ts";
