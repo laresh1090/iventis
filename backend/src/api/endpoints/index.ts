@@ -9,6 +9,7 @@ import * as events from "./events.ts";
 import * as files from "./files.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
+import * as pages from "./pages.ts";
 import { health } from "./system.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
 
@@ -53,4 +54,11 @@ export const endpoints = {
   removeAvatar: files.removeAvatar,
   setWorkspaceLogo: files.setWorkspaceLogo,
   removeWorkspaceLogo: files.removeWorkspaceLogo,
+  listPages: pages.listPages,
+  getPageSettings: pages.getPageSettings,
+  updatePageSettings: pages.updatePageSettings,
+  getOrganiserPage: pages.getOrganiserPage,
+  getPublicPage: pages.getPublicPage,
+  registerOnPage: pages.registerOnPage,
+  recordPageView: pages.recordPageView,
 };

@@ -43,6 +43,8 @@ type TicketRow = {
   qty: string;
   salesStart: string;
   salesEnd: string;
+  /** Invite only: not shown on the event page; the team gives it. */
+  hidden: boolean;
   /** Show the sale dates unfolded (decided once, so clearing them doesn't fold the panel away mid-edit). */
   salesOpen?: boolean;
 };
@@ -143,6 +145,7 @@ function collect(
         capacity: capacity && capacity >= 1 ? Math.floor(capacity) : null,
         salesStartLocal: sale("start"),
         salesEndLocal: sale("end"),
+        hidden: row.querySelector<HTMLInputElement>("[data-ticket-hidden]")?.checked ?? false,
       };
     })
     .filter((t) => t.name !== "");
@@ -199,14 +202,15 @@ function collect(
 /** The message of an API error body, or a fallback. */
 const errorMessage = async (res: Response) => (await apiError(res)).message;
 
-const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100", salesStart: "", salesEnd: "" }];
+const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100", salesStart: "", salesEnd: "", hidden: false }];
 
 /** "1 Dec, 09:00" from a local "2026-12-01T09:00" (shown as written, whatever the browser's zone). */
 const shortWhen = (local: string) =>
   new Date(`${local}:00Z`).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
-/** The line under a ticket: when it is on sale. */
-function salesLine(t: Pick<TicketRow, "salesStart" | "salesEnd">) {
+/** The line under a ticket: when it is on sale (and whether guests can see it). */
+function salesLine(t: Pick<TicketRow, "salesStart" | "salesEnd" | "hidden">) {
+  if (t.hidden) return "Invite only: not on the event page";
   if (t.salesStart && t.salesEnd) return `On sale ${shortWhen(t.salesStart)} – ${shortWhen(t.salesEnd)}`;
   if (t.salesStart) return `On sale from ${shortWhen(t.salesStart)} until the event ends`;
   if (t.salesEnd) return `On sale now until ${shortWhen(t.salesEnd)}`;
@@ -241,7 +245,8 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
           qty: t.capacity === null ? "" : String(t.capacity),
           salesStart: t.salesStartLocal ?? "",
           salesEnd: t.salesEndLocal ?? "",
-          salesOpen: !!(t.salesStartLocal || t.salesEndLocal),
+          hidden: t.hidden,
+          salesOpen: !!(t.salesStartLocal || t.salesEndLocal || t.hidden),
         }))
       : NEW_TICKETS,
   );
@@ -376,7 +381,7 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
 
   function addTicket() {
     const key = nextId.current++;
-    setTickets((t) => [...t, { key, name: "", price: "", qty: "", salesStart: "", salesEnd: "" }]);
+    setTickets((t) => [...t, { key, name: "", price: "", qty: "", salesStart: "", salesEnd: "", hidden: false }]);
     setFocusId(key);
   }
 
@@ -832,6 +837,13 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
                           <p className="text-xs text-ink-500 @md:col-span-2">
                             In the event&apos;s time zone. Leave empty to sell from publishing until the event ends. You can still add guests yourself at any time.
                           </p>
+                          <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-white p-3 text-sm @md:col-span-2">
+                            <input data-ticket-hidden="" type="checkbox" checked={t.hidden} onChange={(e) => setTickets((all) => all.map((x) => (x.key === t.key ? { ...x, hidden: e.target.checked } : x)))} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
+                            <span>
+                              <b className="block font-medium text-forest-900">Invite only</b>
+                              <span className="text-xs text-ink-500">Hide it from the event page. Give it to guests yourself, by import or at the door.</span>
+                            </span>
+                          </label>
                         </div>
                       </details>
                     </div>

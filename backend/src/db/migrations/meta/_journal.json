@@ -43,6 +43,13 @@
       "when": 1797912725381,
       "tag": "0005_files_speakers_workspace_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797926330076,
+      "tag": "0006_event_pages",
+      "breakpoints": true
     }
   ]
 }

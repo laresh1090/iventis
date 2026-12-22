@@ -12,3 +12,4 @@ export * from "./rate-limit.ts";
 export * from "./events.ts";
 export * from "./guests.ts";
 export * from "./files.ts";
+export * from "./pages.ts";

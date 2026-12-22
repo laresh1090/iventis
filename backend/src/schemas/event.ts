@@ -54,6 +54,10 @@ const ticketInput = z.object({
   salesEndLocal: localDateTime
     .optional()
     .describe("When its sales stop. null = when the event ends. Left out = unchanged."),
+  hidden: z
+    .boolean()
+    .optional()
+    .describe("true = not shown on the event page; only your team can give it. Left out = unchanged (new tickets: false)."),
 });
 
 const agendaInput = z.object({
@@ -137,6 +141,7 @@ const ticketSchema = z.object({
   salesStartLocal: z.string().nullable(),
   salesEndLocal: z.string().nullable(),
   saleState: z.enum(SALE_STATES).describe("scheduled (sales not open yet), on_sale, sold_out or ended."),
+  hidden: z.boolean().describe("Not shown on the event page."),
 });
 
 /** One event in a list. */

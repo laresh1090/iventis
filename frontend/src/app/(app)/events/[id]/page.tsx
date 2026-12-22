@@ -13,6 +13,8 @@ import { GuestsSection } from "@/components/app/guests";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
 import { requireWorkspace } from "@/lib/workspace";
+import { CopyButton } from "@/components/ui/toast";
+import { env } from "@iventis/backend/env";
 
 export const metadata: Metadata = {
   title: { absolute: "Event · Iventis" },
@@ -87,7 +89,11 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
       : null;
   const when = whenLine(e);
   const regPct = e.capacity ? Math.min(100, Math.round((e.registered / e.capacity) * 100)) : 0;
-  const pageUrl = `${workspaceSlug}.iventis.co/${e.slug}`;
+  // The event's public page (/e/<workspace>/<event>). Drafts have none yet.
+  const pagePath = `/e/${workspaceSlug}/${e.slug}`;
+  const pageLink = `${env.APP_URL.replace(/\/$/, "")}${pagePath}`;
+  const pageUrl = pageLink.replace(/^https?:\/\//, "");
+  const hasPage = e.status !== "draft";
   const category = e.category ? EVENT_CATEGORIES[e.category as keyof typeof EVENT_CATEGORIES] : null;
 
   // "Before the day": what we can tell from the event itself is pre-ticked; the rest are the organiser's own ticks.
@@ -161,14 +167,21 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
                     {e.phase === "draft" ? "Continue editing" : "Edit event"}
                   </Link>
                 )}
-                <a href="#" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10">
-                  <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
-                  Open page
-                </a>
-                <button type="button" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10">
+                {hasPage ? (
+                  <a href={pagePath} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10">
+                    <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
+                    Open page
+                  </a>
+                ) : (
+                  <span title="Publish the event to open its page" aria-disabled="true" className="inline-flex cursor-not-allowed items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium opacity-50 ring-1 ring-white/30">
+                    <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
+                    Open page
+                  </span>
+                )}
+                <CopyButton text={pageLink} disabled={!hasPage} title={hasPage ? undefined : "Publish the event to get its link"} className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent">
                   <i className="fa-regular fa-link-simple" />
                   Copy link
-                </button>
+                </CopyButton>
                 <button type="button" aria-label="More actions" className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10">
                   <i className="fa-regular fa-ellipsis" />
                 </button>

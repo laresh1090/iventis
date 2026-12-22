@@ -13,6 +13,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { coverImage } from "@/lib/covers";
 import { money, placeLine, whenLine } from "@/lib/event-format";
 import { requireWorkspace } from "@/lib/workspace";
+import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
 
 export const metadata: Metadata = {
   title: { absolute: "Dashboard · Iventis" },
@@ -37,9 +38,16 @@ async function LiveDashboard({ searchParams }: Props) {
   const [{ range: raw }, ctx] = await Promise.all([searchParams, requireWorkspace()]);
   const asked = Number(Array.isArray(raw) ? raw[0] : raw);
   const range: DashboardRange = (DASHBOARD_RANGES as readonly number[]).includes(asked) ? (asked as DashboardRange) : 14;
-  const data = await dashboard(ctx, range);
+  const [data, workspace] = await Promise.all([dashboard(ctx, range), getWorkspace(ctx.workspace.id)]);
   const firstName = ctx.user.name.trim().split(/\s+/)[0] ?? "";
-  return <Dashboard data={data} firstName={firstName} canCreate={roleCan(ctx.workspace.roles, { event: ["write"] })} />;
+  return (
+    <Dashboard
+      data={data}
+      firstName={firstName}
+      workspaceSlug={workspace?.slug ?? ""}
+      canCreate={roleCan(ctx.workspace.roles, { event: ["write"] })}
+    />
+  );
 }
 
 // ---------------------------------------------------------------- formatting
@@ -79,7 +87,17 @@ const ROLE_LABEL: Record<string, string> = { organiser: "Organiser", editor: "Ed
 
 // ---------------------------------------------------------------- the page
 
-function Dashboard({ data, firstName, canCreate }: { data: DashboardDto; firstName: string; canCreate: boolean }) {
+function Dashboard({
+  data,
+  firstName,
+  canCreate,
+  workspaceSlug,
+}: {
+  data: DashboardDto;
+  firstName: string;
+  canCreate: boolean;
+  workspaceSlug: string;
+}) {
   const { now, timezone: tz, range, registrations: regs, upcoming } = data;
   const hour = Number(fmt(now, tz, { hour: "numeric", hourCycle: "h23" }));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -197,7 +215,7 @@ function Dashboard({ data, firstName, canCreate }: { data: DashboardDto; firstNa
 
         {/* ============ next up + tickets ============ */}
         <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
-          <NextEventCard event={data.nextEvent} now={now} canCreate={canCreate} />
+          <NextEventCard event={data.nextEvent} now={now} canCreate={canCreate} workspaceSlug={workspaceSlug} />
           <TicketsPanel event={data.nextEvent} />
         </div>
 
@@ -219,7 +237,17 @@ function Dashboard({ data, firstName, canCreate }: { data: DashboardDto; firstNa
 
 // ---------------------------------------------------------------- next up
 
-function NextEventCard({ event: e, now, canCreate }: { event: EventDto | null; now: string; canCreate: boolean }) {
+function NextEventCard({
+  event: e,
+  now,
+  canCreate,
+  workspaceSlug,
+}: {
+  event: EventDto | null;
+  now: string;
+  canCreate: boolean;
+  workspaceSlug: string;
+}) {
   if (!e) {
     return (
       <article className="relative isolate overflow-hidden rounded-[32px] bg-forest-950 text-white">
@@ -291,10 +319,18 @@ function NextEventCard({ event: e, now, canCreate }: { event: EventDto | null; n
             <Link href={`/events/${e.slug}`} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-forest-950 transition hover:bg-gold-300">
               Manage event <i className="fa-regular fa-arrow-right text-xs" />
             </Link>
-            <Link href={`/checkin/${e.id}`} className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10">
-              <i className="fa-regular fa-qrcode text-xs" />
-              Check-in
-            </Link>
+            {/* Before the event: its page, as in the design. Once it has started: the door. */}
+            {started ? (
+              <Link href={`/checkin/${e.id}`} className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10">
+                <i className="fa-regular fa-qrcode text-xs" />
+                Check-in
+              </Link>
+            ) : (
+              <a href={`/e/${workspaceSlug}/${e.slug}`} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10">
+                <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
+                Open page
+              </a>
+            )}
           </div>
         </div>
       </div>

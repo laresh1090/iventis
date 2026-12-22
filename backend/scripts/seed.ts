@@ -36,7 +36,7 @@ import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { auth } from "../src/auth/auth.ts";
 import type { RoleName } from "../src/auth/permissions.ts";
 import { db, pool } from "../src/db/client.ts";
-import { checkinScans, contacts, emailOutbox, events, files, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
+import { checkinScans, contacts, emailOutbox, events, files, invitation, pageViews, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
 import { env } from "../src/env.ts";
 import type { WorkspaceContext } from "../src/api/context.ts";
 import type { EventFieldsInput } from "../src/schemas/event.ts";
@@ -191,7 +191,7 @@ const DEMO_EVENTS: DemoEvent[] = [
       { name: "Early bird", priceMinor: naira(15_000), capacity: 100, salesStartLocal: day(-40, "09:00"), salesEndLocal: day(-7, "23:59") },
       { name: "Standard", priceMinor: naira(25_000), capacity: 350, salesEndLocal: day(16, "23:59") },
       { name: "VIP", priceMinor: naira(60_000), capacity: 50 },
-      { name: "Speakers & guests", priceMinor: 0, capacity: 20 },
+      { name: "Speakers & guests", priceMinor: 0, capacity: 20, hidden: true }, // invite only: not on the event page
     ],
     agenda: [
       { time: "09:00", title: "Registration & breakfast" },
@@ -507,6 +507,41 @@ async function createDemoCheckins(ctx: WorkspaceContext, created: Map<string, Aw
   return total;
 }
 
+/**
+ * Visits to each published event's page over the last weeks, so the Pages
+ * screen shows "visits" and "signed up" (sign-ups ÷ visits) like the design:
+ * the summit converts about 7.1%, the others 5–8%.
+ */
+async function createDemoPageViews(ctx: WorkspaceContext) {
+  const rows = await db
+    .select({ id: events.id, title: events.title, publishedAt: events.publishedAt, startsAt: events.startsAt, endsAt: events.endsAt })
+    .from(events)
+    .where(and(eq(events.workspaceId, ctx.workspace.id), eq(events.status, "published")));
+  const rand = random(2026);
+  const dayMs = 86_400_000;
+  for (const e of rows) {
+    const [{ n } = { n: 0 }] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(registrations)
+      .where(and(eq(registrations.eventId, e.id), eq(registrations.source, "page"), eq(registrations.status, "registered")));
+    const rate = e.title === "Lagos Product Summit 2026" ? 0.071 : 0.05 + rand() * 0.03;
+    const total = n > 0 ? Math.round(n / rate) : 40 + Math.floor(rand() * 160);
+    // Spread over up to 30 days before the event (or before today), more visits close to the date.
+    const last = Math.min(Date.now(), (e.endsAt ?? e.startsAt ?? new Date()).getTime());
+    const days = 30;
+    const weights = Array.from({ length: days }, (_, i) => 1 + i / 6 + rand());
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let left = total;
+    const values = weights.map((w, i) => {
+      const views = i === days - 1 ? left : Math.min(left, Math.round((total * w) / sum));
+      left -= views;
+      const day = new Date(last - (days - 1 - i) * dayMs).toISOString().slice(0, 10);
+      return { workspaceId: ctx.workspace.id, eventId: e.id, day, views };
+    });
+    await db.insert(pageViews).values(values.filter((v) => v.views > 0));
+  }
+}
+
 async function main() {
   refuseOutsideDevelopment();
   console.log(`Seeding ${new URL(env.DATABASE_URL).pathname.slice(1)} ...`);
@@ -516,6 +551,7 @@ async function main() {
   const guestCount = await createDemoGuests(ctx, created);
   await finishDemoContacts(ctx);
   const arrived = await createDemoCheckins(ctx, created);
+  await createDemoPageViews(ctx);
 
   console.log(
     `\nDemo workspace "${DEMO_WORKSPACE.name}" (${seed.workspaceId}) with ${created.size} events, ${guestCount} guests, ${arrived} checked in`,

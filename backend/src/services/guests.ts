@@ -151,7 +151,7 @@ function assertOpen(event: EventRow) {
 }
 
 /** The event's ticket types, locked until the transaction ends (see the capacity rule above). */
-async function lockTickets(tx: Tx, eventId: string): Promise<TicketRow[]> {
+export async function lockTickets(tx: Tx, eventId: string): Promise<TicketRow[]> {
   return tx
     .select()
     .from(ticketTypes)
@@ -172,7 +172,7 @@ function pickTicket(tickets: TicketRow[], ticketTypeId: string | null | undefine
 }
 
 /** Refuses (422, rolling everything back) when a ticket type now has more guests than its quantity. */
-async function assertCapacity(tx: Tx, eventId: string, tickets: TicketRow[]) {
+export async function assertCapacity(tx: Tx, eventId: string, tickets: TicketRow[]) {
   const limited = tickets.filter((t) => t.capacity !== null);
   if (limited.length === 0) return;
   const rows = await tx
@@ -194,14 +194,18 @@ async function assertCapacity(tx: Tx, eventId: string, tickets: TicketRow[]) {
   }
 }
 
+/** Who is adding guests: a team member, or nobody (a guest registering on the event page). */
+export type AddedBy = { workspaceId: string; userId: string | null };
+const teamMember = (ctx: WorkspaceContext): AddedBy => ({ workspaceId: ctx.workspace.id, userId: ctx.user.id });
+
 /**
  * Registers contacts for the event. People already registered are left as they
  * are; people who had cancelled are registered again with the new ticket.
  * Returns the contact ids that were added (or re-added).
  */
-async function register(
+export async function register(
   tx: Tx,
-  ctx: WorkspaceContext,
+  by: AddedBy,
   event: EventRow,
   entries: { contactId: string; ticketTypeId: string | null }[],
   source: GuestSource,
@@ -214,13 +218,13 @@ async function register(
       .values(
         chunk.map((e) => ({
           id: newId("reg"),
-          workspaceId: ctx.workspace.id,
+          workspaceId: by.workspaceId,
           eventId: event.id,
           contactId: e.contactId,
           ticketTypeId: e.ticketTypeId,
           source,
           ticketCode: newSecret(),
-          addedBy: ctx.user.id,
+          addedBy: by.userId,
         })),
       )
       .onConflictDoNothing({ target: [registrations.eventId, registrations.contactId] })
@@ -257,7 +261,7 @@ export async function addGuest(ctx: WorkspaceContext, eventRef: string, input: A
     const ticket = pickTicket(tickets, input.ticketTypeId);
     const people = await upsertContacts(tx, ctx.workspace.id, [input], input.source);
     const contactId = people.get(input.email)!.id;
-    const added = await register(tx, ctx, event, [{ contactId, ticketTypeId: ticket?.id ?? null }], input.source);
+    const added = await register(tx, teamMember(ctx), event, [{ contactId, ticketTypeId: ticket?.id ?? null }], input.source);
     if (!added.has(contactId)) {
       const [existing] = await tx
         .select({ id: registrations.id })
@@ -382,7 +386,7 @@ export async function importGuests(ctx: WorkspaceContext, eventRef: string, inpu
     const contactIds = await upsertContacts(tx, ctx.workspace.id, file.people, input.source);
     const added = await register(
       tx,
-      ctx,
+      teamMember(ctx),
       event,
       file.people.map((p) => ({ contactId: contactIds.get(p.email)!.id, ticketTypeId: ticketOf(p.ticket)?.id ?? null })),
       input.source,

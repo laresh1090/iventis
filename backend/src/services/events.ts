@@ -90,7 +90,7 @@ function toSummary(row: EventRow, tickets: TicketRow[], guests: GuestCounts = NO
   };
 }
 
-function toDto(
+export function toDto(
   row: EventRow,
   tickets: TicketRow[],
   agenda: AgendaRow[],
@@ -125,6 +125,7 @@ function toDto(
         salesStartLocal: local(t.salesStart),
         salesEndLocal: local(t.salesEnd),
         saleState: saleState({ ...t, sold }, row.endsAt ?? row.startsAt),
+        hidden: t.hidden,
       };
     }),
     agenda: agenda.map((a) => ({ id: a.id, time: a.time, title: a.title })),
@@ -159,7 +160,7 @@ export async function findEventRow(ctx: WorkspaceContext, idOrSlug: string, tx: 
  * Ticket types and guest numbers of these events; with `detail`, also their
  * agenda and speakers (only one event's page needs those, lists don't).
  */
-async function childrenOf(eventIds: string[], tx: Tx | typeof db = db, detail = false) {
+export async function childrenOf(eventIds: string[], tx: Tx | typeof db = db, detail = false) {
   if (eventIds.length === 0) {
     return {
       tickets: new Map<string, TicketRow[]>(),
@@ -360,6 +361,7 @@ async function saveTickets(
       position,
       ...(salesStart !== undefined ? { salesStart } : {}),
       ...(salesEnd !== undefined ? { salesEnd } : {}),
+      ...(t.hidden !== undefined ? { hidden: t.hidden } : {}),
     };
     if (t.id && existingIds.has(t.id)) {
       const n = sold.get(t.id) ?? 0;
@@ -546,7 +548,7 @@ export async function duplicateEvent(ctx: WorkspaceContext, idOrSlug: string): P
     cover: source.cover,
     registrationForm: source.registrationForm,
     platforms: source.platforms as EventFieldsInput["platforms"],
-    tickets: source.tickets.map(({ name, priceMinor, capacity }) => ({ name, priceMinor, capacity })),
+    tickets: source.tickets.map(({ name, priceMinor, capacity, hidden }) => ({ name, priceMinor, capacity, hidden })),
     agenda: source.agenda.map(({ time, title }) => ({ time, title })),
     speakers: source.speakers.map(({ name, role, bio, photo }) => ({ name, role, bio, photo })),
   });

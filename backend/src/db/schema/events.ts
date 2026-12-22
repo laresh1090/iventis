@@ -94,6 +94,8 @@ export const ticketTypes = pgTable(
     capacity: integer(), // null = unlimited
     salesStart: timestamp({ withTimezone: true, precision: 3 }),
     salesEnd: timestamp({ withTimezone: true, precision: 3 }),
+    // Hidden tickets never show on the event page; only the team can give them (guests, imports, walk-ins).
+    hidden: boolean().notNull().default(false),
     position: integer().notNull().default(0),
     ...timestamps,
   },
