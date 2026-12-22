@@ -4,6 +4,7 @@
  */
 import * as checkin from "./checkin.ts";
 import * as contacts from "./contacts.ts";
+import { getDashboard } from "./dashboard.ts";
 import * as events from "./events.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
@@ -15,6 +16,7 @@ export const endpoints = {
   getMe,
   listWorkspaces,
   getCurrentWorkspace,
+  getDashboard,
   updateCurrentWorkspace,
   listEvents: events.listEvents,
   createEvent: events.createEvent,
@@ -27,6 +29,8 @@ export const endpoints = {
   listGuests: guests.listGuests,
   addGuest: guests.addGuest,
   cancelGuest: guests.cancelGuest,
+  restoreGuest: guests.restoreGuest,
+  updateGuest: guests.updateGuest,
   importGuests: guests.importGuests,
   exportGuests: guests.exportGuests,
   contactsOverview: contacts.contactsOverview,

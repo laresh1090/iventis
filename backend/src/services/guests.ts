@@ -1,5 +1,6 @@
 /**
- * Guest service: list, add, cancel, import from CSV, export to CSV.
+ * Guest service: list, add, cancel, restore, move to another ticket, import
+ * from CSV, export to CSV.
  *
  * Rules that hold for every function here:
  *   - the event is found inside the caller's workspace (404 otherwise), and every
@@ -28,6 +29,7 @@ import {
   type GuestSource,
   type ImportGuestsInput,
   type ImportResult,
+  type UpdateGuestInput,
 } from "../schemas/guest.ts";
 import { findEventRow, type Tx } from "./events.ts";
 import { readPeopleCsv, upsertContacts, withDryRun } from "./people.ts";
@@ -289,6 +291,73 @@ export async function cancelGuest(ctx: WorkspaceContext, eventRef: string, guest
       ),
     );
   return getGuest(db, event, guestId);
+}
+
+/** The guest's row, locked until the transaction ends, or 404. */
+async function lockGuest(tx: Tx, event: EventRow, guestId: string) {
+  const [row] = await tx
+    .select({ id: registrations.id, status: registrations.status, ticketTypeId: registrations.ticketTypeId })
+    .from(registrations)
+    .where(
+      and(
+        eq(registrations.workspaceId, event.workspaceId),
+        eq(registrations.eventId, event.id),
+        eq(registrations.id, guestId),
+      ),
+    )
+    .for("update");
+  if (!row) throw errors.notFound("guest_not_found", "Guest not found.");
+  return row;
+}
+
+/**
+ * POST /events/{id}/guests/{guestId}/restore: undoes a cancel. The guest gets
+ * their place back on the same ticket, if it still has room (422 sold_out
+ * otherwise); their registration date and check-in are kept.
+ */
+export async function restoreGuest(ctx: WorkspaceContext, eventRef: string, guestId: string): Promise<GuestDto> {
+  return db.transaction(async (tx) => {
+    const event = await findEventRow(ctx, eventRef, tx);
+    assertOpen(event);
+    const tickets = await lockTickets(tx, event.id);
+    const guest = await lockGuest(tx, event, guestId);
+    if (guest.status === "cancelled") {
+      await tx
+        .update(registrations)
+        .set({ status: "registered", cancelledAt: null })
+        .where(eq(registrations.id, guest.id));
+      await assertCapacity(tx, event.id, tickets);
+    }
+    return getGuest(tx, event, guest.id);
+  });
+}
+
+/**
+ * PATCH /events/{id}/guests/{guestId}: moves a registered guest to another
+ * ticket type of the same event (or to no ticket). The new ticket must have a
+ * place left; the old one gets its place back.
+ */
+export async function updateGuest(
+  ctx: WorkspaceContext,
+  eventRef: string,
+  guestId: string,
+  input: UpdateGuestInput,
+): Promise<GuestDto> {
+  return db.transaction(async (tx) => {
+    const event = await findEventRow(ctx, eventRef, tx);
+    const tickets = await lockTickets(tx, event.id);
+    const guest = await lockGuest(tx, event, guestId);
+    if (guest.status !== "registered") {
+      throw errors.businessRule("guest_cancelled", "This guest has cancelled. Restore them before changing their ticket.");
+    }
+    const ticket = pickTicket(tickets, input.ticketTypeId);
+    const ticketTypeId = ticket?.id ?? null;
+    if (ticketTypeId !== guest.ticketTypeId) {
+      await tx.update(registrations).set({ ticketTypeId }).where(eq(registrations.id, guest.id));
+      await assertCapacity(tx, event.id, tickets);
+    }
+    return getGuest(tx, event, guest.id);
+  });
 }
 
 // ---------------------------------------------------------------- CSV import

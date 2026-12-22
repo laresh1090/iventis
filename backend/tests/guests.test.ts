@@ -1,5 +1,5 @@
 /**
- * Guests API end to end: add, cancel, list, CSV import and export, ticket
+ * Guests API end to end: add, cancel, restore, move, list, CSV import and export, ticket
  * limits (including simultaneous requests) and who may do what.
  */
 import { beforeAll, describe, expect, it } from "vitest";
@@ -17,6 +17,8 @@ const routes = {
   list: handle(endpoints.listGuests, ({ ctx, params, query }) => guests.listGuests(ctx, params.id, query)),
   add: handle(endpoints.addGuest, ({ ctx, params, body }) => guests.addGuest(ctx, params.id, body)),
   cancel: handle(endpoints.cancelGuest, ({ ctx, params }) => guests.cancelGuest(ctx, params.id, params.guestId)),
+  restore: handle(endpoints.restoreGuest, ({ ctx, params }) => guests.restoreGuest(ctx, params.id, params.guestId)),
+  update: handle(endpoints.updateGuest, ({ ctx, params, body }) => guests.updateGuest(ctx, params.id, params.guestId, body)),
   import: handle(endpoints.importGuests, ({ ctx, params, body }) => guests.importGuests(ctx, params.id, body)),
   export: handle(endpoints.exportGuests, async ({ ctx, params, response }) => {
     const { filename, csv } = await guests.exportGuests(ctx, params.id);
@@ -160,6 +162,80 @@ describe("adding guests", () => {
     const e = await newEvent([]);
     await call(routes.archiveEvent, { id: e.id }, { method: "POST", cookie: organiser });
     expect((await add(e.id, { email: "late@example.test", name: "Late" })).body.error.code).toBe("event_archived");
+  });
+});
+
+describe("cancelling, restoring and moving guests", () => {
+  const cancel = (id: string, guestId: string, cookie = organiser) =>
+    call(routes.cancel, { id, guestId }, { method: "POST", cookie }).then(json);
+  const restore = (id: string, guestId: string, cookie = organiser) =>
+    call(routes.restore, { id, guestId }, { method: "POST", cookie }).then(json);
+  const move = (id: string, guestId: string, ticketTypeId: string | null, cookie = organiser) =>
+    call(routes.update, { id, guestId }, { method: "PATCH", cookie, body: { ticketTypeId } }).then(json);
+
+  it("restores a cancelled guest on the same ticket, keeping their registration date", async () => {
+    const e = await newEvent([{ name: "One", priceMinor: 0, capacity: 1 }]);
+    const g = await add(e.id, { email: "r1@example.test", name: "R1" });
+    await cancel(e.id, g.body.id);
+    const back = await restore(e.id, g.body.id);
+    expect(back.status).toBe(200);
+    expect(back.body).toMatchObject({ status: "registered", cancelledAt: null, ticket: { id: e.tickets[0] } });
+    expect(back.body.registeredAt).toBe(g.body.registeredAt);
+    // Restoring twice changes nothing.
+    expect((await restore(e.id, g.body.id)).body.status).toBe("registered");
+  });
+
+  it("won't restore onto a ticket that has filled up meanwhile", async () => {
+    const e = await newEvent([{ name: "One", priceMinor: 0, capacity: 1 }]);
+    const g = await add(e.id, { email: "r2@example.test", name: "R2" });
+    await cancel(e.id, g.body.id);
+    await add(e.id, { email: "r3@example.test", name: "R3" });
+    const res = await restore(e.id, g.body.id);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe("sold_out");
+    const list = await json(await call(routes.list, { id: e.id }, { cookie: organiser }, "?status=cancelled"));
+    expect(list.body.data.map((x: { email: string }) => x.email)).toEqual(["r2@example.test"]);
+  });
+
+  it("moves a guest to a ticket with room, freeing the old place", async () => {
+    const e = await newEvent([
+      { name: "General", priceMinor: 0, capacity: 1 },
+      { name: "VIP", priceMinor: 0, capacity: 1 },
+    ]);
+    const [general, vip] = e.tickets as [string, string];
+    const a = await add(e.id, { email: "m1@example.test", name: "M1", ticketTypeId: general });
+    const moved = await move(e.id, a.body.id, vip);
+    expect(moved.status).toBe(200);
+    expect(moved.body.ticket).toMatchObject({ id: vip, name: "VIP" });
+    // General has its place back; VIP is now full.
+    const b = await add(e.id, { email: "m2@example.test", name: "M2", ticketTypeId: general });
+    expect(b.status).toBe(201);
+    const full = await move(e.id, b.body.id, vip);
+    expect(full.status).toBe(422);
+    expect(full.body.error.code).toBe("sold_out");
+    // Moving to the ticket they already hold, or to no ticket, is fine.
+    expect((await move(e.id, a.body.id, vip)).status).toBe(200);
+    expect((await move(e.id, a.body.id, null)).body.ticket).toBeNull();
+  });
+
+  it("refuses tickets of other events, cancelled guests and unknown guests", async () => {
+    const e = await newEvent([{ name: "Here", priceMinor: 0, capacity: null }]);
+    const other = await newEvent([{ name: "Elsewhere", priceMinor: 0, capacity: null }]);
+    const g = await add(e.id, { email: "m3@example.test", name: "M3" });
+    expect((await move(e.id, g.body.id, other.tickets[0]!)).body.error.code).toBe("ticket_not_found");
+    await cancel(e.id, g.body.id);
+    expect((await move(e.id, g.body.id, e.tickets[0]!)).body.error.code).toBe("guest_cancelled");
+    expect((await move(e.id, "reg_nobody", e.tickets[0]!)).status).toBe(404);
+    expect((await restore(other.id, g.body.id)).status).toBe(404);
+  });
+
+  it("door staff and other workspaces can't cancel, restore or move", async () => {
+    const e = await newEvent([{ name: "Here", priceMinor: 0, capacity: null }]);
+    const g = await add(e.id, { email: "m4@example.test", name: "M4" });
+    expect((await cancel(e.id, g.body.id, doorStaff)).status).toBe(403);
+    expect((await move(e.id, g.body.id, null, doorStaff)).status).toBe(403);
+    expect((await restore(e.id, g.body.id, doorStaff)).status).toBe(403);
+    expect((await move(e.id, g.body.id, null, outsider)).status).toBe(404);
   });
 });
 

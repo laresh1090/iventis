@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * The guest list on the event page: search, source filter, "Show more",
- * Export, and the "Add guests" drawer (one person, or a CSV file with a
- * preview before anything is saved).
+ * The guest list on the event page: search, source and status filters,
+ * "Show more", Export, the "Add guests" drawer (one person, or a CSV file with
+ * a preview before anything is saved) and the "Manage guest" drawer (move to
+ * another ticket, cancel, restore).
  *
  * The first page arrives from the server with the page; everything after that
  * talks to /api/v1/events/{id}/guests. After a change, router.refresh() updates
@@ -28,6 +29,8 @@ type Props = {
   can: { write: boolean; import: boolean; export: boolean };
 };
 
+type GuestStatusFilter = "registered" | "cancelled" | "all";
+
 const PAGE_SIZE = 25;
 const FILTER_SOURCES: GuestSource[] = ["page", "eventbrite", "luma", "meetup", "linkedin", "manual", "import", "walk_in"];
 
@@ -36,9 +39,10 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
   const [page, setPage] = useState(initial);
   const [q, setQ] = useState("");
   const [source, setSource] = useState<GuestSource | "">("");
+  const [status, setStatus] = useState<GuestStatusFilter>("registered");
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState("");
-  const filtered = q.trim() !== "" || source !== "";
+  const filtered = q.trim() !== "" || source !== "" || status !== "registered";
   const first = useRef(true);
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: event.timezone });
   const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: event.timezone });
@@ -47,6 +51,7 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
     const p = new URLSearchParams({ limit: String(PAGE_SIZE) });
     if (q.trim()) p.set("q", q.trim());
     if (source) p.set("source", source);
+    if (status !== "registered") p.set("status", status);
     if (cursor) p.set("cursor", cursor);
     return `/events/${event.id}/guests?${p}`;
   };
@@ -73,8 +78,8 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
       clearTimeout(timer);
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- query() only reads q and source
-  }, [q, source]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- query() only reads q, source and status
+  }, [q, source, status]);
 
   async function showMore() {
     setLoading(true);
@@ -91,6 +96,12 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
   /** After adding or importing: reload the first page and the server-rendered numbers. */
   async function changed() {
     setPage(await api<Page>(query()));
+    router.refresh();
+  }
+
+  /** After a change in the Manage drawer: show the new state in place, and refresh the numbers. */
+  function replaced(guest: GuestDto) {
+    setPage((p) => ({ ...p, data: p.data.map((g) => (g.id === guest.id ? guest : g)) }));
     router.refresh();
   }
 
@@ -137,6 +148,16 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Filter by status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as GuestStatusFilter)}
+              className="h-10 rounded-full bg-paper px-4 text-sm font-medium text-forest-900 outline-none"
+            >
+              <option value="registered">Registered</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="all">Everyone</option>
+            </select>
             {canAdd && (
               <DrawerOpen target="add-guests" className="inline-flex h-10 items-center gap-2 rounded-full bg-gold-400 px-4 text-sm font-semibold text-forest-950 hover:bg-gold-300">
                 <i className="fa-regular fa-user-plus" />
@@ -161,7 +182,7 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
           </div>
         )}
         <div className="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
-          <table aria-busy={loading} className="w-full min-w-[760px] text-left text-sm transition-opacity aria-busy:opacity-60">
+          <table aria-busy={loading} className="w-full min-w-[820px] text-left text-sm transition-opacity aria-busy:opacity-60">
             <thead className="text-xs uppercase tracking-wider text-ink-500">
               <tr className="border-b border-ink-100">
                 <th className="pb-3 font-medium">
@@ -182,11 +203,16 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
                 <th className="pb-3 font-medium">
                   Check-in
                 </th>
+                {can.write && (
+                  <th className="pb-3 font-medium">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
               {page.data.map((g) => (
-                <tr key={g.id}>
+                <tr key={g.id} className={g.status === "cancelled" ? "text-ink-500 [&_b]:text-ink-500" : undefined}>
                   <td className="py-3">
                     <div className="flex items-center gap-3">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-100 text-xs font-bold text-gold-700">
@@ -219,7 +245,11 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
                   </td>
                   <td className="py-3 text-xs">
                     <div className="flex items-center gap-2">
-                      {g.checkedInAt ? (
+                      {g.status === "cancelled" ? (
+                        <span className="whitespace-nowrap rounded-md bg-gold-100 px-2 py-0.5 font-medium text-gold-700">
+                          Cancelled
+                        </span>
+                      ) : g.checkedInAt ? (
                         <span className="whitespace-nowrap rounded-md bg-brand-50 px-2 py-0.5 font-medium text-brand-700">
                           <i className="fa-solid fa-check mr-1 text-[10px]" />
                           {clock.format(new Date(g.checkedInAt))}
@@ -242,18 +272,31 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
                       </a>
                     </div>
                   </td>
+                  {can.write && (
+                    <td className="py-3 text-right">
+                      <DrawerOpen
+                        target="manage-guest"
+                        payload={{ id: g.id }}
+                        aria-label={`Manage ${g.name}`}
+                        title="Manage"
+                        className="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper hover:text-forest-900"
+                      >
+                        <i className="fa-regular fa-ellipsis-vertical" />
+                      </DrawerOpen>
+                    </td>
+                  )}
                 </tr>
               ))}
               {page.data.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center">
+                  <td colSpan={can.write ? 7 : 6} className="py-10 text-center">
                     <i className={`fa-regular ${filtered ? "fa-magnifying-glass" : "fa-user-group"} text-3xl text-ink-300`} />
                     <p className="mt-3 font-display text-lg font-bold text-forest-900">
                       {filtered ? "No guests match" : "No guests yet"}
                     </p>
                     <p className="mt-1 text-ink-500">
                       {filtered
-                        ? "Try another name or email, or show all sources."
+                        ? "Try another name or email, or change the filters."
                         : "People who register, or that you add or import, show up here."}
                     </p>
                   </td>
@@ -280,9 +323,217 @@ export function GuestsSection({ event, tickets, initial, can }: Props) {
           </Link>
         </div>
       </section>
+      {/* One scrim for both drawers, so it doesn't darken twice. */}
+      <DrawerScrim className="fixed inset-0 z-[55] hidden bg-forest-950/50 backdrop-blur-sm" />
       {canAdd && <AddGuestsDrawer event={event} tickets={tickets} can={can} onChanged={changed} />}
+      {can.write && <ManageGuestDrawer event={event} tickets={tickets} guests={page.data} onChanged={replaced} />}
       <Toast initialText="Saved" />
     </DrawerScope>
+  );
+}
+
+// ---------------------------------------------------------------- managing one guest
+
+/**
+ * Move a guest to another ticket, cancel their place, or give it back. The
+ * guest comes from the rows already on screen (the drawer's payload is the id).
+ */
+function ManageGuestDrawer({
+  event,
+  tickets,
+  guests,
+  onChanged,
+}: Pick<Props, "event" | "tickets"> & { guests: GuestDto[]; onChanged: (guest: GuestDto) => void }) {
+  const { openId, payload } = useDrawer();
+  const guest = openId === "manage-guest" ? guests.find((g) => g.id === payload.id) : undefined;
+  return (
+    <>
+      <Drawer
+        id="manage-guest"
+        aria-label="Manage guest"
+        className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md translate-x-full flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-300 data-[open=true]:translate-x-0"
+      >
+        {guest && <ManageGuest key={guest.id} event={event} tickets={tickets} guest={guest} onChanged={onChanged} />}
+      </Drawer>
+    </>
+  );
+}
+
+function ManageGuest({
+  event,
+  tickets,
+  guest: g,
+  onChanged,
+}: Pick<Props, "event" | "tickets"> & { guest: GuestDto; onChanged: (guest: GuestDto) => void }) {
+  const [ticketId, setTicketId] = useState(g.ticket?.id ?? "none");
+  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState<"" | "move" | "cancel" | "restore">("");
+  const [problem, setProblem] = useState("");
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: event.timezone });
+  const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: event.timezone });
+  const cancelled = g.status === "cancelled";
+  const current = g.ticket?.id ?? "none";
+
+  async function run(kind: "move" | "cancel" | "restore") {
+    setPending(kind);
+    setProblem("");
+    try {
+      const base = `/events/${event.id}/guests/${g.id}`;
+      const next =
+        kind === "move"
+          ? await api<GuestDto>(base, { method: "PATCH", body: { ticketTypeId: ticketId === "none" ? null : ticketId } })
+          : await api<GuestDto>(`${base}/${kind}`, { method: "POST" });
+      onChanged(next);
+      setConfirming(false);
+      setTicketId(next.ticket?.id ?? "none");
+      toast(
+        kind === "move"
+          ? `${next.name} moved to ${next.ticket?.name ?? "no ticket"}`
+          : kind === "cancel"
+            ? `${next.name}'s place cancelled`
+            : `${next.name} is back on the list`,
+      );
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPending("");
+    }
+  }
+
+  const fact = (label: string, value: React.ReactNode) => (
+    <div className="flex items-start justify-between gap-4 py-2.5">
+      <dt className="text-ink-500">{label}</dt>
+      <dd className="text-right font-medium text-forest-900">{value}</dd>
+    </div>
+  );
+
+  return (
+    <>
+      <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-6 py-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold-100 text-sm font-bold text-gold-700">
+            {initials(g.name)}
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-xl font-bold text-forest-900">{g.name}</h2>
+            <p className="truncate text-sm text-ink-500">{g.email}</p>
+          </div>
+        </div>
+        <DrawerClose aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-forest-900 hover:bg-ink-100">
+          <i className="fa-regular fa-xmark" />
+        </DrawerClose>
+      </div>
+      <div className="flex flex-1 flex-col gap-6 px-6 py-5">
+        <dl className="divide-y divide-ink-100 text-sm">
+          {fact(
+            "Status",
+            cancelled ? (
+              <span className="rounded-md bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-700">
+                Cancelled{g.cancelledAt && ` · ${when.format(new Date(g.cancelledAt))}`}
+              </span>
+            ) : (
+              <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">Registered</span>
+            ),
+          )}
+          {fact("Ticket", g.ticket?.name ?? "No ticket")}
+          {fact("Signed up", `${when.format(new Date(g.registeredAt))} · ${GUEST_SOURCES[g.source]}`)}
+          {fact(
+            "Check-in",
+            g.checkedInAt ? `${clock.format(new Date(g.checkedInAt))}${g.checkinGate ? ` · ${g.checkinGate}` : ""}` : "Not yet",
+          )}
+          {fact(
+            "Their ticket",
+            <a href={`/t/${g.ticketCode}`} target="_blank" rel="noopener" className="text-brand-600 hover:text-brand-700">
+              Open QR code <i className="fa-regular fa-arrow-up-right-from-square ml-1 text-xs" />
+            </a>,
+          )}
+        </dl>
+
+        {!cancelled && tickets.length > 0 && (
+          <div>
+            <label htmlFor="manage-ticket" className={LABEL}>
+              Move to another ticket
+            </label>
+            <div className="flex gap-2">
+              <select id="manage-ticket" value={ticketId} onChange={(e) => setTicketId(e.target.value)} className={INPUT}>
+                {tickets.map((t) => {
+                  const left = t.capacity === null ? null : t.capacity - t.sold;
+                  const full = left !== null && left <= 0 && t.id !== current;
+                  return (
+                    <option key={t.id} value={t.id} disabled={full}>
+                      {t.name}
+                      {t.id === current ? " · current" : left === null ? "" : left <= 0 ? " · sold out" : ` · ${left} left`}
+                    </option>
+                  );
+                })}
+                <option value="none">No ticket{current === "none" ? " · current" : ""}</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => run("move")}
+                disabled={ticketId === current || pending !== ""}
+                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-forest-900 px-5 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-40"
+              >
+                {pending === "move" && <i className="fa-regular fa-spinner-third animate-spin" />}
+                Move
+              </button>
+            </div>
+          </div>
+        )}
+
+        <FormAlert>{problem}</FormAlert>
+
+        <div className="mt-auto border-t border-ink-100 pt-5">
+          {cancelled ? (
+            <>
+              <p className="text-sm text-ink-500">
+                Give {g.name.split(" ")[0]} their place back{g.ticket ? ` on ${g.ticket.name}` : ""}. Their ticket and QR code stay the same.
+              </p>
+              <button
+                type="button"
+                onClick={() => run("restore")}
+                disabled={pending !== "" || !event.open}
+                className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-forest-900 font-semibold text-white hover:bg-forest-800 disabled:opacity-60"
+              >
+                {pending === "restore" ? <i className="fa-regular fa-spinner-third animate-spin" /> : <i className="fa-regular fa-arrow-rotate-left" />}
+                Restore registration
+              </button>
+            </>
+          ) : confirming ? (
+            <div className="rounded-2xl bg-gold-100 p-4 ring-1 ring-gold-300">
+              <p className="text-sm font-semibold text-forest-900">Cancel {g.name}&apos;s place?</p>
+              <p className="mt-1 text-sm text-ink-700">
+                Their place goes back on sale and their QR code stops working at the door.
+                {g.checkedInAt && " They have already checked in."} You can restore them later.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => setConfirming(false)} className="h-10 flex-1 rounded-full bg-white text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">
+                  Keep
+                </button>
+                <button
+                  type="button"
+                  onClick={() => run("cancel")}
+                  disabled={pending !== ""}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#B42318] text-sm font-semibold text-white hover:bg-[#912018] disabled:opacity-60"
+                >
+                  {pending === "cancel" && <i className="fa-regular fa-spinner-third animate-spin" />}
+                  Yes, cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-paper font-semibold text-[#B42318] hover:bg-ink-100"
+            >
+              <i className="fa-regular fa-user-xmark" />
+              Cancel registration
+            </button>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -298,7 +549,6 @@ function AddGuestsDrawer({
   const { openId } = useDrawer();
   return (
     <>
-      <DrawerScrim className="fixed inset-0 z-[55] hidden bg-forest-950/50 backdrop-blur-sm" />
       <Drawer
         id="add-guests"
         aria-label="Add guests"

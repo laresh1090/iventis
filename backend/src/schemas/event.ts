@@ -134,6 +134,7 @@ export const eventSummarySchema = z.object({
   platforms: z.array(z.string()),
   capacity: z.number().nullable().describe("Sum of ticket capacities; null if any ticket is unlimited."),
   registered: z.number(),
+  checkedIn: z.number().describe("Registered guests who have arrived (checked in)."),
   minPriceMinor: z.number().nullable(),
   readiness: readinessSchema,
   updatedAt: z.iso.datetime(),

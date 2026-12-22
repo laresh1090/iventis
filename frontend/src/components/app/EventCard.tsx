@@ -188,15 +188,17 @@ function DraftStats({ event: e, href }: { event: EventSummaryDto; href: string }
 }
 
 function PastStats({ event: e }: { event: EventSummaryDto }) {
+  // Turnout only means something if the door used check-in.
+  const turnout = e.registered && e.checkedIn ? `${Math.round((e.checkedIn / e.registered) * 100)}%` : "—";
   return (
     <>
       <div className="mt-4 grid grid-cols-2 gap-2 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
         <div className="rounded-xl bg-paper px-3 py-2">
-          <b className="block font-display text-lg text-forest-900">0</b>
+          <b className="block font-display text-lg text-forest-900">{e.checkedIn.toLocaleString("en-GB")}</b>
           <span className="text-[11px] text-ink-500">attended</span>
         </div>
         <div className="rounded-xl bg-paper px-3 py-2">
-          <b className="block font-display text-lg text-forest-900">{e.registered ? "0%" : "—"}</b>
+          <b className="block font-display text-lg text-forest-900">{turnout}</b>
           <span className="text-[11px] text-ink-500">turnout</span>
         </div>
       </div>

@@ -55,7 +55,7 @@ const eventCount = sql<number>`(
  * in. Only those events say anything about who came (see CONTACT_SEGMENTS).
  * `e` is the events table's alias in the query around it.
  */
-const trackedEvent = sql.raw(`(coalesce(e.ends_at, e.starts_at) < now()
+export const trackedEvent = sql.raw(`(coalesce(e.ends_at, e.starts_at) < now()
   and exists (select 1 from registrations x where x.event_id = e.id and x.checked_in_at is not null))`);
 
 /** True when the contact didn't come to the last finished event (that used check-in) they registered for. */

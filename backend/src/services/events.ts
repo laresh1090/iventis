@@ -25,9 +25,9 @@ type TicketRow = typeof ticketTypes.$inferSelect;
 type AgendaRow = typeof agendaItems.$inferSelect;
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Registered (not cancelled) guests per event, in total and per ticket type. */
-type GuestCounts = { total: number; byTicket: Map<string, number> };
-const NO_GUESTS: GuestCounts = { total: 0, byTicket: new Map() };
+/** Registered (not cancelled) guests per event, in total and per ticket type, and how many arrived. */
+type GuestCounts = { total: number; arrived: number; byTicket: Map<string, number> };
+const NO_GUESTS: GuestCounts = { total: 0, arrived: 0, byTicket: new Map() };
 
 // ---------------------------------------------------------------- reading
 
@@ -76,6 +76,7 @@ function toSummary(row: EventRow, tickets: TicketRow[], guests: GuestCounts = NO
     platforms: row.platforms,
     capacity,
     registered: guests.total,
+    checkedIn: guests.arrived,
     minPriceMinor: tickets.length ? Math.min(...tickets.map((t) => t.priceMinor)) : null,
     readiness: (({ pct, missing, canPublish, blocking }) => ({ pct, missing, canPublish, blocking }))(
       readinessOf(row, tickets),
@@ -132,15 +133,21 @@ async function childrenOf(eventIds: string[], tx: Tx | typeof db = db) {
     tx.select().from(ticketTypes).where(inArray(ticketTypes.eventId, eventIds)).orderBy(asc(ticketTypes.position)),
     tx.select().from(agendaItems).where(inArray(agendaItems.eventId, eventIds)).orderBy(asc(agendaItems.position)),
     tx
-      .select({ eventId: registrations.eventId, ticketTypeId: registrations.ticketTypeId, n: count() })
+      .select({
+        eventId: registrations.eventId,
+        ticketTypeId: registrations.ticketTypeId,
+        n: count(),
+        arrived: sql<number>`(count(*) filter (where ${registrations.checkedInAt} is not null))::int`,
+      })
       .from(registrations)
       .where(and(inArray(registrations.eventId, eventIds), eq(registrations.status, "registered")))
       .groupBy(registrations.eventId, registrations.ticketTypeId),
   ]);
   const guests = new Map<string, GuestCounts>();
   for (const c of countRows) {
-    const g = guests.get(c.eventId) ?? { total: 0, byTicket: new Map<string, number>() };
+    const g = guests.get(c.eventId) ?? { total: 0, arrived: 0, byTicket: new Map<string, number>() };
     g.total += c.n;
+    g.arrived += c.arrived;
     if (c.ticketTypeId) g.byTicket.set(c.ticketTypeId, c.n);
     guests.set(c.eventId, g);
   }

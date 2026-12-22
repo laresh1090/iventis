@@ -378,12 +378,20 @@ async function createDemoGuests(ctx: WorkspaceContext, created: Map<string, Awai
     total += rows.length + named.length;
   }
 
-  // Spread registration times over the four weeks before each event (or before today).
+  // Spread registration times over the four weeks before each event (or before today),
+  // more of them close to the end, as sign-ups pick up when an event gets near.
   await db.execute(sql`
     update ${registrations} r
-    set created_at = least(now(), coalesce(e.starts_at, now())) - (random() * interval '28 days') - interval '1 hour'
+    set created_at = least(now(), coalesce(e.starts_at, now())) - (power(random(), 1.6) * interval '28 days') - interval '20 minutes'
     from ${events} e
     where e.id = r.event_id and e.workspace_id = ${ctx.workspace.id}
+  `);
+  // Each published event went live the day before its first sign-up (not "just now", when the seed ran).
+  await db.execute(sql`
+    update ${events} e
+    set published_at = (select min(r.created_at) from ${registrations} r where r.event_id = e.id) - interval '1 day'
+    where e.workspace_id = ${ctx.workspace.id} and e.published_at is not null
+      and exists (select 1 from ${registrations} r where r.event_id = e.id)
   `);
   return total;
 }

@@ -8,6 +8,7 @@ import {
   importGuestsSchema,
   importResultSchema,
   listGuestsQuery,
+  updateGuestSchema,
 } from "../../schemas/guest.ts";
 import { defineEndpoint } from "../endpoint.ts";
 import { pageQuery } from "../pagination.ts";
@@ -57,6 +58,38 @@ export const cancelGuest = defineEndpoint({
   params: guestParamsSchema,
   response: guestSchema,
   successStatus: 200,
+});
+
+export const restoreGuest = defineEndpoint({
+  id: "guests.restore",
+  method: "POST",
+  path: "/events/{id}/guests/{guestId}/restore",
+  summary: "Restore a cancelled guest",
+  description:
+    "Gives the place back on the same ticket. 422 `sold_out` if that ticket has filled up since; " +
+    "422 `event_archived` for archived events. Restoring a registered guest changes nothing.",
+  tag,
+  access: "workspace",
+  permission: { guest: ["write"] },
+  params: guestParamsSchema,
+  response: guestSchema,
+  successStatus: 200,
+});
+
+export const updateGuest = defineEndpoint({
+  id: "guests.update",
+  method: "PATCH",
+  path: "/events/{id}/guests/{guestId}",
+  summary: "Move a guest to another ticket",
+  description:
+    "Changes the guest's ticket type (null = no ticket). 422 `sold_out` if the new ticket is full, " +
+    "`ticket_not_found` if it belongs to another event, `guest_cancelled` if the guest has cancelled.",
+  tag,
+  access: "workspace",
+  permission: { guest: ["write"] },
+  params: guestParamsSchema,
+  body: updateGuestSchema,
+  response: guestSchema,
 });
 
 export const importGuests = defineEndpoint({

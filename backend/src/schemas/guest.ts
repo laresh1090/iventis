@@ -66,6 +66,14 @@ export const addGuestSchema = z
   .strict();
 export type AddGuestInput = z.infer<typeof addGuestSchema>;
 
+/** PATCH /events/{id}/guests/{guestId}: move a guest to another ticket type (null = no ticket). */
+export const updateGuestSchema = z
+  .object({
+    ticketTypeId: z.string().max(40).nullable().describe("The new ticket type, or null for no ticket."),
+  })
+  .strict();
+export type UpdateGuestInput = z.infer<typeof updateGuestSchema>;
+
 export const GUEST_STATUSES = ["registered", "cancelled"] as const;
 
 export const listGuestsQuery = z.object({
