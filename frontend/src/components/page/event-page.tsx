@@ -17,11 +17,11 @@ const fmtDay = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(iso));
 
 /** Why a ticket can't be picked, or null when it can. */
-function blockedBecause(t: Ticket, timeZone: string): string | null {
+function blockedBecause(t: Ticket, timeZone: string, payments: boolean): string | null {
   if (t.saleState === "sold_out") return "Sold out";
   if (t.saleState === "ended") return "Sales ended";
   if (t.saleState === "scheduled") return t.salesStart ? `On sale ${fmtDay(t.salesStart, timeZone)}` : "Not on sale yet";
-  if (t.priceMinor > 0) return "Not sold online yet";
+  if (t.priceMinor > 0 && !payments) return "Not sold online yet";
   return null;
 }
 
@@ -76,15 +76,18 @@ type Props = {
   timezone: string;
   form: { phone: boolean; company: boolean };
   registration: PublicPageDto["registration"];
+  /** Paid tickets can be bought (the organiser's Paystack is connected). */
+  payments: boolean;
   dark: boolean;
 };
 
 /** Ticket choice + the registration form. A new registration goes straight to the ticket. */
-export function RegisterPanel({ path, tickets, currency, timezone, form, registration, dark }: Props) {
+export function RegisterPanel({ path, tickets, currency, timezone, form, registration, payments, dark }: Props) {
   const router = useRouter();
   const id = useId();
-  const firstOpen = tickets.find((t) => blockedBecause(t, timezone) === null)?.id ?? null;
+  const firstOpen = tickets.find((t) => blockedBecause(t, timezone, payments) === null)?.id ?? null;
   const [ticketId, setTicketId] = useState<string | null>(firstOpen);
+  const chosen = tickets.find((t) => t.id === ticketId) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -132,6 +135,10 @@ export function RegisterPanel({ path, tickets, currency, timezone, form, registr
           website: text("website") || undefined,
         },
       });
+      if (result.paymentUrl) {
+        window.location.assign(result.paymentUrl); // Paystack's checkout; it sends the guest back to /pay/<reference>
+        return;
+      }
       if (result.ticketPath) {
         router.push(result.ticketPath);
         return; // keep the button busy while the ticket opens
@@ -175,7 +182,7 @@ export function RegisterPanel({ path, tickets, currency, timezone, form, registr
         ) : (
           <div role="radiogroup" aria-label="Tickets" className="space-y-2">
             {tickets.map((t) => {
-              const blocked = blockedBecause(t, timezone);
+              const blocked = blockedBecause(t, timezone, payments);
               const chosen = ticketId === t.id;
               return (
                 <button
@@ -247,15 +254,43 @@ export function RegisterPanel({ path, tickets, currency, timezone, form, registr
               {error}
             </p>
           )}
+          {chosen && chosen.priceMinor > 0 && (
+            <dl className={`space-y-1 rounded-xl px-4 py-3 text-sm ${dark ? "bg-white/5" : "bg-paper"}`}>
+              <div className="flex justify-between">
+                <dt className={muted}>{chosen.name}</dt>
+                <dd className={heading}>{money(chosen.priceMinor, currency)}</dd>
+              </div>
+              {chosen.feeMinor > 0 && (
+                <div className="flex justify-between">
+                  <dt className={muted}>Payment fee</dt>
+                  <dd className={heading}>{money(chosen.feeMinor, currency)}</dd>
+                </div>
+              )}
+              <div className={`flex justify-between border-t pt-1 font-semibold ${dark ? "border-white/10" : "border-ink-100"}`}>
+                <dt className={heading}>Total</dt>
+                <dd className={heading}>{money(chosen.priceMinor + chosen.feeMinor, currency)}</dd>
+              </div>
+            </dl>
+          )}
           <button
             type="submit"
             disabled={busy}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110 disabled:opacity-70"
           >
             {busy ? <i className="fa-regular fa-spinner-third fa-spin" /> : null}
-            {busy ? "Registering…" : "Register"}
+            {busy
+              ? chosen && chosen.priceMinor > 0
+                ? "Opening Paystack…"
+                : "Registering…"
+              : chosen && chosen.priceMinor > 0
+                ? `Pay ${money(chosen.priceMinor + chosen.feeMinor, currency)}`
+                : "Register"}
           </button>
-          <p className={`text-center text-xs ${muted}`}>Your ticket opens straight away and is emailed to you.</p>
+          <p className={`text-center text-xs ${muted}`}>
+            {chosen && chosen.priceMinor > 0
+              ? "You'll pay securely on Paystack. Your place is held while you pay, and your ticket opens straight after."
+              : "Your ticket opens straight away and is emailed to you."}
+          </p>
         </>
       )}
     </form>

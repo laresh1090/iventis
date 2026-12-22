@@ -870,10 +870,10 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
                   <Toggle initial={initial?.absorbFees ?? false} data-toggle="" data-field="absorbFees" className="group flex items-center justify-between gap-3 rounded-2xl border border-ink-100 p-4 text-left transition aria-pressed:border-brand-500">
                     <span>
                       <b className="block text-sm text-forest-900">
-                        Absorb platform fees
+                        Absorb payment fees
                       </b>
                       <span className="text-xs text-ink-500">
-                        Guests pay the ticket price only
+                        On: guests pay the ticket price only. Off: Paystack&apos;s fee is added at checkout (NGN).
                       </span>
                     </span>
                     <span className="relative h-6 w-11 shrink-0 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500">

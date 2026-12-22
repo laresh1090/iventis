@@ -30,6 +30,14 @@ const schema = z.object({
   // the folder next to frontend/ and backend/ (never committed).
   FILE_STORAGE_DIR: optional,
 
+  // Encrypts secrets organisers give us (their Paystack secret key; Brevo later).
+  // 32 random bytes as base64. Needed only once someone connects an account.
+  // Never change it once used: stored keys could no longer be read.
+  ENCRYPTION_KEY: optional,
+
+  // Paystack's API. Only tests change it (they point it at a stand-in server).
+  PAYSTACK_API_URL: z.string().url().default("https://api.paystack.co"),
+
   // Social login: each provider is switched on only when both values are set.
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,

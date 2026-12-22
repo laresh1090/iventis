@@ -33,6 +33,7 @@ import {
 } from "../schemas/guest.ts";
 import { findEventRow, type Tx } from "./events.ts";
 import { readPeopleCsv, upsertContacts, withDryRun } from "./people.ts";
+import { heldPlaces } from "./payments.ts";
 
 type EventRow = typeof events.$inferSelect;
 type TicketRow = typeof ticketTypes.$inferSelect;
@@ -171,24 +172,33 @@ function pickTicket(tickets: TicketRow[], ticketTypeId: string | null | undefine
   return tickets.length === 1 ? tickets[0]! : null;
 }
 
-/** Refuses (422, rolling everything back) when a ticket type now has more guests than its quantity. */
+/**
+ * Refuses (422, rolling everything back) when a ticket type now has more guests
+ * than its quantity. Places held by people paying right now (pending orders,
+ * services/payments.ts) count as taken, so they can't be given away under them.
+ */
 export async function assertCapacity(tx: Tx, eventId: string, tickets: TicketRow[]) {
   const limited = tickets.filter((t) => t.capacity !== null);
   if (limited.length === 0) return;
-  const rows = await tx
-    .select({ ticketTypeId: registrations.ticketTypeId, n: count() })
-    .from(registrations)
-    .where(and(eq(registrations.eventId, eventId), eq(registrations.status, "registered")))
-    .groupBy(registrations.ticketTypeId);
+  const [rows, holds] = await Promise.all([
+    tx
+      .select({ ticketTypeId: registrations.ticketTypeId, n: count() })
+      .from(registrations)
+      .where(and(eq(registrations.eventId, eventId), eq(registrations.status, "registered")))
+      .groupBy(registrations.ticketTypeId),
+    heldPlaces(tx, eventId),
+  ]);
   for (const t of limited) {
-    const n = rows.find((r) => r.ticketTypeId === t.id)?.n ?? 0;
+    const held = holds.get(t.id) ?? 0;
+    const n = (rows.find((r) => r.ticketTypeId === t.id)?.n ?? 0) + held;
     if (n > t.capacity!) {
+      const holding = held ? ` (${held} held for people paying now)` : "";
       throw errors.businessRule(
         "sold_out",
         n - t.capacity! === 1
-          ? `"${t.name}" is sold out (${t.capacity} of ${t.capacity} taken).`
-          : `Not enough places on "${t.name}": it has ${t.capacity}, and this would make ${n}.`,
-        { ticketTypeId: t.id, capacity: t.capacity, wouldBe: n },
+          ? `"${t.name}" is sold out (${t.capacity} of ${t.capacity} taken${holding}).`
+          : `Not enough places on "${t.name}": it has ${t.capacity}, and this would make ${n}${holding}.`,
+        { ticketTypeId: t.id, capacity: t.capacity, wouldBe: n, held },
       );
     }
   }

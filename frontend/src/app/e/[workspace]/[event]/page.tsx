@@ -204,6 +204,7 @@ async function Page(props: Params) {
                 timezone={e.timezone}
                 form={e.registrationForm}
                 registration={page.registration}
+                payments={page.payments}
                 dark={dark}
               />
             </div>

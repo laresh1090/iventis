@@ -29,6 +29,10 @@ export default defineConfig({
       DATABASE_URL: testUrl,
       EMAIL_TRANSPORT: "outbox",
       FILE_STORAGE_DIR: resolve(tmpdir(), "iventis-test-files"),
+      // Test-only key (32 zero-ish bytes); real keys live in .env.
+      ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+      // A stand-in for Paystack that tests start themselves (tests/fake-paystack.ts).
+      PAYSTACK_API_URL: "http://127.0.0.1:4599",
     },
     globalSetup: ["tests/global-setup.ts"],
     setupFiles: ["tests/setup.ts"],

@@ -6,14 +6,16 @@
  * the other fields save with "Save changes".
  */
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CURRENCIES, TIME_ZONES } from "@iventis/backend/schemas/event";
 import { ACCEPTED_IMAGES } from "@iventis/backend/schemas/file";
+import type { PaymentSettingsDto } from "@iventis/backend/schemas/payment";
 import type { WorkspaceDto } from "@iventis/backend/schemas/workspace";
 import { authClient } from "@iventis/backend/auth/client";
 import { FormAlert } from "@/components/auth/auth-forms";
-import { toast } from "@/components/ui/toast";
+import { CopyButton, toast } from "@/components/ui/toast";
 import { ApiError, api, upload } from "@/lib/api";
 
 const CURRENCY_NAMES: Record<keyof typeof CURRENCIES, string> = {
@@ -321,5 +323,175 @@ export function WorkspaceSettings({ initial, canEdit }: { initial: WorkspaceDto;
         )}
       </form>
     </Section>
+  );
+}
+
+// ---------------------------------------------------------------- payments
+
+/**
+ * Settings > Payments & tools: the organiser's own Paystack account.
+ * Guests pay the organiser directly; Iventis keeps the secret key encrypted
+ * and never shows it again (only the last 4 characters).
+ */
+export function PaymentSettings({ initial, canEdit }: { initial: PaymentSettingsDto; canEdit: boolean }) {
+  const router = useRouter();
+  const [settings, setSettings] = useState(initial);
+  const [key, setKey] = useState("");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const ps = settings.paystack;
+
+  async function connect(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    try {
+      const next = await api<PaymentSettingsDto>("/workspaces/current/payments/paystack", { method: "PUT", body: { secretKey: key.trim() } });
+      setSettings(next);
+      setKey("");
+      setOpen(false);
+      toast("Paystack connected");
+      router.refresh();
+    } catch (err) {
+      setProblem(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect() {
+    if (!confirm("Disconnect Paystack? Paid tickets stop being sold on your event pages straight away.")) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      setSettings(await api<PaymentSettingsDto>("/workspaces/current/payments/paystack", { method: "DELETE" }));
+      toast("Paystack disconnected");
+      router.refresh();
+    } catch (err) {
+      setProblem(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const later = (icon: ReactNode, bg: string, name: string, what: string) => (
+    <div className="rounded-2xl p-4 ring-1 ring-forest-900/10">
+      <div className="flex items-center justify-between gap-2">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl ${bg}`}>{icon}</span>
+        <span className="rounded-full bg-ink-100/60 px-2.5 py-1 text-xs font-semibold text-ink-500">Coming later</span>
+      </div>
+      <b className="mt-3 block text-forest-900">{name}</b>
+      <span className="text-xs text-ink-500">{what}</span>
+    </div>
+  );
+
+  return (
+    <section id="integrations" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+      <h2 className="text-xl font-bold text-forest-900">Payments &amp; tools</h2>
+      <p className="text-sm text-ink-500">
+        Guests pay you directly through your own Paystack account. Event platforms live in{" "}
+        <Link href="/sync" className="font-semibold text-brand-600">
+          Platform sync
+        </Link>
+        .
+      </p>
+
+      <div className="mt-5 rounded-2xl p-4 ring-1 ring-forest-900/10 sm:p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0BA4DB] font-bold text-white">P</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-forest-900">Paystack</b>
+            <span className="text-xs text-ink-500">
+              {ps ? `Key ending ${ps.keyLast4} · ${ps.currencies.join(", ")}` : "Sell paid tickets on your event pages"}
+            </span>
+          </span>
+          {ps ? (
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${ps.mode === "live" ? "bg-brand-50 text-brand-700" : "bg-gold-100 text-gold-700"}`}>
+              {ps.mode === "live" ? "Live" : "Test mode"}
+            </span>
+          ) : (
+            <span className="shrink-0 rounded-full bg-ink-100/60 px-2.5 py-1 text-xs font-semibold text-ink-500">Not connected</span>
+          )}
+        </div>
+
+        {ps && (
+          <div className="mt-4 space-y-3 border-t border-ink-100 pt-4">
+            {ps.mode === "test" && (
+              <p className="rounded-xl bg-gold-100 px-3 py-2 text-xs text-gold-700">
+                Test keys only take Paystack&apos;s test cards. Connect your live key (sk_live_…) when you&apos;re ready to take real money.
+              </p>
+            )}
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Webhook URL</p>
+              <div className="mt-1 flex items-center gap-2">
+                <code className="min-w-0 flex-1 truncate rounded-lg bg-paper px-3 py-2 text-xs text-forest-900">{ps.webhookUrl}</code>
+                <CopyButton text={ps.webhookUrl} aria-label="Copy webhook URL" className="shrink-0 rounded-full px-3 py-2 text-xs font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/30">
+                  <i className="fa-regular fa-copy" /> Copy
+                </CopyButton>
+              </div>
+              <p className="mt-1 text-xs text-ink-500">
+                Paste it into Paystack › Settings › API Keys &amp; Webhooks, so payments are confirmed even if a guest closes the page.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {canEdit && open && (
+          <form onSubmit={connect} className="mt-4 space-y-2 border-t border-ink-100 pt-4">
+            <label htmlFor="paystack-key" className="block text-sm font-semibold text-forest-900">
+              Secret key
+            </label>
+            <input
+              id="paystack-key"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder="sk_test_… or sk_live_…"
+              className={FIELD}
+              required
+            />
+            <p className="text-xs text-ink-500">
+              Find it in Paystack › Settings › API Keys &amp; Webhooks. We check it with Paystack, store it encrypted and never show it again.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="submit" disabled={busy || !key.trim()} className="rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-60">
+                {busy ? "Checking…" : ps ? "Replace key" : "Connect"}
+              </button>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-full px-4 py-2 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/30">
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {canEdit && !open && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800">
+              {ps ? "Replace key" : "Connect Paystack"}
+            </button>
+            {ps && (
+              <button type="button" disabled={busy} onClick={disconnect} className="rounded-full px-4 py-2 text-sm font-semibold text-[#B42318] ring-1 ring-[#B42318]/30 hover:ring-[#B42318]/60 disabled:opacity-60">
+                Disconnect
+              </button>
+            )}
+          </div>
+        )}
+        {!canEdit && <p className="mt-3 text-xs text-ink-500">Only organisers can connect or change payments.</p>}
+        {problem && (
+          <div className="mt-3">
+            <FormAlert>{problem}</FormAlert>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {later(<i className="fa-brands fa-stripe-s" />, "bg-[#635BFF] text-white", "Stripe", "International cards")}
+        {later(<i className="fa-brands fa-google" />, "bg-white text-[#4285F4] ring-1 ring-ink-100", "Google Calendar", "Team calendars")}
+        {later(<i className="fa-brands fa-whatsapp" />, "bg-[#25D366] text-white", "WhatsApp", "Reminders to guests")}
+      </div>
+    </section>
   );
 }

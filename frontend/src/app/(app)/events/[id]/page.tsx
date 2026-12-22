@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppError } from "@iventis/backend/api";
 import { EVENT_CATEGORIES, type EventDto } from "@iventis/backend/schemas/event";
+import type { EventPaymentsDto } from "@iventis/backend/schemas/payment";
 import { can as roleCan } from "@iventis/backend/auth/permissions";
 import { getEvent } from "@iventis/backend/services/events";
 import { guestsBySource, listGuests } from "@iventis/backend/services/guests";
+import { eventPayments } from "@iventis/backend/services/payments";
 import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
 import { GuestsSection } from "@/components/app/guests";
 import { coverImage } from "@/lib/covers";
@@ -46,10 +48,11 @@ async function EventDetail({ params }: Params) {
     throw err;
   });
   if (!event) notFound();
-  const [workspace, guests, bySource] = await Promise.all([
+  const [workspace, guests, bySource, online] = await Promise.all([
     getWorkspace(ctx.workspace.id),
     listGuests(ctx, event.id, { limit: 25, status: "registered" }),
     guestsBySource(ctx, event.id),
+    eventPayments(ctx, event.id),
   ]);
   const roles = ctx.workspace.roles;
   const can = {
@@ -58,7 +61,7 @@ async function EventDetail({ params }: Params) {
     export: roleCan(roles, { guest: ["export"] }),
   };
   return (
-    <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} guests={guests} bySource={bySource} can={can} />
+    <Detail event={event} workspaceSlug={workspace?.slug ?? "your-workspace"} guests={guests} bySource={bySource} online={online} can={can} />
   );
 }
 
@@ -77,10 +80,12 @@ type DetailProps = {
   guests: Awaited<ReturnType<typeof listGuests>>;
   /** Registered guests per source ("page", "eventbrite", ...). */
   bySource: Awaited<ReturnType<typeof guestsBySource>>;
+  /** Payments taken on the event page through Paystack. */
+  online: EventPaymentsDto;
   can: { write: boolean; import: boolean; export: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, can }: DetailProps) {
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
   const days = e.startsAt ? daysUntil(e.startsAt, e.timezone) : null;
   const endTime =
@@ -243,8 +248,17 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
               {money(revenue, e.currency, false)}
             </p>
             <p className="mt-2 text-xs text-ink-500">
-              across all platforms
+              {online.paid > 0
+                ? `${money(online.collectedMinor, online.currency, false)} paid online · ${online.paid} ${online.paid === 1 ? "order" : "orders"}`
+                : "across all platforms"}
+              {online.refunded > 0 && ` · ${online.refunded} refunded`}
             </p>
+            {online.refundFailed > 0 && (
+              <p role="alert" className="mt-2 rounded-xl bg-[#FDECEC] px-3 py-2 text-xs font-medium text-[#B42318]">
+                {online.refundFailed} {online.refundFailed === 1 ? "payment needs" : "payments need"} refunding by hand in Paystack: the event was full and the
+                automatic refund failed.
+              </p>
+            )}
           </div>
           <div className="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6">
             <p className="text-sm text-ink-500">

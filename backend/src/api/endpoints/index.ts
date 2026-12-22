@@ -10,6 +10,7 @@ import * as files from "./files.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
 import * as pages from "./pages.ts";
+import * as payments from "./payments.ts";
 import { health } from "./system.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
 
@@ -61,4 +62,9 @@ export const endpoints = {
   getPublicPage: pages.getPublicPage,
   registerOnPage: pages.registerOnPage,
   recordPageView: pages.recordPageView,
+  getPaymentSettings: payments.getPaymentSettings,
+  connectPaystack: payments.connectPaystack,
+  disconnectPaystack: payments.disconnectPaystack,
+  eventPayments: payments.eventPayments,
+  paystackWebhook: payments.paystackWebhook,
 };

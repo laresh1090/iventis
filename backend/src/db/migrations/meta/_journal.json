@@ -50,6 +50,13 @@
       "when": 1797926330076,
       "tag": "0006_event_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797933790566,
+      "tag": "0007_payments",
+      "breakpoints": true
     }
   ]
 }

@@ -3,8 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { can } from "@iventis/backend/auth/permissions";
+import { getPaymentSettings } from "@iventis/backend/services/payments";
 import { getCurrent } from "@iventis/backend/services/workspaces";
-import { ProfileSettings, WorkspaceSettings } from "@/components/app/settings";
+import { PaymentSettings, ProfileSettings, WorkspaceSettings } from "@/components/app/settings";
 import { requireWorkspace } from "@/lib/workspace";
 import confettiImg from "@/assets/images/confetti.jpg";
 import peopleP1Img from "@/assets/images/people/p1.jpg";
@@ -429,88 +430,9 @@ export default function SettingsPage() {
               </div>
             </section>
             {/* ============ Integrations ============ */}
-            <section id="integrations" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-bold text-forest-900">
-                    Payments &amp; tools
-                  </h2>
-                  <p className="text-sm text-ink-500">
-                    Event platforms live in{" "}
-                    <Link href="/sync" className="font-semibold text-brand-600">
-                      Platform sync
-                    </Link>
-                    .
-                  </p>
-                </div>
-              </div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-2xl p-4 ring-1 ring-forest-900/10">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#0BA4DB] font-bold text-white">
-                    P
-                  </span>
-                  <span className="flex-1">
-                    <b className="block text-forest-900">
-                      Paystack
-                    </b>
-                    <span className="text-xs text-ink-500">
-                      Ticket payouts · NGN
-                    </span>
-                  </span>
-                  <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-                    Connected
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 rounded-2xl p-4 ring-1 ring-forest-900/10">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#635BFF] text-xl text-white">
-                    <i className="fa-brands fa-stripe-s" />
-                  </span>
-                  <span className="flex-1">
-                    <b className="block text-forest-900">
-                      Stripe
-                    </b>
-                    <span className="text-xs text-ink-500">
-                      International cards
-                    </span>
-                  </span>
-                  <button type="button" className="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">
-                    Connect
-                  </button>
-                </div>
-                <div className="flex items-center gap-3 rounded-2xl p-4 ring-1 ring-forest-900/10">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-xl text-[#4285F4] ring-1 ring-ink-100">
-                    <i className="fa-brands fa-google" />
-                  </span>
-                  <span className="flex-1">
-                    <b className="block text-forest-900">
-                      Google Calendar
-                    </b>
-                    <span className="text-xs text-ink-500">
-                      Add events to team calendars
-                    </span>
-                  </span>
-                  <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-                    Connected
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 rounded-2xl p-4 ring-1 ring-forest-900/10">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#25D366] text-xl text-white">
-                    <i className="fa-brands fa-whatsapp" />
-                  </span>
-                  <span className="flex-1">
-                    <b className="block text-forest-900">
-                      WhatsApp
-                    </b>
-                    <span className="text-xs text-ink-500">
-                      Reminders to guests
-                    </span>
-                  </span>
-                  <button type="button" className="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">
-                    Connect
-                  </button>
-                </div>
-              </div>
-            </section>
+            <Suspense fallback={<div aria-hidden="true" className="h-[300px] animate-pulse rounded-[28px] bg-white ring-1 ring-forest-900/10" />}>
+              <LivePayments />
+            </Suspense>
             {/* ============ Data ============ */}
             <section id="data" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
               <h2 className="text-xl font-bold text-forest-900">
@@ -564,6 +486,12 @@ async function LiveSections() {
       <WorkspaceSettings initial={workspace} canEdit={can(ctx.workspace.roles, { organization: ["update"] })} />
     </>
   );
+}
+
+async function LivePayments() {
+  const ctx = await requireWorkspace();
+  const settings = await getPaymentSettings(ctx);
+  return <PaymentSettings initial={settings} canEdit={can(ctx.workspace.roles, { organization: ["update"] })} />;
 }
 
 function SectionsLoading() {

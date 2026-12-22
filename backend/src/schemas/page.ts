@@ -68,6 +68,7 @@ const publicTicketSchema = z.object({
   salesStart: z.iso.datetime().nullable(),
   salesEnd: z.iso.datetime().nullable(),
   left: z.number().nullable().describe("Places left, only when the organiser shows it and the ticket is limited."),
+  feeMinor: z.number().describe("Payment fee added for the guest (0 when the organiser absorbs it, or for free tickets)."),
 });
 
 export const publicPageSchema = z.object({
@@ -91,6 +92,7 @@ export const publicPageSchema = z.object({
     currency: z.string(),
     registrationForm: z.object({ phone: z.boolean(), company: z.boolean() }),
   }),
+  payments: z.boolean().describe("Paid tickets can be bought here (the organiser's Paystack is connected and takes this currency)."),
   going: z.number().nullable().describe("Registered guests, or null when the organiser hides it."),
   tickets: z.array(publicTicketSchema).describe("Visible tickets only (hidden ones never leave the server)."),
   agenda: z.array(z.object({ time: z.string().nullable(), title: z.string() })),
@@ -128,9 +130,13 @@ export type RegisterOnPageInput = z.infer<typeof registerOnPageSchema>;
 
 export const registerOnPageResult = z.object({
   status: z
-    .enum(["registered", "already_registered"])
-    .describe("already_registered: the ticket is emailed again instead of shown, so nobody can fetch someone else's ticket by typing their email."),
+    .enum(["registered", "already_registered", "payment_required"])
+    .describe(
+      "already_registered: the ticket is emailed again instead of shown, so nobody can fetch someone else's ticket by typing their email. " +
+        "payment_required: send the guest to paymentUrl (Paystack); the place is held while they pay.",
+    ),
   ticketPath: z.string().nullable().describe("/t/<code> for a new registration; null otherwise."),
+  paymentUrl: z.string().nullable().describe("Paystack's checkout page, for payment_required; null otherwise."),
   message: z.string(),
 });
 export type RegisterOnPageResult = z.infer<typeof registerOnPageResult>;

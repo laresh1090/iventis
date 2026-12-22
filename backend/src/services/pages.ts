@@ -20,12 +20,10 @@
  */
 import { and, asc, count, desc, eq, inArray, sql, sum } from "drizzle-orm";
 import { db } from "../db/client.ts";
-import { events, pageSettings, pageViews, registrations, workspace } from "../db/schema/index.ts";
+import { contacts, events, pageSettings, pageViews, registrations, ticketTypes, workspace } from "../db/schema/index.ts";
 import type { WorkspaceContext } from "../api/context.ts";
 import { errors } from "../api/errors.ts";
 import { consume } from "../api/rate-limit.ts";
-import { sendEmail } from "../email/index.ts";
-import { env } from "../env.ts";
 import { refToUrl } from "../schemas/file.ts";
 import {
   DEFAULT_PAGE_SETTINGS,
@@ -41,6 +39,9 @@ import { saleState } from "../shared/tickets.ts";
 import { childrenOf, phaseOf } from "./events.ts";
 import { assertCapacity, lockTickets, register } from "./guests.ts";
 import { upsertContacts } from "./people.ts";
+import { beginPayment, canSell, createOrder, heldPlaces, HOLD_MINUTES, paymentAccount } from "./payments.ts";
+import { dateFmt, emailTicket } from "./ticket-email.ts";
+import { feeForGuest } from "../shared/paystack-fee.ts";
 
 type EventRow = typeof events.$inferSelect;
 type WorkspaceRow = typeof workspace.$inferSelect;
@@ -164,10 +165,16 @@ function closedReason(event: EventRow, now: Date): PublicPageDto["registration"]
 /** GET /pages/{workspace}/{event}: everything the public page shows. */
 export async function publicPage(workspaceSlug: string, eventSlug: string, now = new Date()): Promise<PublicPageDto> {
   const { event, ws } = await findPageEvent(workspaceSlug, eventSlug);
-  const [style, children] = await Promise.all([settingsOf(ws.id), childrenOf([event.id], db, true)]);
+  const [style, children, holds, account] = await Promise.all([
+    settingsOf(ws.id),
+    childrenOf([event.id], db, true),
+    heldPlaces(db, event.id),
+    paymentAccount(ws.id),
+  ]);
   const tickets = children.tickets.get(event.id) ?? [];
   const guests = children.guests.get(event.id);
-  const sold = (id: string) => guests?.byTicket.get(id) ?? 0;
+  // Places held by people paying right now count as taken for everyone else.
+  const sold = (id: string) => (guests?.byTicket.get(id) ?? 0) + (holds.get(id) ?? 0);
   const showLeft = style.showTicketsLeft && event.showTicketsLeft;
   const reason = closedReason(event, now);
   return {
@@ -191,6 +198,7 @@ export async function publicPage(workspaceSlug: string, eventSlug: string, now =
       currency: event.currency,
       registrationForm: event.registrationForm,
     },
+    payments: canSell(account, event.currency),
     going: style.showGoing ? (guests?.total ?? 0) : null,
     tickets: tickets
       .filter((t) => !t.hidden)
@@ -202,6 +210,7 @@ export async function publicPage(workspaceSlug: string, eventSlug: string, now =
         salesStart: t.salesStart?.toISOString() ?? null,
         salesEnd: t.salesEnd?.toISOString() ?? null,
         left: showLeft && t.capacity !== null ? Math.max(0, t.capacity - sold(t.id)) : null,
+        feeMinor: feeForGuest(t.priceMinor, event.currency, event.absorbFees),
       })),
     agenda: (children.agenda.get(event.id) ?? []).map((a) => ({ time: a.time, title: a.title })),
     speakers: (children.speakers.get(event.id) ?? []).map((s) => ({
@@ -262,9 +271,6 @@ export async function organiserPage(workspaceSlug: string, now = new Date()): Pr
 
 // ---------------------------------------------------------------- registering
 
-const dateFmt = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(at);
-
 function notOnSale(name: string, state: ReturnType<typeof saleState>, salesStart: Date | null, timeZone: string) {
   if (state === "scheduled" && salesStart) {
     return errors.businessRule("ticket_not_on_sale", `"${name}" goes on sale ${dateFmt(salesStart, timeZone)}.`, { saleState: state });
@@ -273,34 +279,11 @@ function notOnSale(name: string, state: ReturnType<typeof saleState>, salesStart
   return errors.businessRule("ticket_not_on_sale", `Sales for "${name}" have ended.`, { saleState: state });
 }
 
-const ticketUrl = (code: string) => `${env.APP_URL.replace(/\/$/, "")}/t/${code}`;
-
-async function emailTicket(to: string, name: string, event: EventRow, code: string, again: boolean) {
-  const when = event.startsAt ? dateFmt(event.startsAt, event.timezone) : null;
-  const where = event.format === "online" ? "Online" : [event.venueName, event.city].filter(Boolean).join(", ") || null;
-  const first = name.split(/\s+/)[0] || name;
-  await sendEmail({
-    kind: "ticket",
-    to,
-    subject: `Your ticket: ${event.title}`,
-    text: [
-      again
-        ? `Hi ${first}, you asked for your ticket to ${event.title} again. Here it is.`
-        : `Hi ${first}, you're registered for ${event.title}.`,
-      [when, where].filter(Boolean).join("\n"),
-      event.onlineUrl && event.format !== "in_person" ? `Join online: ${event.onlineUrl}` : "",
-      event.format === "online"
-        ? "Keep this email: the link above is only for registered guests."
-        : "Show the QR code on your ticket at the door. Keep the link private: anyone with it can use the ticket.",
-      again ? "If this wasn't you, you can ignore this email." : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
-    action: { label: "View your ticket", url: ticketUrl(code) },
-  });
-}
-
-/** POST /pages/{workspace}/{event}/registrations: a guest registers themselves. */
+/**
+ * POST /pages/{workspace}/{event}/registrations: a guest registers themselves.
+ * Free tickets register at once; paid tickets hold a place and send the guest
+ * to Paystack (services/payments.ts finishes the registration once paid).
+ */
 export async function registerOnPage(
   workspaceSlug: string,
   eventSlug: string,
@@ -310,6 +293,7 @@ export async function registerOnPage(
   const checkEmail: RegisterOnPageResult = {
     status: "already_registered",
     ticketPath: null,
+    paymentUrl: null,
     message: `You're already registered. We've emailed your ticket to ${input.email}.`,
   };
   // Honeypot filled in: a bot. Answer like a normal repeat so it learns nothing.
@@ -325,22 +309,52 @@ export async function registerOnPage(
   ].filter((m) => m !== null);
   if (missing.length) throw errors.invalidInput("Some fields are not valid.", { in: "body", issues: missing });
 
-  const outcome = await db.transaction(async (tx) => {
+  const account = await paymentAccount(event.workspaceId);
+
+  type Outcome =
+    | { kind: "registered"; code: string }
+    | { kind: "existing"; code: string }
+    | { kind: "pay"; order: Awaited<ReturnType<typeof createOrder>>; ticket: (typeof ticketTypes.$inferSelect) };
+
+  const outcome = await db.transaction(async (tx): Promise<Outcome> => {
     const tickets = await lockTickets(tx, event.id);
     const ticket = tickets.find((t) => t.id === input.ticketTypeId && !t.hidden);
     if (!ticket) throw errors.businessRule("ticket_not_found", "That ticket isn't available. Refresh the page and pick again.");
-    if (ticket.priceMinor > 0) {
+    if (ticket.priceMinor > 0 && !canSell(account, event.currency)) {
       throw errors.businessRule(
         "payment_not_available",
         `"${ticket.name}" can't be bought online yet. Contact the organiser to get a place.`,
       );
     }
-    const [taken] = await tx
-      .select({ n: count() })
-      .from(registrations)
-      .where(and(eq(registrations.ticketTypeId, ticket.id), eq(registrations.status, "registered")));
-    const state = saleState({ ...ticket, sold: taken?.n ?? 0 }, event.endsAt ?? event.startsAt, now);
+    const [[taken], holds] = await Promise.all([
+      tx
+        .select({ n: count() })
+        .from(registrations)
+        .where(and(eq(registrations.ticketTypeId, ticket.id), eq(registrations.status, "registered"))),
+      heldPlaces(tx, event.id),
+    ]);
+    const sold = (taken?.n ?? 0) + (holds.get(ticket.id) ?? 0);
+    const state = saleState({ ...ticket, sold }, event.endsAt ?? event.startsAt, now);
     if (state !== "on_sale") throw notOnSale(ticket.name, state, ticket.salesStart, event.timezone);
+
+    if (ticket.priceMinor > 0) {
+      // Never charge someone who already has a place: email their ticket instead.
+      const [existing] = await tx
+        .select({ code: registrations.ticketCode })
+        .from(registrations)
+        .innerJoin(contacts, eq(contacts.id, registrations.contactId))
+        .where(
+          and(
+            eq(registrations.eventId, event.id),
+            eq(registrations.status, "registered"),
+            eq(contacts.workspaceId, event.workspaceId),
+            eq(contacts.email, input.email),
+          ),
+        )
+        .limit(1);
+      if (existing) return { kind: "existing", code: existing.code };
+      return { kind: "pay", order: await createOrder(tx, event, ticket, input, now), ticket };
+    }
 
     const people = await upsertContacts(
       tx,
@@ -354,29 +368,39 @@ export async function registerOnPage(
     ], "page");
     if (added.size) await assertCapacity(tx, event.id, tickets);
     const [reg] = await tx
-      .select({ code: registrations.ticketCode, status: registrations.status })
+      .select({ code: registrations.ticketCode })
       .from(registrations)
       .where(and(eq(registrations.eventId, event.id), eq(registrations.contactId, contactId)));
-    return { added: added.size > 0, code: reg!.code };
+    return added.size ? { kind: "registered", code: reg!.code } : { kind: "existing", code: reg!.code };
   });
 
-  if (!outcome.added) {
+  if (outcome.kind === "pay") {
+    const paymentUrl = await beginPayment(outcome.order, account!, event, outcome.ticket);
+    return {
+      status: "payment_required",
+      ticketPath: null,
+      paymentUrl,
+      message: `Your place is held for ${HOLD_MINUTES} minutes while you pay.`,
+    };
+  }
+  if (outcome.kind === "existing") {
     // Re-sending is limited per address, so the form can't be used to flood someone's inbox.
     const resend = await consume(`page:resend:${event.id}:${input.email}`, { max: 3, window: 3600 });
     if (resend.allowed) {
-      await emailTicket(input.email, input.name, event, outcome.code, true).catch((err) =>
+      await emailTicket(input.email, input.name, event, outcome.code, { again: true }).catch((err) =>
         console.error("[pages] could not email ticket again:", err),
       );
     }
     return checkEmail;
   }
   // The registration is saved; a failed email must not undo it (the ticket is on screen).
-  await emailTicket(input.email, input.name, event, outcome.code, false).catch((err) =>
+  await emailTicket(input.email, input.name, event, outcome.code).catch((err) =>
     console.error("[pages] could not email ticket:", err),
   );
   return {
     status: "registered",
     ticketPath: `/t/${outcome.code}`,
+    paymentUrl: null,
     message: `You're in! We've also emailed your ticket to ${input.email}.`,
   };
 }

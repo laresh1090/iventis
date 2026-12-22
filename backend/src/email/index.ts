@@ -8,7 +8,7 @@ import { db } from "../db/client.ts";
 import { emailOutbox } from "../db/schema/email.ts";
 import { env } from "../env.ts";
 
-export type EmailKind = "magic_link" | "reset_password" | "invitation" | "ticket";
+export type EmailKind = "magic_link" | "reset_password" | "invitation" | "ticket" | "refund";
 
 export type Email = {
   kind: EmailKind;
