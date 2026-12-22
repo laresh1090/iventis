@@ -22,6 +22,8 @@ export function toWorkspaceDto(row: WorkspaceRow): WorkspaceDto {
     slug: row.slug,
     logo: row.logo,
     brandColor: row.brandColor ?? "#0E8F62",
+    timezone: row.timezone ?? "Africa/Lagos",
+    currency: row.currency ?? "NGN",
     createdAt: row.createdAt.toISOString(),
   };
 }

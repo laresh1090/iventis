@@ -55,7 +55,7 @@ export const events = pgTable(
     currency: text().notNull().default("NGN"),
     showTicketsLeft: boolean().notNull().default(true),
     absorbFees: boolean().notNull().default(false),
-    // Media: "library:<name>" for a picture from our library, or a file URL (uploads, later)
+    // Media: "library:<name>" for a picture from our library, or "file:<fil_id>" for an upload
     cover: text(),
     registrationForm: jsonb()
       .$type<RegistrationForm>()
@@ -116,4 +116,28 @@ export const agendaItems = pgTable(
     ...timestamps,
   },
   (t) => [index("agenda_items_event_idx").on(t.eventId, t.position)],
+);
+
+/**
+ * Speakers and hosts shown on the event page ("Speakers & hosts" in the builder).
+ * `photo` is "file:<fil_id>" (an uploaded picture of this workspace) or null.
+ */
+export const speakers = pgTable(
+  "speakers",
+  {
+    id: text().primaryKey(), // spk_...
+    workspaceId: text()
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    eventId: text()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    role: text(), // "VP Product, Paystack" or "Host · Lagos Founders"
+    bio: text(),
+    photo: text(),
+    position: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("speakers_event_idx").on(t.eventId, t.position)],
 );

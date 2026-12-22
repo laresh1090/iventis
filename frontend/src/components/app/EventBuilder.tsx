@@ -8,17 +8,19 @@
  * a moment later, saved (collect() -> POST /api/v1/events the first time,
  * PATCH /api/v1/events/{id} after that). The first save swaps the address
  * to /events/{id}/edit, so a reload keeps the draft.
+ *
+ * Pictures (cover, speaker photos) are uploaded the moment they are chosen
+ * (POST /api/v1/files), and the event then saves their "file:..." reference.
  */
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CURRENCIES, EVENT_CATEGORIES, TIME_ZONES, type EventDto, type EventFieldsInput } from "@iventis/backend/schemas/event";
-import peopleP1Img from "@/assets/images/people/p1.jpg";
-import peopleP4Img from "@/assets/images/people/p4.jpg";
+import { ACCEPTED_IMAGES, refToUrl, type FileDto } from "@iventis/backend/schemas/file";
 import { authClient } from "@iventis/backend/auth/client";
 import { FormAlert } from "@/components/auth/auth-forms";
-import { apiError } from "@/lib/api";
+import { ApiError, apiError, upload } from "@/lib/api";
 import { Toggle } from "@/components/ui/toggle";
 import { COVER_LIBRARY, coverImage } from "@/lib/covers";
 
@@ -33,8 +35,20 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 const PICKER = ["ballroom-setup", "keynote-screen", "meetup-audience", "festival-phones", "workshop-loft", "dinner-social"] as const;
 
 /** Rows keep a stable React key; `id` is the server's id once saved. */
-type TicketRow = { key: number; id?: string; name: string; price: string; qty: string };
+type TicketRow = {
+  key: number;
+  id?: string;
+  name: string;
+  price: string;
+  qty: string;
+  salesStart: string;
+  salesEnd: string;
+  /** Show the sale dates unfolded (decided once, so clearing them doesn't fold the panel away mid-edit). */
+  salesOpen?: boolean;
+};
 type AgendaRow = { key: number; id?: string; time: string; session: string };
+/** `photo` is "file:fil_..." once uploaded. */
+type SpeakerRow = { key: number; id?: string; name: string; role: string; bio: string; photo: string | null };
 type Snap = {
   done: Record<string, boolean>;
   pct: number;
@@ -110,7 +124,7 @@ function read(form: HTMLFormElement, format: Format, currency: Currency): Snap {
 /** Reads the whole form into the API's shape. Half-typed values the API would refuse are left out. */
 function collect(
   form: HTMLFormElement,
-  state: { format: Format; summary: string; tags: string[]; cover: string; currency: Currency },
+  state: { format: Format; summary: string; tags: string[]; cover: string; currency: Currency; speakers: SpeakerRow[] },
 ): EventFieldsInput {
   const val = (sel: string) => (form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(sel)?.value ?? "").trim();
   const pressed = (field: string) => form.querySelector(`[data-field="${field}"]`)?.getAttribute("aria-pressed") === "true";
@@ -121,11 +135,14 @@ function collect(
     .map((row) => {
       const [name, price, qty] = Array.from(row.querySelectorAll("input")).map((i) => i.value.trim());
       const capacity = num(qty ?? "");
+      const sale = (which: "start" | "end") => row.querySelector<HTMLInputElement>(`[data-sales-${which}]`)?.value || null;
       return {
         ...(row.dataset.ticketId ? { id: row.dataset.ticketId } : {}),
         name: name ?? "",
         priceMinor: Math.max(0, Math.round((num(price ?? "") ?? 0) * 100)),
         capacity: capacity && capacity >= 1 ? Math.floor(capacity) : null,
+        salesStartLocal: sale("start"),
+        salesEndLocal: sale("end"),
       };
     })
     .filter((t) => t.name !== "");
@@ -155,13 +172,23 @@ function collect(
     currency: state.currency,
     showTicketsLeft: pressed("showTicketsLeft"),
     absorbFees: pressed("absorbFees"),
-    cover: `library:${state.cover}`,
+    cover: state.cover,
     registrationForm: { phone: pressed("phone"), company: pressed("company") },
     platforms: Array.from(form.querySelectorAll<HTMLInputElement>('input[name="platform"]:checked')).map(
       (i) => i.value,
     ) as EventFieldsInput["platforms"],
     tickets,
     agenda,
+    // A speaker is saved once they have a name.
+    speakers: state.speakers
+      .filter((p) => p.name.trim() !== "")
+      .map((p) => ({
+        ...(p.id ? { id: p.id } : {}),
+        name: p.name.trim(),
+        role: p.role.trim() || null,
+        bio: p.bio.trim() || null,
+        photo: p.photo,
+      })),
   };
   // An unfinished link ("https://zo") would be refused; save it once it is a full link.
   if (link === "") payload.onlineUrl = null;
@@ -172,20 +199,38 @@ function collect(
 /** The message of an API error body, or a fallback. */
 const errorMessage = async (res: Response) => (await apiError(res)).message;
 
-const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100" }];
+const NEW_TICKETS: TicketRow[] = [{ key: 0, name: "Early bird", price: "15000", qty: "100", salesStart: "", salesEnd: "" }];
+
+/** "1 Dec, 09:00" from a local "2026-12-01T09:00" (shown as written, whatever the browser's zone). */
+const shortWhen = (local: string) =>
+  new Date(`${local}:00Z`).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+
+/** The line under a ticket: when it is on sale. */
+function salesLine(t: Pick<TicketRow, "salesStart" | "salesEnd">) {
+  if (t.salesStart && t.salesEnd) return `On sale ${shortWhen(t.salesStart)} – ${shortWhen(t.salesEnd)}`;
+  if (t.salesStart) return `On sale from ${shortWhen(t.salesStart)} until the event ends`;
+  if (t.salesEnd) return `On sale now until ${shortWhen(t.salesEnd)}`;
+  return "On sale now until the event ends";
+}
+
+const initialsOf = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 const NEW_AGENDA: AgendaRow[] = [
   { key: 0, time: "18:00", session: "Doors open & networking" },
   { key: 1, time: "18:45", session: "Keynote" },
 ];
 
-export function EventBuilder({ initial = null }: { initial?: EventDto | null }) {
+/** Defaults for a new event: the workspace's time zone and currency (Settings > Workspace). */
+export type BuilderDefaults = { timezone: string; currency: string };
+
+export function EventBuilder({ initial = null, defaults }: { initial?: EventDto | null; defaults?: BuilderDefaults }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [snap, setSnap] = useState<Snap>(INITIAL);
   const [format, setFormat] = useState<Format>(initial ? FROM_API[initial.format] : "venue");
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [tags, setTags] = useState(initial ? initial.tags : ["product", "startups"]);
-  const [currency, setCurrency] = useState<Currency>((initial?.currency as Currency) ?? "NGN");
+  const [currency, setCurrency] = useState<Currency>(((initial?.currency ?? defaults?.currency) as Currency) ?? "NGN");
   const [tickets, setTickets] = useState<TicketRow[]>(() =>
     initial
       ? initial.tickets.map((t, i) => ({
@@ -194,19 +239,29 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
           name: t.name,
           price: String(t.priceMinor / 100),
           qty: t.capacity === null ? "" : String(t.capacity),
+          salesStart: t.salesStartLocal ?? "",
+          salesEnd: t.salesEndLocal ?? "",
+          salesOpen: !!(t.salesStartLocal || t.salesEndLocal),
         }))
       : NEW_TICKETS,
   );
   const [agenda, setAgenda] = useState<AgendaRow[]>(() =>
     initial ? initial.agenda.map((a, i) => ({ key: i, id: a.id, time: a.time ?? "", session: a.title })) : NEW_AGENDA,
   );
-  const [cover, setCover] = useState<string>(initial?.cover?.replace(/^library:/, "") ?? "ballroom-setup");
+  const [speakers, setSpeakers] = useState<SpeakerRow[]>(() =>
+    (initial?.speakers ?? []).map((p, i) => ({ key: i, id: p.id, name: p.name, role: p.role ?? "", bio: p.bio ?? "", photo: p.photo })),
+  );
+  const [editing, setEditing] = useState<number | null>(null);
+  // "library:<name>" or "file:fil_..." (an upload), as saved on the event.
+  const [cover, setCover] = useState<string>(initial?.cover ?? "library:ballroom-setup");
+  const [uploading, setUploading] = useState<string | null>(null); // "cover" or a speaker's key
+  const [uploadProblem, setUploadProblem] = useState<{ where: string; message: string } | null>(null);
   const [focusId, setFocusId] = useState<number | null>(null);
   const [edits, setEdits] = useState(0);
   const [ivyBusy, setIvyBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [spy, setSpy] = useState<string | null>(null);
-  const nextId = useRef(Math.max(tickets.length, agenda.length) + 1);
+  const nextId = useRef(Math.max(tickets.length, agenda.length, speakers.length) + 1);
 
   // Saving: one request at a time. Saves asked for while one is waiting merge into it,
   // so a burst of edits sends at most one request now and one right after.
@@ -219,9 +274,9 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
   const { data: workspace } = authClient.useActiveOrganization();
 
   // The newest values, for saves that run after a delay.
-  const latest = useRef({ format, summary, tags, cover, currency });
+  const latest = useRef({ format, summary, tags, cover, currency, speakers });
   useEffect(() => {
-    latest.current = { format, summary, tags, cover, currency };
+    latest.current = { format, summary, tags, cover, currency, speakers };
   });
 
   const bump = () => setEdits((n) => n + 1);
@@ -257,6 +312,15 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
       const id = saved.agenda[i]?.id;
       if (id) row.dataset.agendaId = id;
     });
+    // Same for speakers (kept in state): a new speaker takes the id saved under its name.
+    setSpeakers((list) => {
+      const unclaimed = saved.speakers.filter((p) => !list.some((s) => s.id === p.id));
+      return list.map((s) => {
+        if (s.id || !s.name.trim()) return s;
+        const match = unclaimed.findIndex((p) => p.name === s.name.trim());
+        return match === -1 ? s : { ...s, id: unclaimed.splice(match, 1)[0]!.id };
+      });
+    });
     setSaveState("saved");
     setProblem(null);
     return true;
@@ -286,7 +350,7 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [edits, format, summary, tickets, agenda, currency, save]);
+  }, [edits, format, summary, tickets, agenda, speakers, currency, save]);
 
   // scrollspy for the section nav
   useEffect(() => {
@@ -312,8 +376,53 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
 
   function addTicket() {
     const key = nextId.current++;
-    setTickets((t) => [...t, { key, name: "", price: "", qty: "" }]);
+    setTickets((t) => [...t, { key, name: "", price: "", qty: "", salesStart: "", salesEnd: "" }]);
     setFocusId(key);
+  }
+
+  function setSales(key: number, which: "salesStart" | "salesEnd", value: string) {
+    setTickets((list) => list.map((t) => (t.key === key ? { ...t, [which]: value } : t)));
+  }
+
+  function addSpeaker() {
+    const key = nextId.current++;
+    setSpeakers((list) => [...list, { key, name: "", role: "", bio: "", photo: null }]);
+    setEditing(key);
+  }
+
+  function changeSpeaker(key: number, change: Partial<SpeakerRow>) {
+    setSpeakers((list) => list.map((p) => (p.key === key ? { ...p, ...change } : p)));
+    bump();
+  }
+
+  function removeSpeaker(key: number) {
+    setSpeakers((list) => list.filter((p) => p.key !== key));
+    setEditing(null);
+    bump();
+  }
+
+  /** Uploads a chosen picture and hands back its "file:..." reference (null if it failed). */
+  async function uploadPicture(where: string, purpose: "cover" | "speaker", input: HTMLInputElement): Promise<string | null> {
+    const file = input.files?.[0];
+    input.value = ""; // choosing the same file again still fires a change
+    if (!file) return null;
+    setUploading(where);
+    setUploadProblem(null);
+    try {
+      return (await upload<FileDto>(`/files?purpose=${purpose}`, file)).ref;
+    } catch (err) {
+      setUploadProblem({ where, message: err instanceof ApiError ? err.message : "Upload failed. Please try again." });
+      return null;
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  async function replaceCover(input: HTMLInputElement) {
+    const ref = await uploadPicture("cover", "cover", input);
+    if (!ref) return;
+    setCover(ref);
+    bump();
   }
 
   function addSession() {
@@ -415,14 +524,14 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
               {(
                 [
                 ["s-basics", "Basics"],
-                ["s-when", "Date &amp; time"],
+                ["s-when", "Date & time"],
                 ["s-where", "Location"],
                 ["s-tickets", "Tickets"],
-                ["s-details", "Details &amp; agenda"],
+                ["s-details", "Details & agenda"],
                 ["s-speakers", "Speakers"],
                 ["s-media", "Media"],
                 ["s-form", "Registration form"],
-                ["s-publish", "Publish &amp; sync"],
+                ["s-publish", "Publish & sync"],
                 ] as const
               ).map(([id, label]) => (
                 <a key={id} href={`#${id}`} data-nav-link="" data-done={String(snap.done[id])} aria-current={spy === null ? undefined : spy === id ? "true" : "false"} className="group flex shrink-0 items-center gap-3 rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-500 ring-1 ring-forest-900/10 transition hover:text-forest-900 aria-[current=true]:bg-forest-900 aria-[current=true]:text-white lg:rounded-xl lg:bg-transparent lg:py-2.5 lg:ring-0 lg:aria-[current=true]:bg-white lg:aria-[current=true]:text-forest-900 lg:aria-[current=true]:shadow-sm">
@@ -565,7 +674,7 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
                     <label htmlFor="tz" className="mb-1.5 block text-sm font-medium text-forest-900">
                       Time zone
                     </label>
-                    <select id="tz" defaultValue={initial?.timezone ?? "Africa/Lagos"} className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+                    <select id="tz" defaultValue={initial?.timezone ?? defaults?.timezone ?? "Africa/Lagos"} className="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
                       {Object.entries(TIME_ZONES).map(([value, label]) => (
                         <option key={value} value={value}>
                           {label}
@@ -700,6 +809,31 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
                       <button type="button" data-remove-row="" onClick={() => tickets.length > 1 && setTickets(tickets.filter((x) => x.key !== t.key))} aria-label="Remove ticket" className="grid h-11 w-11 place-items-center rounded-lg text-ink-500 hover:bg-white hover:text-forest-900">
                         <i className="fa-regular fa-trash-can" />
                       </button>
+                      {/* Sale dates: optional, folded away until needed. */}
+                      <details open={t.salesOpen || undefined} className="group/sale @lg:col-span-4">
+                        <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink-500 hover:text-forest-900 [&::-webkit-details-marker]:hidden">
+                          <i className="fa-regular fa-calendar-clock text-brand-600" />
+                          <span data-sales-line="">{salesLine(t)}</span>
+                          <span className="font-semibold text-brand-600 group-open/sale:hidden">Set dates</span>
+                        </summary>
+                        <div className="mt-3 grid gap-3 @md:grid-cols-2">
+                          <div>
+                            <label htmlFor={`sales-start-${t.key}`} className="mb-1 block text-xs font-medium text-ink-500">
+                              Sales start
+                            </label>
+                            <input id={`sales-start-${t.key}`} data-sales-start="" type="datetime-local" value={t.salesStart} onChange={(e) => setSales(t.key, "salesStart", e.target.value)} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                          </div>
+                          <div>
+                            <label htmlFor={`sales-end-${t.key}`} className="mb-1 block text-xs font-medium text-ink-500">
+                              Sales end
+                            </label>
+                            <input id={`sales-end-${t.key}`} data-sales-end="" type="datetime-local" value={t.salesEnd} min={t.salesStart || undefined} onChange={(e) => setSales(t.key, "salesEnd", e.target.value)} className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                          </div>
+                          <p className="text-xs text-ink-500 @md:col-span-2">
+                            In the event&apos;s time zone. Leave empty to sell from publishing until the event ends. You can still add guests yourself at any time.
+                          </p>
+                        </div>
+                      </details>
                     </div>
                   ))}
                 </div>
@@ -798,31 +932,29 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
                       Optional. Great speakers sell tickets.
                     </p>
                   </div>
-                  <button type="button" className="inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-forest-900 hover:bg-paper-200">
+                  <button type="button" disabled title="Comes with email sending" className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-forest-900 opacity-60">
                     <i className="fa-regular fa-paper-plane-top" />
                     Request bios by email
                   </button>
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-4">
-                  <div className="group relative overflow-hidden rounded-2xl bg-paper p-3 text-center">
-                    <Image src={peopleP1Img} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" sizes="80px" />
-                    <b className="mt-2 block truncate text-sm text-forest-900">
-                      Ngozi Eze
-                    </b>
-                    <span className="block truncate text-xs text-ink-500">
-                      Host · Lagos Founders
-                    </span>
-                  </div>
-                  <div className="group relative overflow-hidden rounded-2xl bg-paper p-3 text-center">
-                    <Image src={peopleP4Img} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" sizes="80px" />
-                    <b className="mt-2 block truncate text-sm text-forest-900">
-                      Marco Bianchi
-                    </b>
-                    <span className="block truncate text-xs text-ink-500">
-                      VP Product, Paystack
-                    </span>
-                  </div>
-                  <button type="button" className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-forest-900/15 p-3 text-sm font-semibold text-forest-900 transition hover:border-brand-400 hover:bg-brand-50/50">
+                  {speakers.map((p) =>
+                    p.key === editing ? null : (
+                      <button key={p.key} type="button" data-speaker="" onClick={() => setEditing(p.key)} aria-label={`Edit ${p.name || "speaker"}`} className="group relative overflow-hidden rounded-2xl bg-paper p-3 text-center transition hover:ring-2 hover:ring-brand-300">
+                        <SpeakerPhoto photo={p.photo} name={p.name} size="h-20 w-20 text-xl" />
+                        <b className="mt-2 block truncate text-sm text-forest-900">
+                          {p.name || "No name yet"}
+                        </b>
+                        <span className="block truncate text-xs text-ink-500">
+                          {p.role || "Add a role"}
+                        </span>
+                        <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-white text-xs text-ink-500 opacity-0 shadow-sm transition group-hover:opacity-100">
+                          <i className="fa-regular fa-pen" />
+                        </span>
+                      </button>
+                    ),
+                  )}
+                  <button type="button" data-add-speaker="" onClick={addSpeaker} className="flex min-h-[148px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-forest-900/15 p-3 text-sm font-semibold text-forest-900 transition hover:border-brand-400 hover:bg-brand-50/50">
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-forest-900 text-gold-400">
                       <i className="fa-regular fa-plus" />
                     </span>
@@ -831,6 +963,68 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
                     </span>
                   </button>
                 </div>
+                {speakers.map((p) =>
+                  p.key !== editing ? null : (
+                    <div key={p.key} data-speaker-editor="" className="mt-4 rounded-2xl bg-paper p-4 sm:p-5">
+                      <div className="flex flex-col gap-5 @lg:flex-row">
+                        <div className="flex shrink-0 flex-col items-center gap-2">
+                          <SpeakerPhoto photo={p.photo} name={p.name} size="h-24 w-24 text-2xl" />
+                          <label className="cursor-pointer rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">
+                            {uploading === String(p.key) ? (
+                              <>
+                                <i className="fa-regular fa-rotate fa-spin mr-1" />
+                                Uploading…
+                              </>
+                            ) : p.photo ? "Change photo" : "Add photo"}
+                            <input type="file" accept={ACCEPTED_IMAGES} className="sr-only" disabled={uploading !== null} onChange={async (e) => {
+                              const ref = await uploadPicture(String(p.key), "speaker", e.currentTarget);
+                              if (ref) changeSpeaker(p.key, { photo: ref });
+                            }} />
+                          </label>
+                          {p.photo && (
+                            <button type="button" onClick={() => changeSpeaker(p.key, { photo: null })} className="text-xs font-medium text-ink-500 hover:text-forest-900">
+                              Remove photo
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid min-w-0 flex-1 gap-4 @xl:grid-cols-2">
+                          <div>
+                            <label htmlFor={`spk-name-${p.key}`} className="mb-1 block text-xs font-medium text-ink-500">
+                              Name
+                            </label>
+                            <input id={`spk-name-${p.key}`} value={p.name} maxLength={80} autoFocus onChange={(e) => changeSpeaker(p.key, { name: e.target.value })} placeholder="e.g. Ngozi Eze" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-medium text-forest-900 outline-none focus:border-brand-500" />
+                          </div>
+                          <div>
+                            <label htmlFor={`spk-role-${p.key}`} className="mb-1 block text-xs font-medium text-ink-500">
+                              Role
+                            </label>
+                            <input id={`spk-role-${p.key}`} value={p.role} maxLength={120} onChange={(e) => changeSpeaker(p.key, { role: e.target.value })} placeholder="e.g. VP Product, Paystack" className="h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                          </div>
+                          <div className="@xl:col-span-2">
+                            <label htmlFor={`spk-bio-${p.key}`} className="mb-1 block text-xs font-medium text-ink-500">
+                              Short bio <span className="font-normal">(optional)</span>
+                            </label>
+                            <textarea id={`spk-bio-${p.key}`} value={p.bio} maxLength={1000} rows={3} onChange={(e) => changeSpeaker(p.key, { bio: e.target.value })} placeholder="Two or three lines guests will see on your event page." className="w-full resize-y rounded-lg border border-ink-100 bg-white px-3 py-2 text-sm text-forest-900 outline-none focus:border-brand-500" />
+                          </div>
+                        </div>
+                      </div>
+                      {uploadProblem?.where === String(p.key) && (
+                        <div className="mt-3">
+                          <FormAlert>{uploadProblem.message}</FormAlert>
+                        </div>
+                      )}
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <button type="button" onClick={() => removeSpeaker(p.key)} className="inline-flex items-center gap-2 text-sm font-medium text-ink-500 hover:text-red-600">
+                          <i className="fa-regular fa-trash-can" />
+                          Remove speaker
+                        </button>
+                        <button type="button" onClick={() => setEditing(null)} className="rounded-full bg-forest-900 px-5 py-2 text-sm font-semibold text-white hover:bg-forest-800">
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  ),
+                )}
               </section>
               {/* 7. Media */}
               <section id="s-media" data-section="" className="@container scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
@@ -841,25 +1035,43 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
                   We resize your cover for each platform automatically (2160×1080 for Eventbrite, square for Luma).
                 </p>
                 <div className="relative mt-6 h-56 overflow-hidden rounded-2xl sm:h-72">
-                  <Image data-cover="" src={coverImage(cover)} alt="Event cover" className="h-full w-full object-cover" sizes="100vw" />
+                  <Image data-cover="" src={coverImage(cover)} alt="Event cover" width={1600} height={800} className="h-full w-full object-cover" sizes="(min-width: 1280px) 760px, 100vw" />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest-950/60 to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-forest-900">
                       Cover image
                     </span>
-                    <label className="cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 hover:bg-gold-300">
-                      <i className="fa-regular fa-arrows-rotate mr-1.5" />
-                      Replace
-                      <input type="file" accept="image/*" className="sr-only" />
+                    <label className="cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 hover:bg-gold-300 has-[:disabled]:cursor-wait">
+                      {uploading === "cover" ? (
+                        <>
+                          <i className="fa-regular fa-rotate fa-spin mr-1.5" />
+                          Uploading…
+                        </>
+                      ) : (
+                        <>
+                          <i className="fa-regular fa-arrows-rotate mr-1.5" />
+                          Replace
+                        </>
+                      )}
+                      <input type="file" data-cover-upload="" accept={ACCEPTED_IMAGES} disabled={uploading !== null} className="sr-only" onChange={(e) => void replaceCover(e.currentTarget)} />
                     </label>
                   </div>
                 </div>
+                {uploadProblem?.where === "cover" ? (
+                  <div className="mt-3">
+                    <FormAlert>{uploadProblem.message}</FormAlert>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-ink-500">
+                    JPEG, PNG or WebP, at least 800 × 400 px, up to 10 MB. Wide pictures (2:1) look best.
+                  </p>
+                )}
                 <p className="mt-5 text-sm font-medium text-forest-900">
                   Or pick from our library
                 </p>
                 <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
                   {PICKER.map((key, i) => (
-                    <button key={key} type="button" data-cover-pick={key} onClick={() => { setCover(key); bump(); }} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === key ? "ring-brand-500" : "ring-transparent"}${i > 0 ? " hover:ring-brand-300" : ""}`}>
+                    <button key={key} type="button" data-cover-pick={key} onClick={() => { setCover(`library:${key}`); bump(); }} className={`aspect-square overflow-hidden rounded-xl ring-2 ${cover === `library:${key}` ? "ring-brand-500" : "ring-transparent"}${i > 0 ? " hover:ring-brand-300" : ""}`}>
                       <Image src={COVER_LIBRARY[key]!} alt="" className="h-full w-full object-cover" sizes="100vw" />
                     </button>
                   ))}
@@ -1054,7 +1266,7 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
               </p>
               <div className="overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-forest-900/10">
                 <div className="relative h-52">
-                  <Image data-cover="" src={coverImage(cover)} alt="" className="h-full w-full object-cover" sizes="100vw" />
+                  <Image data-cover="" src={coverImage(cover)} alt="" width={680} height={416} className="h-full w-full object-cover" sizes="340px" />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/20 to-transparent" />
                   <span className="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold uppercase text-forest-950" data-preview="datechip">{snap.datechip}</span>
                   <div className="absolute inset-x-4 bottom-4 text-white">
@@ -1159,5 +1371,17 @@ export function EventBuilder({ initial = null }: { initial?: EventDto | null }) 
           )}
         </div>
       </form>
+  );
+}
+
+/** A speaker's photo, or their initials until one is uploaded. */
+function SpeakerPhoto({ photo, name, size }: { photo: string | null; name: string; size: string }) {
+  const url = refToUrl(photo);
+  return url ? (
+    <Image src={url} alt="" width={192} height={192} className={`mx-auto rounded-full object-cover ${size}`} sizes="96px" />
+  ) : (
+    <span aria-hidden="true" className={`mx-auto grid place-items-center rounded-full bg-forest-900 font-display font-bold text-gold-400 ${size}`}>
+      {initialsOf(name)}
+    </span>
   );
 }

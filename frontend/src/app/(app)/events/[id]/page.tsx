@@ -95,7 +95,10 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
     { label: "Venue confirmed", done: e.format === "online" || !!e.venueName },
     { label: "Listed on 4+ platforms", done: false },
     { label: "Reminder emails scheduled", done: false },
-    { label: "Speakers' bios collected", done: false },
+    // Ticked when every speaker has a bio; with no speakers yet, a link to add them.
+    e.speakers.length > 0 && e.speakers.every((p) => p.bio)
+      ? { label: "Speakers' bios collected", done: true }
+      : { label: "Speakers' bios collected", done: false, action: { href: `/events/${e.id}/edit#s-speakers`, text: e.speakers.length ? "Add bios" : "Add" } },
     { label: "Door staff invited to check-in", done: false, action: { href: "/settings", text: "Invite" } },
     { label: "Post-event survey ready", done: false, action: { href: "/emails", text: "Set up" } },
   ];
@@ -432,7 +435,14 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
             ) : (
               <ul className="mt-6 space-y-5">
                 {e.tickets.map((t) => {
-                  const soldOut = t.capacity !== null && t.sold >= t.capacity;
+                  const pill =
+                    t.saleState === "sold_out"
+                      ? "Sold out"
+                      : t.saleState === "ended"
+                        ? "Sales ended"
+                        : t.saleState === "scheduled" && t.salesStart
+                          ? `Opens ${new Intl.DateTimeFormat("en-GB", { timeZone: e.timezone, day: "numeric", month: "short" }).format(new Date(t.salesStart))}`
+                          : null;
                   const pct = t.capacity ? Math.min(100, Math.round((t.sold / t.capacity) * 100)) : 0;
                   return (
                     <li key={t.id}>
@@ -445,11 +455,11 @@ function Detail({ event: e, workspaceSlug, guests, bySource, can }: DetailProps)
                             {t.sold}
                           </b>
                           {t.capacity !== null && <>{" "}/ {t.capacity}</>}
-                          {soldOut && (
+                          {pill && (
                             <>
                               {" "}
-                              <span className="ml-1 rounded-full bg-forest-900 px-2 py-0.5 text-[10px] font-bold uppercase text-gold-400">
-                                Sold out
+                              <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${t.saleState === "scheduled" ? "bg-gold-100 text-gold-700" : "bg-forest-900 text-gold-400"}`}>
+                                {pill}
                               </span>
                             </>
                           )}

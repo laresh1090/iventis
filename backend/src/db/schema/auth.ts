@@ -82,6 +82,8 @@ export const workspace = pgTable("workspace", {
   createdAt: timestamp("created_at").notNull(),
   metadata: text("metadata"),
   brandColor: text("brand_color").default("#0E8F62"),
+  timezone: text("timezone").default("Africa/Lagos"),
+  currency: text("currency").default("NGN"),
 });
 
 export const membership = pgTable(

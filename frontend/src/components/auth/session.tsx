@@ -50,12 +50,18 @@ export function WorkspaceBadge() {
   const { data: workspace } = authClient.useActiveOrganization();
   return (
     <>
-      <span
-        className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 font-display text-sm font-bold"
-        style={workspace?.brandColor ? { backgroundColor: workspace.brandColor } : undefined}
-      >
-        {workspace ? initials(workspace.name, "I") : ""}
-      </span>
+      {workspace?.logo ? (
+        // The uploaded logo (Settings > Workspace); external links are shown as they are.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={workspace.logo} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-cover" />
+      ) : (
+        <span
+          className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 font-display text-sm font-bold"
+          style={workspace?.brandColor ? { backgroundColor: workspace.brandColor } : undefined}
+        >
+          {workspace ? initials(workspace.name, "I") : ""}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         {workspace ? (
           <b className="block truncate text-sm">{workspace.name}</b>
@@ -105,7 +111,7 @@ export function AccountMenu() {
         className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-forest-900 font-display text-sm font-bold text-gold-400 ring-2 ring-white"
       >
         {user?.image ? (
-          // External profile photos (e.g. Google) are shown as-is.
+          // Uploaded photos (/api/v1/files/...) and external ones (e.g. Google) are shown as they are.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={user.image} alt="" className="h-10 w-10 object-cover" referrerPolicy="no-referrer" />
         ) : (

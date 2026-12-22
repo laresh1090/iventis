@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg"],
   images: {
     formats: ["image/avif", "image/webp"],
+    // Only our own pictures may be resized: bundled images and uploads (/api/v1/files/fil_...).
+    // `search: ""` refuses query strings, so nobody can make the server resize arbitrary URLs.
+    localPatterns: [
+      { pathname: "/_next/static/media/**", search: "" },
+      { pathname: "/api/v1/files/**", search: "" },
+    ],
   },
   async redirects() {
     return [

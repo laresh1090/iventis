@@ -11,3 +11,4 @@ export * from "./email.ts";
 export * from "./rate-limit.ts";
 export * from "./events.ts";
 export * from "./guests.ts";
+export * from "./files.ts";

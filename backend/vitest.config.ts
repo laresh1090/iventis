@@ -5,6 +5,7 @@
  * never the development one: tests delete every row between files.
  */
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
@@ -22,7 +23,13 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     environment: "node",
     // Point the app code at the test database before anything imports src/env.ts.
-    env: { NODE_ENV: "test", DATABASE_URL: testUrl, EMAIL_TRANSPORT: "outbox" },
+    // Uploaded test pictures go to a temporary folder, never the real storage folder.
+    env: {
+      NODE_ENV: "test",
+      DATABASE_URL: testUrl,
+      EMAIL_TRANSPORT: "outbox",
+      FILE_STORAGE_DIR: resolve(tmpdir(), "iventis-test-files"),
+    },
     globalSetup: ["tests/global-setup.ts"],
     setupFiles: ["tests/setup.ts"],
     // Test files share one database, so run them one after another.

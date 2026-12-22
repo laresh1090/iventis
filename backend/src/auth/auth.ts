@@ -121,6 +121,10 @@ export const auth = betterAuth({
           modelName: "workspace",
           additionalFields: {
             brandColor: { type: "string", required: false, defaultValue: "#0E8F62", input: true },
+            // Defaults for new events and the dashboard's days. Changed only through
+            // PATCH /api/v1/workspaces/current (validated there), so not settable via auth.
+            timezone: { type: "string", required: false, defaultValue: "Africa/Lagos", input: false },
+            currency: { type: "string", required: false, defaultValue: "NGN", input: false },
           },
         },
         member: { modelName: "membership" },

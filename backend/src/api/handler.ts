@@ -29,6 +29,7 @@ import {
 } from "./context.ts";
 import type { EndpointDef } from "./endpoint.ts";
 import { AppError, errors, type ErrorBody } from "./errors.ts";
+import type { ImageBody } from "./image-body.ts";
 import { clientIp, consume, type RateLimitRule } from "./rate-limit.ts";
 
 /** Default limits per caller per endpoint. */
@@ -117,6 +118,15 @@ export function handle<const E extends EndpointDef>(
 
       if (endpoint.response === null || response.status === 204) {
         return new Response(null, { status: response.status, headers });
+      }
+      if (endpoint.produces === "image") {
+        const { bytes, contentType } = result as unknown as ImageBody;
+        headers.set("Content-Type", contentType);
+        headers.set("Content-Length", String(bytes.byteLength));
+        // Uploaded content: never let a browser treat it as a page or run anything in it.
+        headers.set("X-Content-Type-Options", "nosniff");
+        headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+        return new Response(bytes as Uint8Array<ArrayBuffer>, { status: response.status, headers });
       }
       if (endpoint.produces === "text/csv") {
         headers.set("Content-Type", "text/csv; charset=utf-8");

@@ -1,10 +1,9 @@
 /**
  * Dashboard numbers (GET /dashboard), all for the caller's workspace.
  *
- * Days: the workspace has no time zone of its own yet, so days are counted in
- * the time zone of its most recently created event (Africa/Lagos when it has
- * none). A registration at 23:30 in Lagos belongs to that Lagos day, whatever
- * the server's clock says.
+ * Days are counted in the workspace's time zone (Settings > Workspace >
+ * Default time zone; Africa/Lagos if unset). A registration at 23:30 in Lagos
+ * belongs to that Lagos day, whatever the server's clock says.
  *
  * "Registrations" count guests who signed up in the range and still hold a
  * place: a cancelled sign-up doesn't count, so the numbers match the guest
@@ -12,7 +11,7 @@
  */
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../db/client.ts";
-import { contacts, events, registrations } from "../db/schema/index.ts";
+import { contacts, registrations, workspace } from "../db/schema/index.ts";
 import type { WorkspaceContext } from "../api/context.ts";
 import { can } from "../auth/permissions.ts";
 import type { ActivityItem, DashboardDto, DashboardRange } from "../schemas/dashboard.ts";
@@ -24,12 +23,7 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 
 /** The time zone days are counted in (see the top of this file). */
 async function workspaceTimezone(workspaceId: string): Promise<string> {
-  const [row] = await db
-    .select({ timezone: events.timezone })
-    .from(events)
-    .where(eq(events.workspaceId, workspaceId))
-    .orderBy(desc(events.createdAt))
-    .limit(1);
+  const [row] = await db.select({ timezone: workspace.timezone }).from(workspace).where(eq(workspace.id, workspaceId));
   return row?.timezone ?? "Africa/Lagos";
 }
 

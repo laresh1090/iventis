@@ -36,6 +36,13 @@
       "when": 1797877276344,
       "tag": "0004_checkin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797912725381,
+      "tag": "0005_files_speakers_workspace_defaults",
+      "breakpoints": true
     }
   ]
 }

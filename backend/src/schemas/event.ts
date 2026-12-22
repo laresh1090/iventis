@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { LOCAL_DATETIME_RE, isValidTimeZone } from "../shared/time.ts";
+import { FILE_REF_RE } from "./file.ts";
 
 export const EVENT_CATEGORIES = {
   conference: "Conference",
@@ -47,12 +48,26 @@ const ticketInput = z.object({
   name: z.string().trim().min(1, "Give the ticket a name.").max(80),
   priceMinor: z.number().int().min(0).max(1_000_000_000).describe("Price in the smallest unit (kobo, cents). 0 = free."),
   capacity: z.number().int().min(1).max(1_000_000).nullable().describe("null = unlimited"),
+  salesStartLocal: localDateTime
+    .optional()
+    .describe("When this ticket goes on sale, local to the event's time zone. null = on sale from publishing. Left out = unchanged."),
+  salesEndLocal: localDateTime
+    .optional()
+    .describe("When its sales stop. null = when the event ends. Left out = unchanged."),
 });
 
 const agendaInput = z.object({
   id: z.string().max(40).optional(),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Use a time like 18:45.").nullable(),
   title: z.string().trim().min(1).max(200),
+});
+
+const speakerInput = z.object({
+  id: z.string().max(40).optional().describe("Send the id to keep an existing speaker; leave it out for a new one."),
+  name: z.string().trim().min(1, "Give the speaker a name.").max(80, "Use 80 characters or fewer."),
+  role: text(120).describe('e.g. "VP Product, Paystack"'),
+  bio: text(1000),
+  photo: z.string().regex(FILE_REF_RE, "Upload the photo first (POST /files?purpose=speaker).").nullable(),
 });
 
 /** Everything an organiser can set. All optional, so drafts can be saved half-done. */
@@ -77,12 +92,13 @@ export const eventFieldsSchema = z
     cover: z
       .string()
       .max(2048)
-      .regex(/^(library:[a-z0-9-]+|https:\/\/.+)$/, "Use a library picture or an https link.")
+      .regex(/^(library:[a-z0-9-]+|file:fil_[a-z0-9]{20}|https:\/\/.+)$/, "Use a library picture, an uploaded file or an https link.")
       .nullable(),
     registrationForm: z.object({ phone: z.boolean(), company: z.boolean() }),
     platforms: z.array(z.enum(PLATFORMS)).max(PLATFORMS.length),
     tickets: z.array(ticketInput).max(20),
     agenda: z.array(agendaInput).max(50),
+    speakers: z.array(speakerInput).max(30, "Use 30 speakers or fewer."),
   })
   .partial()
   .strict();
@@ -107,12 +123,20 @@ const readinessSchema = z.object({
   blocking: z.array(z.string()),
 });
 
+export const SALE_STATES = ["scheduled", "on_sale", "sold_out", "ended"] as const;
+export type SaleState = (typeof SALE_STATES)[number];
+
 const ticketSchema = z.object({
   id: z.string(),
   name: z.string(),
   priceMinor: z.number(),
   capacity: z.number().nullable(),
   sold: z.number(),
+  salesStart: z.iso.datetime().nullable(),
+  salesEnd: z.iso.datetime().nullable(),
+  salesStartLocal: z.string().nullable(),
+  salesEndLocal: z.string().nullable(),
+  saleState: z.enum(SALE_STATES).describe("scheduled (sales not open yet), on_sale, sold_out or ended."),
 });
 
 /** One event in a list. */
@@ -157,5 +181,15 @@ export const eventSchema = eventSummarySchema.extend({
   createdAt: z.iso.datetime(),
   tickets: z.array(ticketSchema),
   agenda: z.array(z.object({ id: z.string(), time: z.string().nullable(), title: z.string() })),
+  speakers: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      role: z.string().nullable(),
+      bio: z.string().nullable(),
+      photo: z.string().nullable().describe('"file:fil_..." or null'),
+      photoUrl: z.string().nullable().describe("Where the photo is served, relative to the site."),
+    }),
+  ),
 });
 export type EventDto = z.infer<typeof eventSchema>;

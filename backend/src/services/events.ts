@@ -4,25 +4,30 @@
  * Rules that hold for every function here:
  *   - every query filters by ctx.workspace.id, so a workspace only ever sees its own events;
  *   - an event can be addressed by its id (evt_...) or its slug;
- *   - ticket types and agenda items are saved in the same transaction as the event,
- *     so a half-saved event can never exist;
+ *   - ticket types, agenda items and speakers are saved in the same transaction as
+ *     the event, so a half-saved event can never exist;
+ *   - "file:..." pictures (cover, speaker photos) must be uploads of the same workspace;
  *   - a published event must stay publishable: an edit that would break that is refused;
  *   - a ticket type that guests hold can't be removed, nor made smaller than what is sold.
  */
 import { and, asc, count, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/client.ts";
-import { agendaItems, events, registrations, ticketTypes } from "../db/schema/index.ts";
+import { agendaItems, events, registrations, speakers, ticketTypes, workspace } from "../db/schema/index.ts";
 import type { WorkspaceContext } from "../api/context.ts";
 import { errors } from "../api/errors.ts";
 import { afterCursor, decodeCursor, toPage, type PageQuery } from "../api/pagination.ts";
 import { newId } from "../lib/id.ts";
 import type { EventDto, EventFieldsInput, EventPhase, EventSummaryDto } from "../schemas/event.ts";
+import { refToUrl } from "../schemas/file.ts";
 import { readiness } from "../shared/event-readiness.ts";
+import { saleState } from "../shared/tickets.ts";
+import { assertOwnFiles } from "./files.ts";
 import { localToUtc, utcToLocal } from "../shared/time.ts";
 
 type EventRow = typeof events.$inferSelect;
 type TicketRow = typeof ticketTypes.$inferSelect;
 type AgendaRow = typeof agendaItems.$inferSelect;
+type SpeakerRow = typeof speakers.$inferSelect;
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Registered (not cancelled) guests per event, in total and per ticket type, and how many arrived. */
@@ -85,7 +90,14 @@ function toSummary(row: EventRow, tickets: TicketRow[], guests: GuestCounts = NO
   };
 }
 
-function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[], guests: GuestCounts = NO_GUESTS): EventDto {
+function toDto(
+  row: EventRow,
+  tickets: TicketRow[],
+  agenda: AgendaRow[],
+  speakerRows: SpeakerRow[],
+  guests: GuestCounts = NO_GUESTS,
+): EventDto {
+  const local = (at: Date | null) => (at ? utcToLocal(at, row.timezone) : null);
   return {
     ...toSummary(row, tickets, guests),
     category: row.category,
@@ -100,8 +112,30 @@ function toDto(row: EventRow, tickets: TicketRow[], agenda: AgendaRow[], guests:
     registrationForm: row.registrationForm,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
-    tickets: tickets.map((t) => ({ id: t.id, name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, sold: guests.byTicket.get(t.id) ?? 0 })),
+    tickets: tickets.map((t) => {
+      const sold = guests.byTicket.get(t.id) ?? 0;
+      return {
+        id: t.id,
+        name: t.name,
+        priceMinor: t.priceMinor,
+        capacity: t.capacity,
+        sold,
+        salesStart: t.salesStart?.toISOString() ?? null,
+        salesEnd: t.salesEnd?.toISOString() ?? null,
+        salesStartLocal: local(t.salesStart),
+        salesEndLocal: local(t.salesEnd),
+        saleState: saleState({ ...t, sold }, row.endsAt ?? row.startsAt),
+      };
+    }),
     agenda: agenda.map((a) => ({ id: a.id, time: a.time, title: a.title })),
+    speakers: speakerRows.map((s) => ({
+      id: s.id,
+      name: s.name,
+      role: s.role,
+      bio: s.bio,
+      photo: s.photo,
+      photoUrl: refToUrl(s.photo),
+    })),
   };
 }
 
@@ -121,17 +155,27 @@ export async function findEventRow(ctx: WorkspaceContext, idOrSlug: string, tx: 
   return row;
 }
 
-async function childrenOf(eventIds: string[], tx: Tx | typeof db = db) {
+/**
+ * Ticket types and guest numbers of these events; with `detail`, also their
+ * agenda and speakers (only one event's page needs those, lists don't).
+ */
+async function childrenOf(eventIds: string[], tx: Tx | typeof db = db, detail = false) {
   if (eventIds.length === 0) {
     return {
       tickets: new Map<string, TicketRow[]>(),
       agenda: new Map<string, AgendaRow[]>(),
+      speakers: new Map<string, SpeakerRow[]>(),
       guests: new Map<string, GuestCounts>(),
     };
   }
-  const [ticketRows, agendaRows, countRows] = await Promise.all([
+  const [ticketRows, agendaRows, speakerRows, countRows] = await Promise.all([
     tx.select().from(ticketTypes).where(inArray(ticketTypes.eventId, eventIds)).orderBy(asc(ticketTypes.position)),
-    tx.select().from(agendaItems).where(inArray(agendaItems.eventId, eventIds)).orderBy(asc(agendaItems.position)),
+    detail
+      ? tx.select().from(agendaItems).where(inArray(agendaItems.eventId, eventIds)).orderBy(asc(agendaItems.position))
+      : [],
+    detail
+      ? tx.select().from(speakers).where(inArray(speakers.eventId, eventIds)).orderBy(asc(speakers.position))
+      : [],
     tx
       .select({
         eventId: registrations.eventId,
@@ -156,13 +200,13 @@ async function childrenOf(eventIds: string[], tx: Tx | typeof db = db) {
     for (const r of rows) map.set(r.eventId, [...(map.get(r.eventId) ?? []), r]);
     return map;
   };
-  return { tickets: group(ticketRows), agenda: group(agendaRows), guests };
+  return { tickets: group(ticketRows), agenda: group(agendaRows), speakers: group(speakerRows), guests };
 }
 
 export async function getEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
   const row = await findEventRow(ctx, idOrSlug);
-  const { tickets, agenda, guests } = await childrenOf([row.id]);
-  return toDto(row, tickets.get(row.id) ?? [], agenda.get(row.id) ?? [], guests.get(row.id));
+  const { tickets, agenda, speakers: people, guests } = await childrenOf([row.id], db, true);
+  return toDto(row, tickets.get(row.id) ?? [], agenda.get(row.id) ?? [], people.get(row.id) ?? [], guests.get(row.id));
 }
 
 /** SQL condition for one phase (all = everything except archived). */
@@ -258,8 +302,8 @@ async function uniqueSlug(tx: Tx, workspaceId: string, title: string, exceptId?:
 }
 
 /** Turns API input into column values (local times → UTC using the time zone). */
-function columnsFrom(input: EventFieldsInput, current: EventRow | null) {
-  const timezone = input.timezone ?? current?.timezone ?? "Africa/Lagos";
+function columnsFrom(input: EventFieldsInput, current: EventRow | null, defaults = { timezone: "Africa/Lagos" }) {
+  const timezone = input.timezone ?? current?.timezone ?? defaults.timezone;
   // Keep the same wall time when only the time zone changes.
   const keepLocal = (at: Date | null | undefined) => (at && current ? utcToLocal(at, current.timezone) : null);
   const startsLocal = input.startsLocal !== undefined ? input.startsLocal : keepLocal(current?.startsAt);
@@ -270,7 +314,7 @@ function columnsFrom(input: EventFieldsInput, current: EventRow | null) {
     throw errors.businessRule("ends_before_start", "The event must end after it starts.");
   }
 
-  const { tickets: _t, agenda: _a, startsLocal: _s, endsLocal: _e, ...plain } = input;
+  const { tickets: _t, agenda: _a, speakers: _p, startsLocal: _s, endsLocal: _e, ...plain } = input;
   return { ...plain, timezone, startsAt, endsAt };
 }
 
@@ -279,7 +323,13 @@ function columnsFrom(input: EventFieldsInput, current: EventRow | null) {
  * Refuses (422) to delete a ticket type guests hold, or to make one smaller than
  * what is already sold: guests would silently lose their ticket otherwise.
  */
-async function saveTickets(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["tickets"]>) {
+async function saveTickets(
+  tx: Tx,
+  ctx: WorkspaceContext,
+  eventId: string,
+  timezone: string,
+  list: NonNullable<EventFieldsInput["tickets"]>,
+) {
   const existing = await tx
     .select({ id: ticketTypes.id, name: ticketTypes.name })
     .from(ticketTypes)
@@ -294,7 +344,23 @@ async function saveTickets(tx: Tx, ctx: WorkspaceContext, eventId: string, list:
   const existingIds = new Set(existing.map((t) => t.id));
   const keep = new Set<string>();
   for (const [position, t] of list.entries()) {
-    const values = { name: t.name, priceMinor: t.priceMinor, capacity: t.capacity, position };
+    // Sale dates: local wall time in the event's time zone -> exact moments. Left out = unchanged.
+    const at = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : localToUtc(v, timezone));
+    const salesStart = at(t.salesStartLocal);
+    const salesEnd = at(t.salesEndLocal);
+    if (salesStart && salesEnd && salesEnd <= salesStart) {
+      throw errors.businessRule("sales_end_before_start", `"${t.name}": sales must end after they start.`, {
+        ticket: t.name,
+      });
+    }
+    const values = {
+      name: t.name,
+      priceMinor: t.priceMinor,
+      capacity: t.capacity,
+      position,
+      ...(salesStart !== undefined ? { salesStart } : {}),
+      ...(salesEnd !== undefined ? { salesEnd } : {}),
+    };
     if (t.id && existingIds.has(t.id)) {
       const n = sold.get(t.id) ?? 0;
       if (t.capacity !== null && t.capacity < n) {
@@ -322,12 +388,46 @@ async function saveTickets(tx: Tx, ctx: WorkspaceContext, eventId: string, list:
   if (remove.length) await tx.delete(ticketTypes).where(inArray(ticketTypes.id, remove.map((t) => t.id)));
 }
 
-async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["agenda"]>) {
-  await tx.delete(agendaItems).where(eq(agendaItems.eventId, eventId));
+/** Replaces the speaker list (kept ids stay the same, so links to a speaker keep working). */
+async function saveSpeakers(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["speakers"]>) {
+  await assertOwnFiles(tx, ctx.workspace.id, list.map((s) => s.photo));
+  const removed = await tx.delete(speakers).where(eq(speakers.eventId, eventId)).returning({ id: speakers.id });
   if (list.length === 0) return;
+  const reuse = keepIds(removed, "spk");
+  await tx.insert(speakers).values(
+    list.map((s, position) => ({
+      id: reuse(s.id),
+      workspaceId: ctx.workspace.id,
+      eventId,
+      name: s.name,
+      role: s.role,
+      bio: s.bio,
+      photo: s.photo,
+      position,
+    })),
+  );
+}
+
+/**
+ * For lists saved by "delete all, insert again": a sent id is reused only if
+ * it was one of this event's rows (and only once); anything else gets a new
+ * id. So a made-up id, or one from another event, can never clash.
+ */
+function keepIds(removed: { id: string }[], prefix: "spk" | "agd") {
+  const mine = new Set(removed.map((r) => r.id));
+  return (id: string | undefined) => {
+    if (id && mine.delete(id)) return id;
+    return newId(prefix);
+  };
+}
+
+async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: NonNullable<EventFieldsInput["agenda"]>) {
+  const removed = await tx.delete(agendaItems).where(eq(agendaItems.eventId, eventId)).returning({ id: agendaItems.id });
+  if (list.length === 0) return;
+  const reuse = keepIds(removed, "agd");
   await tx.insert(agendaItems).values(
     list.map((a, position) => ({
-      id: a.id?.startsWith("agd_") ? a.id : newId("agd"),
+      id: reuse(a.id),
       workspaceId: ctx.workspace.id,
       eventId,
       time: a.time,
@@ -340,8 +440,8 @@ async function saveAgenda(tx: Tx, ctx: WorkspaceContext, eventId: string, list: 
 /** Reloads the event inside the transaction and refuses if a published event became incomplete. */
 async function finish(tx: Tx, ctx: WorkspaceContext, eventId: string): Promise<EventDto> {
   const row = await findEventRow(ctx, eventId, tx);
-  const { tickets, agenda, guests } = await childrenOf([eventId], tx);
-  const dto = toDto(row, tickets.get(eventId) ?? [], agenda.get(eventId) ?? [], guests.get(eventId));
+  const { tickets, agenda, speakers: people, guests } = await childrenOf([eventId], tx, true);
+  const dto = toDto(row, tickets.get(eventId) ?? [], agenda.get(eventId) ?? [], people.get(eventId) ?? [], guests.get(eventId));
   // Throwing inside the transaction rolls the whole edit back.
   if (row.status === "published" && !dto.readiness.canPublish) {
     throw errors.businessRule(
@@ -357,9 +457,17 @@ export async function createEvent(ctx: WorkspaceContext, input: EventFieldsInput
   return db.transaction(async (tx) => {
     const title = input.title ?? "Untitled event";
     const id = newId("evt");
+    await assertOwnFiles(tx, ctx.workspace.id, [input.cover]);
+    // New events start in the workspace's time zone and currency unless the input says otherwise.
+    const [defaults] = await tx
+      .select({ timezone: workspace.timezone, currency: workspace.currency })
+      .from(workspace)
+      .where(eq(workspace.id, ctx.workspace.id));
+    const timezone = input.timezone ?? defaults?.timezone ?? "Africa/Lagos";
     await tx.insert(events).values({
       cover: "library:ballroom-setup", // the builder's default picture
-      ...columnsFrom({ ...input, title }, null),
+      currency: defaults?.currency ?? "NGN",
+      ...columnsFrom({ ...input, title }, null, { timezone }),
       id,
       workspaceId: ctx.workspace.id,
       slug: await uniqueSlug(tx, ctx.workspace.id, title),
@@ -367,8 +475,9 @@ export async function createEvent(ctx: WorkspaceContext, input: EventFieldsInput
       status: "draft",
       createdBy: ctx.user.id,
     });
-    if (input.tickets) await saveTickets(tx, ctx, id, input.tickets);
+    if (input.tickets) await saveTickets(tx, ctx, id, timezone, input.tickets);
     if (input.agenda) await saveAgenda(tx, ctx, id, input.agenda);
+    if (input.speakers) await saveSpeakers(tx, ctx, id, input.speakers);
     return finish(tx, ctx, id);
   });
 }
@@ -379,6 +488,7 @@ export async function updateEvent(ctx: WorkspaceContext, idOrSlug: string, input
     if (current.status === "archived") {
       throw errors.businessRule("event_archived", "Archived events can't be edited.");
     }
+    if (input.cover !== undefined) await assertOwnFiles(tx, ctx.workspace.id, [input.cover]);
     const values: Partial<typeof events.$inferInsert> = columnsFrom(input, current);
     // While an event is a draft its web address follows the title. Once it is
     // published, the address stays fixed so shared links keep working.
@@ -386,8 +496,9 @@ export async function updateEvent(ctx: WorkspaceContext, idOrSlug: string, input
       values.slug = await uniqueSlug(tx, ctx.workspace.id, input.title, current.id);
     }
     await tx.update(events).set(values).where(eq(events.id, current.id));
-    if (input.tickets) await saveTickets(tx, ctx, current.id, input.tickets);
+    if (input.tickets) await saveTickets(tx, ctx, current.id, values.timezone ?? current.timezone, input.tickets);
     if (input.agenda) await saveAgenda(tx, ctx, current.id, input.agenda);
+    if (input.speakers) await saveSpeakers(tx, ctx, current.id, input.speakers);
     return finish(tx, ctx, current.id);
   });
 }
@@ -414,7 +525,7 @@ export async function archiveEvent(ctx: WorkspaceContext, idOrSlug: string): Pro
   return getEvent(ctx, row.id);
 }
 
-/** A new draft with the same details, tickets and agenda; dates are cleared. */
+/** A new draft with the same details, tickets, agenda and speakers; dates (and ticket sale dates) are cleared. */
 export async function duplicateEvent(ctx: WorkspaceContext, idOrSlug: string): Promise<EventDto> {
   const source = await getEvent(ctx, idOrSlug);
   return createEvent(ctx, {
@@ -437,6 +548,7 @@ export async function duplicateEvent(ctx: WorkspaceContext, idOrSlug: string): P
     platforms: source.platforms as EventFieldsInput["platforms"],
     tickets: source.tickets.map(({ name, priceMinor, capacity }) => ({ name, priceMinor, capacity })),
     agenda: source.agenda.map(({ time, title }) => ({ time, title })),
+    speakers: source.speakers.map(({ name, role, bio, photo }) => ({ name, role, bio, photo })),
   });
 }
 

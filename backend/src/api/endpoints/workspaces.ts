@@ -27,7 +27,7 @@ export const updateCurrentWorkspace = defineEndpoint({
   id: "workspaces.updateCurrent",
   method: "PATCH",
   path: "/workspaces/current",
-  summary: "Change the current workspace's name, web address, colour or logo",
+  summary: "Change the current workspace's name, web address, colour, logo link, time zone or currency",
   tag: "Workspaces",
   access: "workspace",
   permission: { organization: ["update"] },

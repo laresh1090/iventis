@@ -26,6 +26,10 @@ const schema = z.object({
   EMAIL_TRANSPORT: z.enum(["outbox", "resend"]).default("outbox"),
   EMAIL_FROM: z.string().default("Iventis <hello@iventis.local>"),
 
+  // File storage folder for uploaded pictures (development). Empty = ../storage,
+  // the folder next to frontend/ and backend/ (never committed).
+  FILE_STORAGE_DIR: optional,
+
   // Social login: each provider is switched on only when both values are set.
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,

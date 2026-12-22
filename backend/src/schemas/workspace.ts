@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 import { roles } from "../auth/permissions.ts";
+import { isValidTimeZone } from "../shared/time.ts";
+import { CURRENCIES } from "./event.ts";
 
 const roleNames = Object.keys(roles) as [keyof typeof roles, ...(keyof typeof roles)[]];
 export const roleSchema = z.enum(roleNames).describe("organiser, editor or door_staff");
@@ -26,6 +28,8 @@ export const workspaceSchema = z.object({
   slug: z.string(),
   logo: z.string().nullable(),
   brandColor: z.string(),
+  timezone: z.string().describe("Default time zone for new events; the dashboard counts days in it."),
+  currency: z.string().describe("Default currency for new events."),
   createdAt: z.iso.datetime(),
 });
 export type WorkspaceDto = z.infer<typeof workspaceSchema>;
@@ -43,6 +47,8 @@ export const updateWorkspaceSchema = z
     slug: slugSchema,
     brandColor: brandColorSchema,
     logo: z.url().max(2048).nullable(),
+    timezone: z.string().refine(isValidTimeZone, "Unknown time zone."),
+    currency: z.enum(Object.keys(CURRENCIES) as [keyof typeof CURRENCIES]),
   })
   .partial()
   .strict()

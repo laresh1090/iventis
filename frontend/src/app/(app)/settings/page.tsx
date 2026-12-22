@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { can } from "@iventis/backend/auth/permissions";
+import { getCurrent } from "@iventis/backend/services/workspaces";
+import { ProfileSettings, WorkspaceSettings } from "@/components/app/settings";
+import { requireWorkspace } from "@/lib/workspace";
 import confettiImg from "@/assets/images/confetti.jpg";
 import peopleP1Img from "@/assets/images/people/p1.jpg";
 import peopleP2Img from "@/assets/images/people/p2.jpg";
@@ -26,6 +31,10 @@ export default function SettingsPage() {
         <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr]">
           {/* sub nav */}
           <nav aria-label="Settings sections" className="iv-noscroll -mx-4 flex gap-1 overflow-x-auto px-4 text-sm font-medium lg:sticky lg:top-24 lg:mx-0 lg:flex-col lg:self-start lg:px-0">
+            <a href="#profile" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-ink-500 hover:bg-white hover:text-forest-900">
+              <i className="fa-regular fa-circle-user w-4" />
+              Your profile
+            </a>
             <a href="#workspace" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-ink-500 hover:bg-white hover:text-forest-900">
               <i className="fa-regular fa-building w-4" />
               Workspace
@@ -52,78 +61,10 @@ export default function SettingsPage() {
             </a>
           </nav>
           <div className="min-w-0 space-y-6">
-            {/* ============ Workspace ============ */}
-            <section id="workspace" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
-              <h2 className="text-xl font-bold text-forest-900">
-                Workspace
-              </h2>
-              <div className="mt-6 flex flex-wrap items-center gap-5">
-                <span className="grid h-20 w-20 place-items-center rounded-3xl bg-brand-500 font-display text-2xl font-bold text-white">
-                  LF
-                </span>
-                <div className="flex gap-2">
-                  <label className="cursor-pointer rounded-full bg-paper px-4 py-2 text-sm font-semibold text-forest-900 hover:bg-paper-200">
-                    Upload logo
-                    <input type="file" accept="image/*" className="sr-only" />
-                  </label>
-                  <button type="button" className="rounded-full px-4 py-2 text-sm font-medium text-ink-500 hover:text-forest-900">
-                    Remove
-                  </button>
-                </div>
-              </div>
-              <div className="mt-6 grid gap-5 md:grid-cols-2">
-                <div>
-                  <label htmlFor="ws" className="mb-1.5 block text-sm font-medium text-forest-900">
-                    Organiser name
-                  </label>
-                  <input id="ws" defaultValue="Lagos Founders Meetup" className="h-11 w-full rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
-                </div>
-                <div>
-                  <label htmlFor="tz" className="mb-1.5 block text-sm font-medium text-forest-900">
-                    Default time zone
-                  </label>
-                  <select id="tz" className="h-11 w-full rounded-xl border border-ink-100 bg-white px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500">
-                    <option>
-                      (GMT+1) West Africa Time · Lagos
-                    </option>
-                    <option>
-                      (GMT+0) London
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="cur" className="mb-1.5 block text-sm font-medium text-forest-900">
-                    Default currency
-                  </label>
-                  <select id="cur" className="h-11 w-full rounded-xl border border-ink-100 bg-white px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500">
-                    <option>
-                      NGN · Nigerian naira
-                    </option>
-                    <option>
-                      USD · US dollar
-                    </option>
-                    <option>
-                      GBP · British pound
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="from" className="mb-1.5 block text-sm font-medium text-forest-900">
-                    Emails come from
-                  </label>
-                  <input id="from" defaultValue="hello@lagosfounders.com" className="h-11 w-full rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-brand-600">
-                    <i className="fa-solid fa-circle-check" />
-                    Domain verified, emails land in inboxes
-                  </p>
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end">
-                <ToastButton message="Workspace saved" className="rounded-full bg-forest-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-forest-800">
-                  Save changes
-                </ToastButton>
-              </div>
-            </section>
+            {/* ============ Profile + Workspace (saved for real) ============ */}
+            <Suspense fallback={<SectionsLoading />}>
+              <LiveSections />
+            </Suspense>
             {/* ============ Team ============ */}
             <section id="team" className="scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -609,6 +550,27 @@ export default function SettingsPage() {
       </div>
     </main>
     <Toast initialText="Saved" />
+    </>
+  );
+}
+
+/** The workspace and the logged-in person, read on each request. */
+async function LiveSections() {
+  const ctx = await requireWorkspace();
+  const workspace = await getCurrent(ctx);
+  return (
+    <>
+      <ProfileSettings user={{ name: ctx.user.name, email: ctx.user.email, image: ctx.user.image }} />
+      <WorkspaceSettings initial={workspace} canEdit={can(ctx.workspace.roles, { organization: ["update"] })} />
+    </>
+  );
+}
+
+function SectionsLoading() {
+  return (
+    <>
+      <div aria-hidden="true" className="h-[340px] animate-pulse rounded-[28px] bg-white ring-1 ring-forest-900/10" />
+      <div aria-hidden="true" className="h-[420px] animate-pulse rounded-[28px] bg-white ring-1 ring-forest-900/10" />
     </>
   );
 }

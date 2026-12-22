@@ -2,6 +2,7 @@
  * Calling our own API from the browser: `await api("/events/x/guests", { method: "POST", body })`.
  * Throws ApiError with the server's message, so a form can show it as is.
  */
+import { ACCEPTED_IMAGES, MAX_UPLOAD_BYTES } from "@iventis/backend/schemas/file";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -51,4 +52,26 @@ export async function api<T>(
   }
   if (!res.ok) throw await apiError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/**
+ * Sends a picture as the raw request body (our upload endpoints take bytes, not forms):
+ *   const file = await upload<FileDto>("/files?purpose=cover", input.files[0]);
+ * Type and size are checked here first, so the person hears at once and nothing is sent.
+ */
+export async function upload<T>(path: string, file: File, method = "POST"): Promise<T> {
+  if (!ACCEPTED_IMAGES.split(",").includes(file.type)) {
+    throw new ApiError(415, "unsupported_image", "Use a JPEG, PNG, WebP or GIF picture.");
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new ApiError(413, "file_too_large", `Use a picture under ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, { method, headers: { "Content-Type": file.type }, body: file });
+  } catch {
+    throw new ApiError(0, "offline", "We couldn't reach Iventis. Check your connection and try again.");
+  }
+  if (!res.ok) throw await apiError(res);
+  return (await res.json()) as T;
 }

@@ -29,13 +29,19 @@ export type EndpointDef = {
   params?: z.ZodType;
   query?: z.ZodType;
   body?: z.ZodType;
+  /**
+   * "image": the request body is a picture's raw bytes (Content-Type image/jpeg,
+   * image/png...), not JSON. The handler reads it with readUpload(request).
+   */
+  consumes?: "application/json" | "image";
   /** The success body. null means "no body" (204). */
   response: z.ZodType | null;
   /**
    * Media type of the success body. Default JSON. For "text/csv" the handler
    * returns the file's text (a string) and sets Content-Disposition itself.
+   * For "image" it returns { bytes, contentType } (use imageBody as `response`).
    */
-  produces?: "application/json" | "text/csv";
+  produces?: "application/json" | "text/csv" | "image";
   /** Success status. Default: 201 for POST, 204 when response is null, else 200. */
   successStatus?: number;
   /** Override the default limit, or false to switch it off (health checks). */

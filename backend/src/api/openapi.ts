@@ -39,6 +39,8 @@ const errorStatuses: Record<number, string> = {
   403: "Not allowed (not a member, or the role lacks the permission)",
   404: "Not found",
   409: "Conflict",
+  413: "File too large",
+  415: "Not a supported picture",
   429: "Too many requests",
   500: "Server error",
 };
@@ -53,6 +55,7 @@ export function buildOpenApiDocument(endpoints: Record<string, EndpointDef>, ser
     if (e.access === "workspace") errorCodes.push(403);
     if (e.rateLimit !== false) errorCodes.push(429);
     if (e.method !== "GET" && e.method !== "POST") errorCodes.push(404, 409);
+    if (e.consumes === "image") errorCodes.push(413, 415);
 
     const parameters = [...parametersOf(e.params, "path"), ...parametersOf(e.query, "query")];
     if (e.access === "workspace") {
@@ -84,12 +87,21 @@ export function buildOpenApiDocument(endpoints: Record<string, EndpointDef>, ser
       parameters: parameters.length ? parameters : undefined,
       requestBody: e.body
         ? { required: true, content: { "application/json": { schema: toSchema(e.body, "input") } } }
-        : undefined,
+        : e.consumes === "image"
+          ? {
+              required: true,
+              description: "The picture's bytes (JPEG, PNG, WebP or GIF, up to 10 MB), not JSON.",
+              content: { "image/*": { schema: { type: "string", format: "binary" } } },
+            }
+          : undefined,
       responses: {
         [status]: e.response
           ? {
               description: "Success",
-              content: { [e.produces ?? "application/json"]: { schema: toSchema(e.response, "output") } },
+              content:
+                e.produces === "image"
+                  ? { "image/*": { schema: { type: "string", format: "binary" } } }
+                  : { [e.produces ?? "application/json"]: { schema: toSchema(e.response, "output") } },
             }
           : { description: "Success, no body" },
         ...Object.fromEntries(

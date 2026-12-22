@@ -6,6 +6,7 @@ import * as checkin from "./checkin.ts";
 import * as contacts from "./contacts.ts";
 import { getDashboard } from "./dashboard.ts";
 import * as events from "./events.ts";
+import * as files from "./files.ts";
 import * as guests from "./guests.ts";
 import { getMe } from "./me.ts";
 import { health } from "./system.ts";
@@ -46,4 +47,10 @@ export const endpoints = {
   walkIn: checkin.walkIn,
   undoCheckin: checkin.undoCheckin,
   checkinStats: checkin.checkinStats,
+  uploadFile: files.uploadFile,
+  getFile: files.getFile,
+  setAvatar: files.setAvatar,
+  removeAvatar: files.removeAvatar,
+  setWorkspaceLogo: files.setWorkspaceLogo,
+  removeWorkspaceLogo: files.removeWorkspaceLogo,
 };

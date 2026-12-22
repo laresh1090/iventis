@@ -24,16 +24,25 @@
  * scanned by Tunde at Gate A and Chloe at Gate B, so turnout, No-shows and the
  * door's numbers have something to show. Upcoming events have none yet.
  * Email demo data is added in the slice that creates those tables.
+ *
+ * Pictures: the team get the profile photos the design shows for them, and
+ * the summit gets three speakers (two with photos) and ticket sale dates.
+ * The photos come from frontend/src/assets/images/people and go through the
+ * normal upload processing into file storage. A re-run deletes the previous
+ * run's files from storage too.
  */
-import { eq, inArray, like, sql } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
+import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { auth } from "../src/auth/auth.ts";
 import type { RoleName } from "../src/auth/permissions.ts";
 import { db, pool } from "../src/db/client.ts";
-import { checkinScans, contacts, emailOutbox, events, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
+import { checkinScans, contacts, emailOutbox, events, files, invitation, rateLimit, registrations, ticketTypes, user, workspace } from "../src/db/schema/index.ts";
 import { env } from "../src/env.ts";
 import type { WorkspaceContext } from "../src/api/context.ts";
 import type { EventFieldsInput } from "../src/schemas/event.ts";
 import { createEvent, publishEvent } from "../src/services/events.ts";
+import { setAvatar, uploadFile } from "../src/services/files.ts";
+import { storage } from "../src/storage/index.ts";
 import { addGuest, importGuests } from "../src/services/guests.ts";
 import { tagContacts } from "../src/services/contacts.ts";
 import type { GuestSource } from "../src/schemas/guest.ts";
@@ -46,11 +55,22 @@ export const DEMO_DOMAIN = "demo.iventis.test"; // ".test" is reserved: it can n
 
 const DEMO_WORKSPACE = { name: "Lagos Founders Meetup", slug: "lagos-founders-meetup", brandColor: "#0E8F62" };
 
-const DEMO_PEOPLE: { name: string; email: string; role: RoleName }[] = [
-  { name: "Amara Okafor", email: `amara@${DEMO_DOMAIN}`, role: "organiser" }, // creates the workspace
-  { name: "Daniel Reyes", email: `daniel@${DEMO_DOMAIN}`, role: "organiser" },
-  { name: "Chloe Martin", email: `chloe@${DEMO_DOMAIN}`, role: "editor" },
-  { name: "Tunde Bakare", email: `tunde@${DEMO_DOMAIN}`, role: "door_staff" },
+const DEMO_PEOPLE: { name: string; email: string; role: RoleName; photo: string }[] = [
+  { name: "Amara Okafor", email: `amara@${DEMO_DOMAIN}`, role: "organiser", photo: "p1" }, // creates the workspace
+  { name: "Daniel Reyes", email: `daniel@${DEMO_DOMAIN}`, role: "organiser", photo: "p2" },
+  { name: "Chloe Martin", email: `chloe@${DEMO_DOMAIN}`, role: "editor", photo: "p3" },
+  { name: "Tunde Bakare", email: `tunde@${DEMO_DOMAIN}`, role: "door_staff", photo: "p6" },
+];
+
+/** A picture from the design's people folder, as bytes. */
+const peoplePhoto = (name: string) =>
+  readFile(new URL(`../../frontend/src/assets/images/people/${name}.jpg`, import.meta.url));
+
+/** The summit's speakers. Ngozi has no photo or bio yet, so the builder and checklist show what's missing. */
+const SUMMIT_SPEAKERS = [
+  { name: "Marco Bianchi", role: "VP Product, Paystack", bio: "Marco leads product at Paystack, where he has shipped payments for 200,000 businesses.", photo: "p4" },
+  { name: "Hannah Cole", role: "Design Lead, Flutterwave", bio: "Hannah runs design for Flutterwave's merchant tools and mentors early-career designers.", photo: "p5" },
+  { name: "Ngozi Eze", role: "Host · Lagos Founders", bio: null, photo: null },
 ];
 
 function refuseOutsideDevelopment() {
@@ -62,6 +82,15 @@ function refuseOutsideDevelopment() {
 
 /** Removes the demo data from a previous run. Memberships, sessions and accounts go with their user (cascade). */
 async function removeDemoData() {
+  // Pictures: the rows go with the workspace (cascade), but the bytes live in file storage.
+  const demoUsers = db.select({ id: user.id }).from(user).where(like(user.email, `%@${DEMO_DOMAIN}`));
+  const demoWorkspace = db.select({ id: workspace.id }).from(workspace).where(eq(workspace.slug, DEMO_WORKSPACE.slug));
+  const old = await db
+    .delete(files)
+    .where(or(inArray(files.workspaceId, demoWorkspace), and(isNull(files.workspaceId), inArray(files.uploadedBy, demoUsers))))
+    .returning({ key: files.key });
+  for (const f of old) await storage.remove(f.key);
+
   await db.delete(workspace).where(eq(workspace.slug, DEMO_WORKSPACE.slug));
   await db.delete(invitation).where(like(invitation.email, `%@${DEMO_DOMAIN}`));
   await db.delete(user).where(like(user.email, `%@${DEMO_DOMAIN}`));
@@ -77,6 +106,11 @@ async function createDemoData() {
       body: { name: person.name, email: person.email, password: DEMO_PASSWORD },
     });
     ids.set(person.email, result.user.id);
+    // Their profile photo, through the same upload code as Settings > Your profile.
+    await setAvatar(
+      { requestId: "seed", user: { id: result.user.id, email: person.email, name: person.name, image: null }, sessionId: "seed", activeWorkspaceId: null },
+      await peoplePhoto(person.photo),
+    );
   }
   // The demo addresses cannot receive email, so mark them as verified.
   await db.update(user).set({ emailVerified: true }).where(inArray(user.id, [...ids.values()]));
@@ -153,8 +187,9 @@ const DEMO_EVENTS: DemoEvent[] = [
     cover: "library:keynote-screen",
     platforms: ["eventbrite", "luma", "meetup", "linkedin"],
     tickets: [
-      { name: "Early bird", priceMinor: naira(15_000), capacity: 100 },
-      { name: "Standard", priceMinor: naira(25_000), capacity: 350 },
+      // Early bird sold until a week ago; Standard stops the night before.
+      { name: "Early bird", priceMinor: naira(15_000), capacity: 100, salesStartLocal: day(-40, "09:00"), salesEndLocal: day(-7, "23:59") },
+      { name: "Standard", priceMinor: naira(25_000), capacity: 350, salesEndLocal: day(16, "23:59") },
       { name: "VIP", priceMinor: naira(60_000), capacity: 50 },
       { name: "Speakers & guests", priceMinor: 0, capacity: 20 },
     ],
@@ -265,9 +300,14 @@ async function createDemoEvents(seed: Awaited<ReturnType<typeof createDemoData>>
     activeWorkspaceId: seed.workspaceId,
     workspace: { id: seed.workspaceId, roles: ["organiser"] },
   };
+  const speakers: EventFieldsInput["speakers"] = [];
+  for (const { photo, ...speaker } of SUMMIT_SPEAKERS) {
+    const file = photo ? await uploadFile(ctx, "speaker", await peoplePhoto(photo)) : null;
+    speakers.push({ ...speaker, photo: file?.ref ?? null });
+  }
   const created = new Map<string, Awaited<ReturnType<typeof createEvent>>>();
   for (const { publish, ...input } of DEMO_EVENTS) {
-    const event = await createEvent(ctx, input);
+    const event = await createEvent(ctx, input.title === "Lagos Product Summit 2026" ? { ...input, speakers } : input);
     if (publish) await publishEvent(ctx, event.id);
     created.set(event.title, event);
   }
