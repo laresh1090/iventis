@@ -12,7 +12,11 @@
  * It refuses to run when NODE_ENV is "production" or APP_URL is not localhost.
  *
  * Events: the eight events from the design's Events page (four live, two
- * drafts, two past), dated relative to today so "live" events stay upcoming.
+ * drafts, two past), dated relative to today so "live" events stay upcoming,
+ * plus four older past events (two earlier Design Meetups, an earlier
+ * Founders Supper Club and a Product Breakfast) so Ivy's insights have a
+ * history to work from (guide 23): pace against past meetups, show-up rates,
+ * arrival times, regulars, and an early-bird tier that sold out in a day.
  *
  * Guests: the design's numbers (412 for the summit, 96 for the design meetup,
  * ...), added through the same services as the API: the six people named in
@@ -20,9 +24,11 @@
  * email ends in .test, a domain that can never receive mail, so later email
  * features can't reach a real person by mistake.
  *
- * Check-in: the two past events have arrivals (about 78% and 71% came),
- * scanned by Tunde at Gate A and Chloe at Gate B, so turnout, No-shows and the
- * door's numbers have something to show. Upcoming events have none yet.
+ * Check-in: every past event has arrivals, scanned by Tunde at Gate A and
+ * Chloe at Gate B, so turnout, No-shows and the door's numbers have something
+ * to show. Who came depends on where they signed up and what they paid, the
+ * way real audiences behave (see SHOW_UP), so Ivy's Channel truth and True
+ * headcount find real differences. Upcoming events have none yet.
  * Email demo data is added in the slice that creates those tables.
  *
  * Pictures: the team get the profile photos the design shows for them, and
@@ -281,6 +287,81 @@ const DEMO_EVENTS: DemoEvent[] = [
     platforms: ["eventbrite", "meetup"],
     tickets: [{ name: "Free entry", priceMinor: 0, capacity: 380 }],
   },
+  // Older past events: the history Ivy's insights learn from (guide 23).
+  {
+    ...BASE,
+    publish: true,
+    title: "Design Meetup #13",
+    category: "meetup",
+    format: "in_person",
+    summary: "Show-and-tell from designers shipping real products in Lagos.",
+    description: "Three short talks, portfolio reviews and plenty of time to meet people.",
+    tags: ["design", "community"],
+    startsLocal: day(-37, "18:30"),
+    endsLocal: day(-37, "21:00"),
+    venueName: "CcHub",
+    city: "Yaba",
+    cover: "library:meetup-audience",
+    platforms: ["eventbrite", "meetup"],
+    tickets: [{ name: "General", priceMinor: 0, capacity: 150 }],
+  },
+  {
+    ...BASE,
+    publish: true,
+    title: "Founders Supper Club: Harmattan Edition",
+    category: "party",
+    format: "in_person",
+    summary: "An intimate dinner for founders. Good food, honest conversations.",
+    description: "Seated dinner for 40 founders, with a short fireside chat.",
+    tags: ["founders"],
+    startsLocal: day(-63, "19:00"),
+    endsLocal: day(-63, "22:00"),
+    venueName: "The Wheatbaker",
+    city: "Ikoyi",
+    cover: "library:dinner-social",
+    platforms: ["luma"],
+    tickets: [{ name: "Dinner seat", priceMinor: naira(40_000), capacity: 40 }],
+  },
+  {
+    ...BASE,
+    publish: true,
+    title: "Design Meetup #12",
+    category: "meetup",
+    format: "in_person",
+    summary: "Show-and-tell from designers shipping real products in Lagos.",
+    description: "Three short talks, portfolio reviews and plenty of time to meet people.",
+    tags: ["design", "community"],
+    startsLocal: day(-72, "18:30"),
+    endsLocal: day(-72, "21:00"),
+    venueName: "CcHub",
+    city: "Yaba",
+    cover: "library:meetup-audience",
+    platforms: ["eventbrite", "meetup"],
+    tickets: [{ name: "General", priceMinor: 0, capacity: 150 }],
+  },
+  {
+    ...BASE,
+    publish: true,
+    title: "Product Breakfast: Pricing in Naira",
+    category: "conference",
+    format: "in_person",
+    summary: "A morning on pricing products for Nigerian customers.",
+    description: "Two talks and a panel on pricing, discounts and inflation, with breakfast.",
+    tags: ["product", "pricing"],
+    startsLocal: day(-95, "08:30"),
+    endsLocal: day(-95, "12:00"),
+    venueName: "Radisson Blu",
+    address: "38/40 Isaac John St",
+    city: "Ikeja GRA",
+    cover: "library:keynote-screen",
+    platforms: ["eventbrite", "luma"],
+    tickets: [
+      // Early bird sold out within a day of opening (Ivy's Ticket coach spots it).
+      { name: "Early bird", priceMinor: naira(8_000), capacity: 60, salesStartLocal: day(-125, "09:00") },
+      { name: "Standard", priceMinor: naira(15_000), capacity: 200 },
+      { name: "VIP", priceMinor: naira(40_000), capacity: 40 },
+    ],
+  },
   {
     ...BASE,
     publish: true,
@@ -372,6 +453,11 @@ const GUEST_PLAN: Record<string, { tickets: Record<string, number>; offset: numb
   "UX Workshop: Research Sprints": { tickets: { "Workshop seat": 18 }, offset: 470 },
   "Lagos Tech Mixer": { tickets: { "Free entry": 300 }, offset: 200 },
   "Community Awards Night": { tickets: { Guest: 520 }, offset: 340 },
+  // Older past events. Offsets overlap the events above, so some people come again and again (Ivy's regulars).
+  "Design Meetup #13": { tickets: { General: 88 }, offset: 400 },
+  "Founders Supper Club: Harmattan Edition": { tickets: { "Dinner seat": 40 }, offset: 125 },
+  "Design Meetup #12": { tickets: { General: 74 }, offset: 420 },
+  "Product Breakfast: Pricing in Naira": { tickets: { "Early bird": 60, Standard: 130, VIP: 6 }, offset: 0 },
 };
 
 /** Share of sign-ups per source, as on the dashboard ("Where sign-ups come from"). */
@@ -434,6 +520,14 @@ async function createDemoGuests(ctx: WorkspaceContext, created: Map<string, Awai
     from ${events} e
     where e.id = r.event_id and e.workspace_id = ${ctx.workspace.id}
   `);
+  // The Product Breakfast's early bird sold out within 30 hours of opening.
+  const breakfast = created.get("Product Breakfast: Pricing in Naira")!;
+  await db.execute(sql`
+    update ${registrations} r
+    set created_at = t.sales_start + ((abs(hashtext(r.id)) % 1000) / 1000.0) * interval '30 hours'
+    from ${ticketTypes} t
+    where t.id = r.ticket_type_id and r.event_id = ${breakfast.id} and t.name = 'Early bird'
+  `);
   // Each published event went live the day before its first sign-up (not "just now", when the seed ran).
   await db.execute(sql`
     update ${events} e
@@ -474,13 +568,24 @@ async function finishDemoContacts(ctx: WorkspaceContext) {
   `);
 }
 
-/** Share of guests who came, per past event. */
-const TURNOUT: Record<string, number> = { "Lagos Tech Mixer": 78, "Community Awards Night": 71 };
+/**
+ * The chance a guest shows up, as real audiences behave: people from the
+ * organiser's own page and people added by hand come most, platform sign-ups
+ * less (Eventbrite least); paying makes people come; signing up more than a
+ * week ahead makes them forget a little. Ivy is never told these numbers: it
+ * finds them again from the check-ins (guide 23).
+ */
+const SHOW_UP = sql`(
+  case r.source when 'page' then 0.84 when 'luma' then 0.74 when 'meetup' then 0.62 when 'eventbrite' then 0.55 else 0.80 end
+  + case when t.price_minor > 0 then 0.10 else 0 end
+  - case when e.starts_at - r.created_at >= interval '7 days' then 0.06 else 0 end
+)`;
 
 /**
- * Arrivals for the past events: a fixed share of guests (picked by a hash of
- * their id, so the same people every run), arriving from 30 minutes before the
- * start to about two hours after, most in the first hour. Odd ones at Gate A
+ * Arrivals for the past events: guests picked by a hash of their id against
+ * SHOW_UP (so the same people every run), arriving from 25 minutes before the
+ * start to 55 minutes after, most around 15 minutes late (the sum of two
+ * random numbers), and one in ten another 45 minutes later. Odd ones at Gate A
  * by Tunde, even ones at Gate B by Chloe; each arrival is also in the scan log.
  */
 async function createDemoCheckins(ctx: WorkspaceContext, created: Map<string, Awaited<ReturnType<typeof createEvent>>>) {
@@ -490,21 +595,20 @@ async function createDemoCheckins(ctx: WorkspaceContext, created: Map<string, Aw
     .where(inArray(user.email, [`tunde@${DEMO_DOMAIN}`, `chloe@${DEMO_DOMAIN}`]));
   const tunde = staff.find((u) => u.email.startsWith("tunde"))!.id;
   const chloe = staff.find((u) => u.email.startsWith("chloe"))!.id;
-  let total = 0;
-  for (const [title, pct] of Object.entries(TURNOUT)) {
-    const event = created.get(title)!;
-    const came = await db.execute(sql`
-      update ${registrations} r
-      set checked_in_at = e.starts_at - interval '30 minutes'
-            + (power((abs(hashtext(r.id || 'when')) % 1000) / 1000.0, 1.8) * interval '150 minutes'),
-          checkin_gate = case when abs(hashtext(r.id)) % 2 = 1 then 'Gate A' else 'Gate B' end,
-          checked_in_by = case when abs(hashtext(r.id)) % 2 = 1 then ${tunde} else ${chloe} end
-      from ${events} e
-      where e.id = r.event_id and r.event_id = ${event.id} and r.status = 'registered'
-        and abs(hashtext(r.id || 'came')) % 100 < ${pct}
-    `);
-    total += came.rowCount ?? 0;
-  }
+  const past = [...created.values()].filter((e) => e.startsAt && new Date(e.startsAt).getTime() < Date.now()).map((e) => e.id);
+  const came = await db.execute(sql`
+    update ${registrations} r
+    set checked_in_at = e.starts_at - interval '25 minutes'
+          + (((abs(hashtext(r.id || 'when')) % 1000) + (abs(hashtext(r.id || 'late')) % 1000)) / 1000.0) * interval '40 minutes'
+          + case when abs(hashtext(r.id || 'tail')) % 10 = 0 then interval '45 minutes' else interval '0 minutes' end,
+        checkin_gate = case when abs(hashtext(r.id)) % 2 = 1 then 'Gate A' else 'Gate B' end,
+        checked_in_by = case when abs(hashtext(r.id)) % 2 = 1 then ${tunde} else ${chloe} end
+    from ${events} e, ${ticketTypes} t
+    where e.id = r.event_id and t.id = r.ticket_type_id and r.status = 'registered'
+      and r.event_id in (${sql.join(past.map((id) => sql`${id}`), sql`, `)})
+      and (abs(hashtext(r.id || 'came')) % 1000) < 1000 * ${SHOW_UP}
+  `);
+  const total = came.rowCount ?? 0;
   await db.execute(sql`
     insert into ${checkinScans} (id, workspace_id, event_id, scan_key, registration_id, user_id, gate, method, result, scanned_at)
     select 'scn_' || substr(md5(r.id || 'scan'), 1, 20), r.workspace_id, r.event_id, 'seed-' || r.id, r.id,

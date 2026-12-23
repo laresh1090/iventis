@@ -32,6 +32,8 @@ type Filters = { q: string; source: GuestSource | ""; eventId: string; segment: 
 type Props = {
   overview: ContactsOverview;
   initial: ContactPage;
+  /** The search the page opened with (?q=), already applied to `initial`. */
+  initialQuery?: string;
   events: { id: string; title: string }[];
   can: { write: boolean; export: boolean };
 };
@@ -51,10 +53,10 @@ const queryOf = (f: Filters, extra: Record<string, string> = {}) => {
   return p;
 };
 
-export function ContactsBoard({ overview: initialOverview, initial, events, can }: Props) {
+export function ContactsBoard({ overview: initialOverview, initial, initialQuery = "", events, can }: Props) {
   const [overview, setOverview] = useState(initialOverview);
   const [page, setPage] = useState(initial);
-  const [filters, setFilters] = useState<Filters>({ q: "", source: "", eventId: "", segment: "all", sort: "events", page: 1 });
+  const [filters, setFilters] = useState<Filters>({ q: initialQuery, source: "", eventId: "", segment: "all", sort: "events", page: 1 });
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());

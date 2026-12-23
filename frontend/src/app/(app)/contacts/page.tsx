@@ -10,28 +10,33 @@ export const metadata: Metadata = {
   title: { absolute: "Contacts · Iventis" },
 };
 
-export default function ContactsPage() {
+type Search = { searchParams: Promise<{ q?: string | string[] }> };
+
+/** ?q= opens the list already searched (Ivy's Guest radar links to people this way). */
+export default function ContactsPage({ searchParams }: Search) {
   return (
     <Suspense fallback={<Loading />}>
-      <LiveContacts />
+      <LiveContacts searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /** Loads the numbers, the first page and the events for the filter (request time). */
-async function LiveContacts() {
-  const ctx = await requireWorkspace();
+async function LiveContacts({ searchParams }: Search) {
+  const [ctx, params] = await Promise.all([requireWorkspace(), searchParams]);
+  const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const roles = ctx.workspace.roles;
   if (!roleCan(roles, { contact: ["read"] })) return <NoAccess />;
   const [overview, initial, board] = await Promise.all([
     contactsOverview(ctx),
-    listContacts(ctx, { segment: "all", sort: "events", page: 1, limit: 25 }),
+    listContacts(ctx, { segment: "all", sort: "events", page: 1, limit: 25, ...(q ? { q } : {}) }),
     eventBoard(ctx),
   ]);
   return (
     <ContactsBoard
       overview={overview}
       initial={initial}
+      initialQuery={q}
       events={board.events.filter((e) => e.phase !== "draft").map(({ id, title }) => ({ id, title }))}
       can={{ write: roleCan(roles, { contact: ["write"] }), export: roleCan(roles, { contact: ["export"] }) }}
     />

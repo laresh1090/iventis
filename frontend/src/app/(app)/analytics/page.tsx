@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
+import { IvyNoticed } from "@/components/app/ivy-noticed";
 import { ChoiceOption, ChoiceScope } from "@/components/ui/choice";
 import { Tooltip } from "@/components/ui/Tooltip";
 
@@ -725,33 +726,9 @@ export default function AnalyticsPage() {
               <i className="fa-solid fa-sparkles text-gold-500" />
               Ivy noticed
             </h2>
-            <div className="rounded-[24px] bg-white p-5 ring-1 ring-forest-900/10">
-              <p className="font-semibold text-forest-900">
-                Meetup guests show up less
-              </p>
-              <p className="mt-1 text-sm text-ink-500">
-                58% turnout vs 74% overall. Try a reminder SMS for Meetup sign-ups.
-              </p>
-            </div>
-            <div className="rounded-[24px] bg-white p-5 ring-1 ring-forest-900/10">
-              <p className="font-semibold text-forest-900">
-                Tuesdays sell best
-              </p>
-              <p className="mt-1 text-sm text-ink-500">
-                Announcements sent on Tuesday mornings get 31% more sign-ups in 48 hours.
-              </p>
-            </div>
-            <div className="rounded-[24px] bg-gold-100 p-5 ring-1 ring-gold-300">
-              <p className="font-semibold text-forest-900">
-                1,212 regulars are ready
-              </p>
-              <p className="mt-1 text-sm text-ink-700">
-                Invite them to Afro Nights Live before it goes public.
-              </p>
-              <Link href="/contacts" className="mt-3 inline-block rounded-full bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800">
-                Open segment
-              </Link>
-            </div>
+            <Suspense fallback={<div aria-hidden="true" className="h-40 animate-pulse rounded-[24px] bg-forest-950/5" />}>
+              <IvyNoticed />
+            </Suspense>
           </section>
         </div>
       </div>

@@ -16,6 +16,7 @@ import * as pages from "./pages.ts";
 import * as payments from "./payments.ts";
 import { health } from "./system.ts";
 import { syncOverview } from "./sync.ts";
+import { getEventInsights, getWorkspaceInsights } from "./insights.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
 
 export const endpoints = {
@@ -86,6 +87,8 @@ export const endpoints = {
   syncOverview,
   packCheckPlan,
   packCheckReport,
+  getEventInsights,
+  getWorkspaceInsights,
   uploadRecording: extension.uploadRecording,
   saveAttendees: extension.saveAttendees,
   liveListings: extension.liveListings,

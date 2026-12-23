@@ -13,11 +13,14 @@ import { eventPayments } from "@iventis/backend/services/payments";
 import { eventListings, listSites } from "@iventis/backend/services/extension";
 import { eventPlatformAttendees } from "@iventis/backend/services/attendees";
 import { listOwnSources } from "@iventis/backend/services/own-sources";
+import { eventInsights } from "@iventis/backend/services/insights";
+import type { EventInsightsDto } from "@iventis/backend/schemas/insights";
 import type { OwnSourceDto } from "@iventis/backend/schemas/own-source";
 import type { ListingDto, PlatformAttendeeDto } from "@iventis/backend/schemas/extension";
 import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
 import { OpenExtension } from "@/components/app/extension";
 import { GuestsSection } from "@/components/app/guests";
+import { IvyInsights } from "@/components/app/ivy-insights";
 import { OwnForms } from "@/components/app/own-forms";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
@@ -56,7 +59,7 @@ async function EventDetail({ params }: Params) {
     throw err;
   });
   if (!event) notFound();
-  const [workspace, guests, bySource, online, listings, booked, own] = await Promise.all([
+  const [workspace, guests, bySource, online, listings, booked, own, insights] = await Promise.all([
     getWorkspace(ctx.workspace.id),
     listGuests(ctx, event.id, { limit: 25, status: "registered" }),
     guestsBySource(ctx, event.id),
@@ -64,6 +67,8 @@ async function EventDetail({ params }: Params) {
     eventListings(ctx, event.id),
     eventPlatformAttendees(ctx, event.id),
     listOwnSources(ctx, event.id),
+    // Ivy's numbers (guide 23): for events still to come; the debrief covers past ones.
+    event.phase === "past" || event.phase === "archived" ? null : eventInsights(ctx, event.id),
   ]);
   // Platforms the extension can list on (published site packs)
   const listable = new Set((await listSites()).map((s) => s.id));
@@ -85,6 +90,7 @@ async function EventDetail({ params }: Params) {
       listable={listable}
       booked={booked}
       own={own}
+      insights={insights}
       can={can}
     />
   );
@@ -131,10 +137,11 @@ type DetailProps = {
   booked: PlatformAttendeeDto[];
   /** The organiser's own websites and forms people come in from (D-73). */
   own: OwnSourceDto[];
+  insights: EventInsightsDto | null;
   can: { write: boolean; import: boolean; export: boolean; list: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, insights, can }: DetailProps) {
   // Platforms ticked in the builder, then any listed without being ticked.
   const platforms = [...new Set([...e.platforms, ...listings.map((l) => l.platform)])];
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
@@ -250,6 +257,12 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, l
           <a href="#overview" className="shrink-0 rounded-full bg-forest-900 px-4 py-2 text-white">
             Overview
           </a>
+          {insights && (
+            <a href="#ivy" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
+              <i className="fa-solid fa-sparkles mr-1.5 text-gold-500" />
+              Ivy
+            </a>
+          )}
           <a href="#listings" className="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">
             Listings
           </a>
@@ -334,6 +347,7 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, l
             </p>
           </div>
         </div>
+        {insights && <IvyInsights insights={insights} eventId={e.id} currency={e.currency} timezone={e.timezone} />}
         <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
           {/* ============ <EventListings /> one event, every platform ============ */}
           <section id="listings" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
