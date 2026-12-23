@@ -182,3 +182,28 @@ export const workspaceInsightsSchema = z.object({
   channels: channelTruthSchema,
 });
 export type WorkspaceInsightsDto = z.infer<typeof workspaceInsightsSchema>;
+
+/** Ivy's read: a headline and 2 or 3 sentences written by AI from the numbers above (D-66, D-76). */
+export const ivyBriefSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("ready"),
+    headline: z.string(),
+    body: z.string(),
+    focus: z.enum(["headcount", "pace", "door", "radar", "tickets", "notes"]).describe("The insight to open first."),
+    cached: z.boolean().describe("True when the same facts were written up in the last 12 hours and that answer was reused."),
+  }),
+  z.object({
+    status: z.literal("unavailable"),
+    reason: z.enum(["not_enough", "not_configured", "paused", "all_failed", "over_budget"]),
+    message: z.string(),
+  }),
+]);
+export type IvyBriefDto = z.infer<typeof ivyBriefSchema>;
+
+export const ivyAllowanceSchema = z.object({
+  plan: z.enum(["free", "paid"]),
+  limit: z.number().int(),
+  used: z.number().int(),
+  left: z.number().int(),
+  resetsAt: z.iso.datetime(),
+});

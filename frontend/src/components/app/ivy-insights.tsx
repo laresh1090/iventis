@@ -1,7 +1,9 @@
 /**
  * "Ivy's read" on the event page: the insight engine's numbers for this event
  * (backend/src/insights, guide 23). Server-rendered from GET /events/{id}/insights'
- * service; no AI is involved, so it costs nothing and is always on.
+ * service; no AI is involved, so it costs nothing and is always on. The written
+ * read above the cards (ivy-brief.tsx, guide 24) is the only part AI writes,
+ * passed in as `brief`.
  *
  * Every card shows where its numbers come from ("Based on your last 6 events")
  * in a <details> the organiser can open. When the history is too thin, the
@@ -31,9 +33,18 @@ export function channelPhrase(id: string): string {
   return inSentence[id] ?? channelName(id);
 }
 
+/** Each card's anchor, so Ivy's read can point at the one to open first. */
+const CARD_ID: Record<string, string> = {
+  "True headcount": "ivy-headcount",
+  "Pace check": "ivy-pace",
+  "Door plan": "ivy-door",
+  "Guest radar": "ivy-radar",
+  "Ticket coach": "ivy-tickets",
+};
+
 function Card({ title, icon, children, dark = false }: { title: string; icon: string; children: ReactNode; dark?: boolean }) {
   return (
-    <article className={`flex flex-col rounded-[28px] p-6 sm:p-7 ${dark ? "bg-forest-900 text-white" : "bg-white ring-1 ring-forest-900/10"}`}>
+    <article id={CARD_ID[title]} className={`flex scroll-mt-40 flex-col rounded-[28px] p-6 sm:p-7 ${dark ? "bg-forest-900 text-white" : "bg-white ring-1 ring-forest-900/10"}`}>
       <h3 className={`flex items-center gap-2 text-sm font-semibold ${dark ? "text-white/70" : "text-ink-500"}`}>
         <i className={`fa-regular ${icon} ${dark ? "text-gold-400" : "text-brand-600"}`} />
         {title}
@@ -361,7 +372,7 @@ const NOTE_ICON: Record<string, string> = {
   friday_traffic: "fa-car",
 };
 
-export function IvyInsights({ insights: i, currency }: Props) {
+export function IvyInsights({ insights: i, currency, brief }: Props & { brief?: ReactNode }) {
   return (
     <section id="ivy" className="mt-6 scroll-mt-40">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -375,8 +386,9 @@ export function IvyInsights({ insights: i, currency }: Props) {
           </p>
         </div>
       </div>
+      {brief}
       {i.notes.length > 0 && (
-        <ul className="mt-4 flex flex-wrap gap-2">
+        <ul id="ivy-notes" className="mt-4 flex scroll-mt-40 flex-wrap gap-2">
           {i.notes.map((n) => (
             <li key={n.kind} data-tip={n.detail} tabIndex={0} className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-forest-900 ring-1 ring-forest-900/10">
               <i className={`fa-regular ${NOTE_ICON[n.kind] ?? "fa-circle-info"} text-gold-500`} />

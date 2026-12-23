@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AppError } from "@iventis/backend/api";
 import { EVENT_CATEGORIES, type EventDto } from "@iventis/backend/schemas/event";
 import type { EventPaymentsDto } from "@iventis/backend/schemas/payment";
@@ -21,6 +21,7 @@ import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
 import { OpenExtension } from "@/components/app/extension";
 import { GuestsSection } from "@/components/app/guests";
 import { IvyInsights } from "@/components/app/ivy-insights";
+import { IvyBrief, IvyBriefLoading } from "@/components/app/ivy-brief";
 import { OwnForms } from "@/components/app/own-forms";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
@@ -91,6 +92,14 @@ async function EventDetail({ params }: Params) {
       booked={booked}
       own={own}
       insights={insights}
+      brief={
+        // Ivy's written read (guide 24): streamed in, so the cards never wait for it.
+        insights && (
+          <Suspense fallback={<IvyBriefLoading />}>
+            <IvyBrief ctx={ctx} eventId={event.id} insights={insights} />
+          </Suspense>
+        )
+      }
       can={can}
     />
   );
@@ -138,10 +147,12 @@ type DetailProps = {
   /** The organiser's own websites and forms people come in from (D-73). */
   own: OwnSourceDto[];
   insights: EventInsightsDto | null;
+  /** Ivy's written read, shown above the insight cards. */
+  brief: ReactNode;
   can: { write: boolean; import: boolean; export: boolean; list: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, insights, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, insights, brief, can }: DetailProps) {
   // Platforms ticked in the builder, then any listed without being ticked.
   const platforms = [...new Set([...e.platforms, ...listings.map((l) => l.platform)])];
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
@@ -347,7 +358,15 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, l
             </p>
           </div>
         </div>
-        {insights && <IvyInsights insights={insights} eventId={e.id} currency={e.currency} timezone={e.timezone} />}
+        {insights && (
+          <IvyInsights
+            insights={insights}
+            eventId={e.id}
+            currency={e.currency}
+            timezone={e.timezone}
+            brief={brief}
+          />
+        )}
         <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
           {/* ============ <EventListings /> one event, every platform ============ */}
           <section id="listings" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
