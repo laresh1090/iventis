@@ -9,7 +9,8 @@
     "watch": "node scripts/build.mjs --watch",
     "practice-site": "node scripts/practice-site.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "packs:check": "node --env-file-if-exists=../.env scripts/check-packs.ts"
   },
   "dependencies": {
     "@fontsource/k2d": "^5.3.1",
@@ -24,6 +25,7 @@
     "@types/react-dom": "^19",
     "esbuild": "^0.25.12",
     "jsdom": "^31.3.0",
+    "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

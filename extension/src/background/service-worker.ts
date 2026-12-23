@@ -13,6 +13,9 @@
  *   - reads guests back from the platforms (two-way, D-72; background/reads.ts):
  *     "Bring in guests", and quietly when the organiser opens a live
  *     listing's attendee page
+ *   - brings in registrations from the organiser's own website or form
+ *     (D-73; background/own.ts): teaching a list on their page, reading it
+ *     again, and quietly when they open it
  *   - runs the recorder: puts it into the recorded tab and collects pages
  *
  * Every message gets a { ok, data } / { ok, error } reply (shared/messages.ts).
@@ -20,10 +23,13 @@
 import type { ListingSource, RecordedPage, SitePack, SitePackSummary } from "@iventis/site-pack";
 import { hostPermissions, packForUrl } from "@iventis/site-pack/hosts";
 import { APP_URL, VERSION } from "../config.ts";
-import type { FillerContext, Reply, ToContent, ToWorker } from "../shared/messages.ts";
+import type { FileData, FillerContext, Reply, ToContent, ToWorker } from "../shared/messages.ts";
 import { KEYS, getConnection, getJobs, removeJob, updateJob, type Connection, type Job, type JobData, type RecordingState } from "../shared/state.ts";
 import type { ExtensionEvent, ExtensionMe } from "../shared/api-types.ts";
 import { api } from "./api.ts";
+import { cancelDownload, expectDownload, takeDownload } from "./downloads.ts";
+import { dismissOwn, fetchSheet, onOwnTabLoaded, onOwnTabRemoved, ownFailed, ownReady, ownResult, pickDone, saveTaught, startOwnRead, startPick } from "./own.ts";
+import type { OwnSource } from "../shared/api-types.ts";
 import {
   dismissRead,
   forgetLiveListings,
@@ -33,6 +39,7 @@ import {
   readerFailed,
   readerReady,
   readerResult,
+  startAllReads,
   startRead,
 } from "./reads.ts";
 
@@ -78,6 +85,21 @@ async function handle(message: ToWorker, sender: chrome.runtime.MessageSender): 
       await chrome.storage.local.remove(KEYS.connection);
       return null;
     }
+    case "panel:open": {
+      // Only the Iventis web app's own pages. sidePanel.open must run before any await, while the
+      // organiser's click still counts as theirs (Chrome passes the click along with the message).
+      if (!sender.url || new URL(sender.url).origin !== appOrigin || tabId === undefined) throw new Error("Not from the Iventis app.");
+      const opening = chrome.sidePanel.open({ tabId });
+      await chrome.storage.session.set({ [KEYS.panelEvent]: message.eventId });
+      await opening;
+      return null;
+    }
+    case "reads:all": {
+      // Only the Iventis web app's own pages ("Sync everything now" on the Sync page).
+      if (!sender.url || new URL(sender.url).origin !== appOrigin) throw new Error("Not from the Iventis app.");
+      if (!(await getConnection())) throw new Error("Connect the extension first.");
+      return startAllReads();
+    }
     case "app:open": {
       await chrome.tabs.create({ url: `${APP_URL}${message.path}` });
       return null;
@@ -105,6 +127,42 @@ async function handle(message: ToWorker, sender: chrome.runtime.MessageSender): 
       return dismissRead(message.key);
     case "reader:ready":
       return tabId === undefined ? null : readerReady(tabId);
+
+    // --- The organiser's own website or form (D-73) ------------------------
+    case "own:pick":
+      return startPick(message.tabId, message.url, message.eventId, message.eventTitle);
+    case "own:list":
+      return api<OwnSource[]>(`/events/${message.eventId}/own-sources`);
+    case "own:read":
+      return startOwnRead(message.sourceId);
+    case "own:dismiss":
+      return dismissOwn(message.sourceId);
+    case "own:ready":
+      return tabId === undefined ? null : ownReady(tabId);
+    case "own:sheet":
+      return fetchSheet(message.csvUrl);
+    case "own:save":
+      if (tabId === undefined) throw new Error("No tab.");
+      return saveTaught(tabId, message);
+    case "own:result":
+      if (tabId === undefined) throw new Error("No tab.");
+      return ownResult(tabId, message.attendees, message.skipped, message.pages);
+    case "own:failed":
+      if (tabId !== undefined) await ownFailed(tabId, message.message);
+      return null;
+    case "own:done":
+      if (tabId !== undefined) await pickDone(tabId);
+      return null;
+    case "reader:expect-download":
+      if (tabId === undefined) return null;
+      expectDownload(tabId, message.hosts, message.waitMs);
+      return true;
+    case "reader:take-download":
+      if (tabId === undefined) return null;
+      return takeDownload(tabId);
+    case "reader:cancel-download":
+      if (tabId !== undefined) cancelDownload(tabId);
+      return null;
     case "reader:result":
       if (tabId === undefined) return null;
       return readerResult(tabId, message.attendees, message.skipped, message.method, message.pages);
@@ -124,6 +182,8 @@ async function handle(message: ToWorker, sender: chrome.runtime.MessageSender): 
     case "filler:page":
       if (tabId !== undefined) await updateJob(tabId, (j) => ({ ...j, currentPage: message.pageId }));
       return null;
+    case "filler:file":
+      return downloadForUpload(message.url);
     case "filler:report": {
       if (tabId === undefined) return null;
       const job = await updateJob(tabId, (j) => ({ ...j, pages: { ...j.pages, [message.report.pageId]: message.report }, currentPage: message.report.pageId }));
@@ -259,6 +319,7 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   // A tab reading guests gets the reader; any other platform page may be an attendee page worth reading.
   (async () => {
     if (await onReadTabLoaded(tabId, tab.url)) return;
+    if (!(await getJobs())[tabId] && (await onOwnTabLoaded(tabId, tab.url))) return;
     if (tab.url && !(await getJobs())[tabId]) await maybeAutoRead(tabId, tab.url);
   })().catch(() => {});
   getRecording().then((r) => {
@@ -272,6 +333,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   // Closing the tab before publishing = stopped. After publishing, the job is simply done.
   stopJob(tabId, false).catch(() => {});
   onReadTabRemoved(tabId).catch(() => {});
+  onOwnTabRemoved(tabId).catch(() => {});
 });
 
 // ---------------------------------------------------------------------------
@@ -326,3 +388,34 @@ async function addRecordedPage(tabId: number | undefined, page: RecordedPage) {
   });
 }
 
+
+/** Largest picture handed to a platform (platforms take up to about 10 MB; Iventis uploads are smaller). */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Downloads a file a filler wants to upload (the event's cover). Only from
+ * the Iventis app itself (pictures are public there, GET /files/{id}), only
+ * images, at most 10 MB. Returns null when it can't: the box is then left
+ * for the organiser ("file-unavailable").
+ */
+async function downloadForUpload(url: string): Promise<FileData | null> {
+  let address: URL;
+  try {
+    address = new URL(url);
+  } catch {
+    return null;
+  }
+  if (address.origin !== appOrigin) return null;
+  const res = await fetch(address, { credentials: "omit" }).catch(() => null);
+  if (!res?.ok) return null;
+  const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
+  if (!type.startsWith("image/")) return null;
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > MAX_UPLOAD_BYTES) return null;
+  // Base64 in chunks: one String.fromCharCode call can't take millions of arguments.
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const ext = type.split("/")[1]!.replace("jpeg", "jpg").replace(/\+.*$/, "");
+  return { name: `event-cover.${ext}`, type, base64: btoa(binary) };
+}

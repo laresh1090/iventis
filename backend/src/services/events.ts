@@ -24,7 +24,7 @@ import { saleState } from "../shared/tickets.ts";
 import { assertOwnFiles } from "./files.ts";
 import { localToUtc, utcToLocal } from "../shared/time.ts";
 
-type EventRow = typeof events.$inferSelect;
+export type EventRow = typeof events.$inferSelect;
 type TicketRow = typeof ticketTypes.$inferSelect;
 type AgendaRow = typeof agendaItems.$inferSelect;
 type SpeakerRow = typeof speakers.$inferSelect;

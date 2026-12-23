@@ -43,6 +43,14 @@ const schema = z.object({
   // local production build (next start), "false" to hide them anywhere.
   SITE_PACKS_INTERNAL: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["true", "false"]).optional()),
 
+  // Nightly checks of the platforms' forms (extension/scripts/check-packs.ts).
+  // The checker sends this in the X-Check-Token header. Empty = the
+  // /pack-checks endpoints answer 404 (switched off). 32+ random characters.
+  PACK_CHECK_TOKEN: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32, "must be at least 32 characters").optional()),
+  // Where the checks' warnings go (a platform changed its form, the checker
+  // needs signing in again). Empty = nobody is emailed; results still show on the Sync page.
+  TEAM_ALERT_EMAIL: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
+
   // Social login: each provider is switched on only when both values are set.
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,

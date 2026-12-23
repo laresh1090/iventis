@@ -51,7 +51,7 @@ import { addGuest, importGuests } from "../src/services/guests.ts";
 import { tagContacts } from "../src/services/contacts.ts";
 import type { GuestSource as AnySource } from "../src/schemas/guest.ts";
 // The seed never uses the practice platform as a source (its guests come from reading the platform back).
-type GuestSource = Exclude<AnySource, "practice">;
+type GuestSource = Exclude<AnySource, "practice" | "own_form">;
 import { toCsv } from "../src/lib/csv.ts";
 import { utcToLocal } from "../src/shared/time.ts";
 import { syncPacks } from "../src/services/site-packs.ts";

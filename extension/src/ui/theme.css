@@ -46,7 +46,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { font: 14px/1.5 var(--sans); color: var(--ink-900); background: var(--paper); -webkit-font-smoothing: antialiased; }
+body { font: 14px/1.5 var(--sans); color: var(--ink-900); background: #fff; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--display); color: var(--forest-900); margin: 0; letter-spacing: -0.01em; line-height: 1.2; }
 h1 { font-size: 20px; }
 h2 { font-size: 17px; }

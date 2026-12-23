@@ -1,0 +1,644 @@
+{
+  "schema": 1,
+  "id": "eventbrite",
+  "name": "Eventbrite",
+  "version": "2026-12-23.4",
+  "status": "published",
+  "hosts": [
+    "www.eventbrite.com",
+    "*.eventbrite.com"
+  ],
+  "startUrl": "https://www.eventbrite.com/organizations/events/all",
+  "color": "#F05537",
+  "tips": [
+    "Eventbrite charges in the currency set for the event and cannot convert. The first time you save a paid ticket it asks for the payout country and currency: press Continue if they are right, or set them under Payments & tax. Paid tickets in a currency Eventbrite does not take (such as naira) cannot be sold there: their price is left for you to decide.",
+    "After Iventis adds the event's picture, Eventbrite opens “Focus Point”: drag the circle onto what matters in the picture and press Save. Eventbrite then shows the picture on the page.",
+    "Press “Save and continue” on the first page and “Save” on the ticket yourself: Iventis fills the boxes, you check and save.",
+    "On the Publish page Eventbrite opens Tags only once a category is picked. Pick the category that fits your topic if Iventis left it empty, then press “Fill again” to add your tags. Eventbrite suggests a few tags of its own; remove any you don't want. Then press “Publish now”."
+  ],
+  "limits": {
+    "title": 75,
+    "summary": 140
+  },
+  "pages": [
+    {
+      "id": "build",
+      "name": "Build event page",
+      "match": {
+        "url": "^/manage/events/",
+        "selector": "[data-testid=EventOverviewSection]"
+      }
+    },
+    {
+      "id": "tickets",
+      "name": "Add tickets",
+      "match": {
+        "url": "^/manage/events/\\d+/tickets"
+      }
+    },
+    {
+      "id": "publish",
+      "name": "Publish",
+      "match": {
+        "url": "^/manage/events/\\d+/preview_publish",
+        "selector": "#eventSearchSettingsType"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "field": "open-overview",
+      "label": "Open “Event Overview”",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "testId": "EventOverviewSection"
+      },
+      "driftExempt": true
+    },
+    {
+      "field": "title",
+      "label": "Event title",
+      "page": "build",
+      "source": "event.title",
+      "kind": "text",
+      "find": {
+        "selector": "#details-form-event-title",
+        "label": "^Event title"
+      },
+      "waitMs": 3000,
+      "transform": [
+        {
+          "name": "text",
+          "maxLength": 75,
+          "singleLine": true
+        }
+      ]
+    },
+    {
+      "field": "summary",
+      "label": "Summary",
+      "page": "build",
+      "source": "event.summary",
+      "kind": "textarea",
+      "find": {
+        "selector": "#details-form-summary",
+        "label": "^Summary"
+      },
+      "waitMs": 3000,
+      "transform": [
+        {
+          "name": "text",
+          "maxLength": 140,
+          "singleLine": true,
+          "stripHtml": true
+        }
+      ]
+    },
+    {
+      "field": "open-when",
+      "label": "Open “Date and location”",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "testId": "DateAndVenueSection"
+      },
+      "driftExempt": true
+    },
+    {
+      "field": "single-event",
+      "label": "Single event",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "selector": "input[data-testid=single-event-type]"
+      },
+      "waitMs": 3000,
+      "optional": true,
+      "driftExempt": true
+    },
+    {
+      "field": "start-date",
+      "label": "Start date",
+      "page": "build",
+      "source": "event.startDate",
+      "kind": "calendar",
+      "find": {
+        "selector": "#form-start-date-field",
+        "label": "^Start date"
+      },
+      "waitMs": 3000
+    },
+    {
+      "field": "start-time",
+      "label": "Start time",
+      "page": "build",
+      "source": "event.startTime",
+      "kind": "combobox",
+      "find": {
+        "selector": "#form-start-time-field",
+        "label": "^Start time"
+      },
+      "transform": [
+        {
+          "name": "time",
+          "format": "h:mm A"
+        }
+      ]
+    },
+    {
+      "field": "end-date",
+      "label": "End date",
+      "page": "build",
+      "source": "event.endDate",
+      "kind": "calendar",
+      "find": {
+        "selector": "#form-end-date-field",
+        "label": "^End date"
+      }
+    },
+    {
+      "field": "end-time",
+      "label": "End time",
+      "page": "build",
+      "source": "event.endTime",
+      "kind": "combobox",
+      "find": {
+        "selector": "#form-end-time-field",
+        "label": "^End time"
+      },
+      "transform": [
+        {
+          "name": "time",
+          "format": "h:mm A"
+        }
+      ]
+    },
+    {
+      "field": "at-venue",
+      "label": "Location type: Venue",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "selector": "button[aria-label='Venue location type']"
+      },
+      "when": {
+        "source": "event.format",
+        "oneOf": [
+          "in_person",
+          "hybrid"
+        ]
+      },
+      "driftExempt": true
+    },
+    {
+      "field": "online",
+      "label": "Location type: Online event",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "selector": "button[aria-label='Online location type']"
+      },
+      "when": {
+        "source": "event.format",
+        "equals": "online"
+      },
+      "driftExempt": true
+    },
+    {
+      "field": "location",
+      "label": "Location",
+      "page": "build",
+      "kind": "autocomplete",
+      "find": {
+        "selector": "#VenueLocationField",
+        "label": "^Location"
+      },
+      "waitMs": 3000,
+      "transform": [
+        {
+          "name": "template",
+          "template": "{{event.venueName}}, {{event.address}}, {{event.city}}"
+        }
+      ],
+      "when": {
+        "source": "event.format",
+        "oneOf": [
+          "in_person",
+          "hybrid"
+        ]
+      }
+    },
+    {
+      "field": "cover",
+      "label": "Event image",
+      "page": "build",
+      "source": "event.coverUrl",
+      "kind": "file",
+      "find": {
+        "testId": "UploadImageInput"
+      },
+      "when": {
+        "source": "event.coverUrl",
+        "notEmpty": true
+      },
+      "optional": true,
+      "driftExempt": true
+    },
+    {
+      "field": "open-overview-text",
+      "label": "Open “Overview”",
+      "page": "build",
+      "kind": "click",
+      "find": {
+        "testId": "AboutThisEventSection"
+      },
+      "driftExempt": true
+    },
+    {
+      "field": "description",
+      "label": "Overview",
+      "page": "build",
+      "source": "event.description",
+      "kind": "richtext",
+      "find": {
+        "selector": "[data-testid=TextModuleFormRoot] [contenteditable=true]",
+        "label": "^Enter your text"
+      },
+      "waitMs": 3000
+    },
+    {
+      "field": "open-ticket",
+      "label": "Open a new ticket",
+      "page": "tickets",
+      "kind": "click",
+      "find": {
+        "selector": "button[data-heap-id=CTA_for_Free_Ticket_click]"
+      },
+      "waitMs": 5000,
+      "optional": true,
+      "driftExempt": true
+    },
+    {
+      "field": "ticket-type",
+      "label": "Ticket type (Paid or Free)",
+      "page": "tickets",
+      "source": "tickets.0.free",
+      "kind": "radio",
+      "find": {
+        "name": "ticketType"
+      },
+      "waitMs": 5000,
+      "transform": [
+        {
+          "name": "boolean",
+          "yes": "free",
+          "no": "paid"
+        }
+      ]
+    },
+    {
+      "field": "ticket-name",
+      "label": "Ticket name",
+      "page": "tickets",
+      "source": "tickets.0.name",
+      "kind": "text",
+      "find": {
+        "selector": "#ticket-name",
+        "name": "ticketName"
+      },
+      "transform": [
+        {
+          "name": "text",
+          "maxLength": 50,
+          "singleLine": true
+        }
+      ]
+    },
+    {
+      "field": "quantity",
+      "label": "Available quantity",
+      "page": "tickets",
+      "source": "tickets.0.capacity",
+      "kind": "text",
+      "find": {
+        "selector": "#ticket-quantity",
+        "name": "quantity"
+      }
+    },
+    {
+      "field": "price",
+      "label": "Price",
+      "page": "tickets",
+      "source": "tickets.0.priceMinor",
+      "kind": "text",
+      "find": {
+        "selector": "#ticket-cost",
+        "name": "cost"
+      },
+      "when": [
+        {
+          "source": "tickets.0.free",
+          "equals": false
+        },
+        {
+          "source": "tickets.0.currency",
+          "oneOf": [
+            "USD",
+            "GBP",
+            "EUR",
+            "CAD",
+            "AUD",
+            "NZD",
+            "SGD",
+            "HKD",
+            "CHF",
+            "SEK",
+            "NOK",
+            "DKK",
+            "PLN",
+            "CZK",
+            "ILS",
+            "MXN",
+            "BRL",
+            "ARS",
+            "PHP",
+            "MYR",
+            "THB"
+          ]
+        }
+      ],
+      "transform": [
+        {
+          "name": "money",
+          "decimals": 2,
+          "thousands": true
+        }
+      ]
+    },
+    {
+      "field": "organizer",
+      "label": "Organizer profile",
+      "page": "publish",
+      "source": "organiser.workspace",
+      "kind": "select",
+      "find": {
+        "selector": "#eventOrganizerId",
+        "name": "organizer.id",
+        "label": "^Organizer"
+      },
+      "waitMs": 5000,
+      "optional": true,
+      "soleOption": true
+    },
+    {
+      "field": "event-type",
+      "label": "Event type",
+      "page": "publish",
+      "source": "event.category",
+      "kind": "select",
+      "find": {
+        "selector": "#eventSearchSettingsType",
+        "name": "event.eventType"
+      },
+      "waitMs": 5000,
+      "transform": [
+        {
+          "name": "map",
+          "table": {
+            "conference": "Conference",
+            "meetup": "Meeting or Networking Event",
+            "workshop": "Class, Training, or Workshop",
+            "concert": "Concert or Performance",
+            "party": "Party or Social Gathering",
+            "panel": "Seminar or Talk"
+          }
+        }
+      ]
+    },
+    {
+      "field": "event-category",
+      "label": "Event category",
+      "page": "publish",
+      "source": "event.category",
+      "kind": "select",
+      "find": {
+        "selector": "#eventSearchSettingsCategory",
+        "name": "event.eventTopic"
+      },
+      "transform": [
+        {
+          "name": "map",
+          "table": {
+            "concert": "Music",
+            "party": "Community & Culture"
+          }
+        }
+      ],
+      "waitMs": 5000
+    },
+    {
+      "field": "tags",
+      "label": "Tags",
+      "page": "publish",
+      "source": "event.tags",
+      "kind": "tags",
+      "find": {
+        "selector": "#eventTags",
+        "name": "event.tags",
+        "label": "^Add search keywords"
+      },
+      "waitMs": 3000
+    }
+  ],
+  "success": {
+    "match": {
+      "url": "^/myevent/\\d+/invite-and-promote",
+      "text": "you published an event"
+    },
+    "idPattern": "/myevent/(\\d+)/",
+    "listingUrlTemplate": "https://www.eventbrite.com/e/{{id}}"
+  },
+  "baseline": {
+    "build": {
+      "controlCount": 15,
+      "anchors": [
+        {
+          "field": "title",
+          "present": true,
+          "kind": "text",
+          "label": "Event title*",
+          "later": true
+        },
+        {
+          "field": "summary",
+          "present": true,
+          "kind": "textarea",
+          "label": "Summary*",
+          "later": true
+        },
+        {
+          "field": "start-date",
+          "present": true,
+          "kind": "text",
+          "label": "Start date",
+          "later": true
+        },
+        {
+          "field": "start-time",
+          "present": true,
+          "kind": "combobox",
+          "label": "Start time",
+          "later": true
+        },
+        {
+          "field": "end-date",
+          "present": true,
+          "kind": "text",
+          "label": "End date",
+          "later": true
+        },
+        {
+          "field": "end-time",
+          "present": true,
+          "kind": "combobox",
+          "label": "End time",
+          "later": true
+        },
+        {
+          "field": "location",
+          "present": true,
+          "kind": "combobox",
+          "label": "Location*",
+          "later": true
+        },
+        {
+          "field": "description",
+          "present": true,
+          "kind": "richtext",
+          "label": null,
+          "later": true
+        }
+      ]
+    },
+    "tickets": {
+      "controlCount": 0,
+      "anchors": [
+        {
+          "field": "ticket-type",
+          "present": true,
+          "kind": "radio",
+          "label": null,
+          "later": true
+        },
+        {
+          "field": "ticket-name",
+          "present": true,
+          "kind": "text",
+          "label": "Name * (required)",
+          "later": true
+        },
+        {
+          "field": "quantity",
+          "present": true,
+          "kind": "tel",
+          "label": "Available quantity * (required)",
+          "later": true
+        },
+        {
+          "field": "price",
+          "present": true,
+          "kind": "text",
+          "label": "Price * (required)",
+          "later": true
+        }
+      ]
+    },
+    "publish": {
+      "controlCount": 15,
+      "anchors": [
+        {
+          "field": "organizer",
+          "present": true,
+          "kind": "select",
+          "label": "Organizer*"
+        },
+        {
+          "field": "event-type",
+          "present": true,
+          "kind": "select",
+          "label": "Type"
+        },
+        {
+          "field": "event-category",
+          "present": true,
+          "kind": "select",
+          "label": "Category"
+        },
+        {
+          "field": "tags",
+          "present": true,
+          "kind": "combobox",
+          "label": "Add search keywords to your event"
+        }
+      ]
+    }
+  },
+  "attendees": {
+    "urlTemplate": "https://www.eventbrite.com/myevent/{{id}}/reports/attendees",
+    "page": {
+      "url": "^/myevent/\\d+/reports/attendees",
+      "selector": "[data-testid=export-button]"
+    },
+    "idPattern": "/myevent/(\\d+)/reports/attendees",
+    "waitMs": 20000,
+    "export": {
+      "run": {
+        "clicks": [
+          {
+            "testId": "export-button"
+          },
+          {
+            "selector": "input[name=attendees-export-format][value=csv]"
+          },
+          {
+            "selector": "button[data-heap-id=reports-attendees-export-drawer-submit]"
+          }
+        ],
+        "waitMs": 90000
+      },
+      "fileHosts": [
+        "eb-reporting-export-report-data-prod.s3.amazonaws.com"
+      ],
+      "columns": {
+        "ref": "^Barcode number$",
+        "orderRef": "^Order ID$",
+        "firstName": "^Attendee first name$",
+        "lastName": "^Attendee last name$",
+        "email": "^Attendee email$",
+        "phone": "^Phone number$",
+        "ticket": "^Ticket type$",
+        "orderedAt": "^Order date$",
+        "amountPaid": "^Ticket price$",
+        "currency": "^Currency$"
+      },
+      "answers": "rest",
+      "ignore": [
+        "^Event (name|ID|start date|start time|timezone|location)$",
+        "^Ticket (quantity|tier)$",
+        "^Buyer (first name|last name|email)$",
+        "^Purchaser (city|state|country)$",
+        "^Seating location \\d$",
+        "^Guest$"
+      ]
+    },
+    "absentMeansCancelled": true
+  },
+  "checks": {
+    "pages": {
+      "build": "https://www.eventbrite.com/manage/events/create",
+      "tickets": "https://www.eventbrite.com/manage/events/{{draft}}/tickets",
+      "publish": "https://www.eventbrite.com/manage/events/{{draft}}/preview_publish"
+    }
+  }
+}

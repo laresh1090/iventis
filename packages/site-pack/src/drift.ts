@@ -68,6 +68,7 @@ export function compareFingerprints(
   for (const before of baseline.anchors) {
     const after = live.get(before.field);
     if (!after) continue; // a box the pack no longer maps: nothing to compare
+    if (before.later) continue; // checked when it is filled (checkLaterBox)
     if (before.present && !after.present) {
       vanished += 1;
       changes.push({ field: before.field, kind: "vanished", expected: before.label, actual: null });
@@ -99,7 +100,7 @@ export function compareFingerprints(
     });
   }
 
-  const recorded = baseline.anchors.filter((a) => a.present).length;
+  const recorded = baseline.anchors.filter((a) => a.present && !a.later).length;
   const missingRatio = recorded === 0 ? 0 : vanished / recorded;
 
   if (structural || missingRatio > limits.majorMissingRatio) {
@@ -109,6 +110,23 @@ export function compareFingerprints(
     return { level: "minor", summary: summarise(changes, vanished), changes, unchecked: false };
   }
   return { level: "none", summary: "This step looks the same as when it was recorded.", changes, unchecked: false };
+}
+
+/**
+ * A box that shows only after an earlier click (`later` in the baseline),
+ * checked when the filler gets to it. A changed kind or label is major drift:
+ * the filler stops filling the step there. Gone is left to the fill itself
+ * ("We couldn't find this box").
+ */
+export function checkLaterBox(before: Anchor, after: Pick<Anchor, "kind" | "label">): DriftVerdict | null {
+  const changes: DriftChange[] = [];
+  if (before.kind !== after.kind) changes.push({ field: before.field, kind: "kind-changed", expected: before.kind, actual: after.kind });
+  const was = normaliseLabel(before.label);
+  if (was !== null && was !== normaliseLabel(after.label)) {
+    changes.push({ field: before.field, kind: "label-changed", expected: before.label, actual: after.label });
+  }
+  if (changes.length === 0) return null;
+  return { level: "major", summary: `${summarise(changes, 0)} Iventis stopped filling this step there.`, changes, unchecked: false };
 }
 
 function summarise(changes: DriftChange[], vanished: number): string {

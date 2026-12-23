@@ -19,7 +19,8 @@ export function takeFingerprint(doc: Document, pack: SitePack, pageId: string, s
     .filter((f) => !source || conditionHolds(f.when, source))
     .map((f) => {
       const el = findControl(doc, f.find);
-      const present = !!el && !isHidden(el);
+      // Upload inputs are usually hidden behind a styled box: there counts as present.
+      const present = !!el && (f.kind === "file" || !isHidden(el));
       return { field: f.field, present, kind: present ? kindOf(el!) : null, label: present ? labelOf(el!) : null };
     });
   return { controlCount: controls(doc).length, anchors };

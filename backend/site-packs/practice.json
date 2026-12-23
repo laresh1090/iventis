@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "practice",
   "name": "Practice platform",
-  "version": "2026-12-22.4",
+  "version": "2026-12-23.2",
   "status": "published",
   "internal": true,
   "hosts": [
@@ -276,6 +276,22 @@
       }
     },
     {
+      "field": "cover",
+      "label": "Event image",
+      "page": "details",
+      "source": "event.coverUrl",
+      "kind": "file",
+      "find": {
+        "selector": "input[type=file][data-key=cover]",
+        "label": "^Event image"
+      },
+      "optional": true,
+      "when": {
+        "source": "event.coverUrl",
+        "notEmpty": true
+      }
+    },
+    {
       "field": "ticket-name",
       "label": "Ticket name",
       "page": "tickets",
@@ -499,7 +515,7 @@
       ]
     },
     "details": {
-      "controlCount": 2,
+      "controlCount": 3,
       "anchors": [
         {
           "field": "description",
@@ -512,6 +528,12 @@
           "present": true,
           "kind": "text",
           "label": "Website or registration link"
+        },
+        {
+          "field": "cover",
+          "present": true,
+          "kind": "file",
+          "label": null
         }
       ]
     },
@@ -543,6 +565,14 @@
           "label": "Free ticket"
         }
       ]
+    }
+  },
+  "checks": {
+    "pages": {
+      "basics": "http://127.0.0.1:4600/create/basics",
+      "when": "http://127.0.0.1:4600/create/when",
+      "details": "http://127.0.0.1:4600/create/details",
+      "tickets": "http://127.0.0.1:4600/create/tickets"
     }
   }
 }

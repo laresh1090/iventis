@@ -22,6 +22,7 @@
     "extension:build": "npm run build --workspace extension",
     "extension:watch": "npm run watch --workspace extension",
     "packs:sync": "npm run packs:sync --workspace backend",
-    "packs:draft": "npm run packs:draft --workspace backend"
+    "packs:draft": "npm run packs:draft --workspace backend",
+    "packs:check": "npm run packs:check --workspace extension"
   }
 }

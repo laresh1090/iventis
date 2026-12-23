@@ -8,7 +8,10 @@
  *   this script  --window.postMessage({ source: "iventis-extension", type: "connected" | "connect-failed" })-->  app page
  *
  * It also says hello (with whether it's connected) so the page knows the
- * extension is installed. Messages are only accepted from this very window
+ * extension is installed, and passes on "open-panel" (the app's "Open the
+ * extension" button): the service worker opens the side panel on that event, and
+ * "read-all" (the Sync page's "Sync everything now"): the service worker brings
+ * in guests from every live listing (background/reads.ts startAllReads). Messages are only accepted from this very window
  * and this page's own origin, so another site or frame can't feed it a token.
  */
 import { send } from "../shared/messages.ts";
@@ -34,6 +37,22 @@ window.addEventListener("message", async (event: MessageEvent) => {
   const data = event.data as { source?: string; type?: string; token?: unknown } | null;
   if (!data || data.source !== FROM_APP) return;
   if (data.type === "ping") return hello();
+  if (data.type === "open-panel") {
+    const eventId = typeof (data as { eventId?: unknown }).eventId === "string" ? (data as { eventId: string }).eventId : null;
+    // Sent at once, inside the organiser's click: Chrome only opens the side panel for a click.
+    send({ type: "panel:open", eventId }).then(
+      () => post({ type: "panel-opened" }),
+      (err) => post({ type: "panel-failed", message: err instanceof Error ? err.message : "The extension couldn't open." }),
+    );
+    return;
+  }
+  if (data.type === "read-all") {
+    send({ type: "reads:all" }).then(
+      (result) => post({ type: "read-all-started", ...(result as object) }),
+      (err) => post({ type: "read-all-failed", message: err instanceof Error ? err.message : "The extension couldn't start." }),
+    );
+    return;
+  }
   if (data.type === "connect" && typeof data.token === "string" && /^ivx_[\w-]{20,200}$/.test(data.token)) {
     try {
       const result = await send<{ user: { name: string }; workspace: { name: string } }>({ type: "connect:token", token: data.token });

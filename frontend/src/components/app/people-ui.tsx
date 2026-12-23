@@ -7,6 +7,7 @@ import type { GuestSource } from "@iventis/backend/schemas/guest";
 /** Source labels' colours, as in the design's guest and contact tables. */
 export const SOURCE_PILL: Record<GuestSource, string> = {
   page: "bg-brand-50 text-brand-700",
+  own_form: "bg-brand-50 text-brand-700",
   eventbrite: "bg-[#F05537]/10 text-[#C2381E]",
   luma: "bg-ink-100 text-forest-900",
   meetup: "bg-[#ED1C40]/10 text-[#B9122F]",

@@ -11,12 +11,15 @@
  *   4. hands them to the service worker, which sends them to Iventis, and
  *      shows what was brought in on a small card on the page
  *
- * It only reads. It never presses anything but the list's own "Next page".
+ * It only reads. It never presses anything but the list's own "Next page",
+ * and, for platforms whose export is a button (Eventbrite), the export
+ * buttons; the file the browser then downloads is caught by the service
+ * worker (background/downloads.ts), read, and removed from Downloads.
  */
 import { toAttendees } from "@iventis/site-pack/attendees";
 import { pageMatches } from "../engine/detect.ts";
 import { waitFor } from "../engine/dom.ts";
-import { readAttendees } from "../engine/read.ts";
+import { readAttendees, type CatchFile } from "../engine/read.ts";
 import { createToast } from "../onpage/toast.ts";
 import { send, type ReaderContext, type ReaderSaved } from "../shared/messages.ts";
 import { summaryLines } from "../shared/read-summary.ts";
@@ -26,6 +29,18 @@ declare global {
     __iventisReader?: boolean;
   }
 }
+
+/** Presses the export buttons (trigger) while the service worker watches for the download from the platform or its file hosts. */
+const catchFile: CatchFile = async (trigger, waitMs, fileHosts) => {
+  await send({ type: "reader:expect-download", hosts: [location.hostname, ...fileHosts], waitMs });
+  try {
+    await trigger();
+  } catch (err) {
+    await send({ type: "reader:cancel-download" }).catch(() => {});
+    throw err;
+  }
+  return send<string>({ type: "reader:take-download" });
+};
 
 async function start() {
   const ctx = await send<ReaderContext | null>({ type: "reader:ready" }).catch(() => null);
@@ -51,7 +66,7 @@ async function start() {
   }
 
   try {
-    const outcome = await readAttendees(document, new URL(location.href), job.rule, (page) => toast.set({ status: "reading", page }));
+    const outcome = await readAttendees(document, new URL(location.href), job.rule, (page) => toast.set({ status: "reading", page }), catchFile);
     const { attendees, skipped } = toAttendees(outcome.raws, job.rule);
     toast.set({ status: "saving", people: attendees.length });
     const saved = await send<ReaderSaved>({

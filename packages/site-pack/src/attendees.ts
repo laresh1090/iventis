@@ -229,9 +229,10 @@ export function rowsFromCsv(csv: string, rule: NonNullable<AttendeesRule["export
     }
   }
   if (index.email === undefined) throw new Error("The export has no email column the site pack recognises.");
+  const ignored = (rule.ignore ?? []).map((p) => new RegExp(p, "i"));
   const answerCols: number[] =
     rule.answers === "rest"
-      ? heads.map((_, i) => i).filter((i) => !used.has(i) && heads[i])
+      ? heads.map((_, i) => i).filter((i) => !used.has(i) && heads[i] && !ignored.some((re) => re.test(heads[i]!)))
       : (rule.answers ?? []).flatMap((p) => {
           const re = new RegExp(p, "i");
           return heads.map((h, i) => (!used.has(i) && re.test(h) ? i : -1)).filter((i) => i >= 0);

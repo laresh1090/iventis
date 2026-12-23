@@ -11,6 +11,7 @@ import { contacts, emailOutbox, platformAttendees, registrations } from "../src/
 import * as attendees from "../src/services/attendees.ts";
 import * as events from "../src/services/events.ts";
 import * as ext from "../src/services/extension.ts";
+import * as sync from "../src/services/sync.ts";
 import * as guests from "../src/services/guests.ts";
 import { readPackFiles, savePack } from "../src/services/site-packs.ts";
 import { addMember, createWorkspace, request, resetDatabase, signIn, signUp } from "./helpers.ts";
@@ -24,7 +25,7 @@ const routes = {
   save: handle(endpoints.saveListing, ({ ctx, params, body }) => ext.saveListing(ctx, params.id, params.platform, body)),
   eventListings: handle(endpoints.eventListings, ({ ctx, params }) => ext.eventListings(ctx, params.id)),
   extEvents: handle(endpoints.extensionEvents, ({ ctx }) => ext.extensionEvents(ctx)),
-  activity: handle(endpoints.listingActivity, ({ ctx }) => ext.recentActivity(ctx)),
+  activity: handle(endpoints.listingActivity, ({ ctx, query }) => sync.listingActivityPage(ctx, query)),
   sites: handle(endpoints.listSites, () => ext.listSites()),
   addGuest: handle(endpoints.addGuest, ({ ctx, params, body }) => guests.addGuest(ctx, params.id, body)),
   cancelGuest: handle(endpoints.cancelGuest, ({ ctx, params }) => guests.cancelGuest(ctx, params.id, params.guestId)),
@@ -62,8 +63,8 @@ const person = (ref: string, email: string, over: object = {}) => ({
   ...over,
 });
 
-const read = (people: object[], auth: Init = { token }) =>
-  call(routes.attendees, { id: eventId, platform: "practice" }, { method: "POST", body: { packVersion: "2026-12-22.4", attendees: people, via: "button" }, ...auth }).then(json);
+const read = (people: object[], auth: Init = { token }, extra: object = {}) =>
+  call(routes.attendees, { id: eventId, platform: "practice" }, { method: "POST", body: { packVersion: "2026-12-22.4", attendees: people, via: "button", ...extra }, ...auth }).then(json);
 
 /** Each email's guest status and source for the event ("missing" = not on the list at all). */
 async function guestList(emails: string[]) {
@@ -238,5 +239,17 @@ describe("bringing guests in", () => {
     expect((await read([person("A9", "not-an-email")])).status).toBe(400);
     expect((await read([person("A9", "x@example.com", { status: "maybe" })])).status).toBe(400);
     expect((await read([{ ...person("A9", "x@example.com"), password: "x" }])).status).toBe(400);
+    expect((await read([person("A3", "kemi@example.com")], { token }, { attendingRefs: [] })).status).toBe(400); // an empty list never cancels everyone
+  });
+
+  it("a complete export of attending people (Eventbrite): whoever is missing from it has cancelled", async () => {
+    // Attending before: Kemi (A3) and Chidi's second booking (A6). The export now lists only Kemi.
+    const res = await read([person("A3", "kemi@example.com", { ticket: "VIP" })], { token }, { attendingRefs: ["A3"] });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ received: 1, cancelled: 1 });
+    expect(res.body.guests).toMatchObject({ attending: 1, cancelled: 4 });
+    expect((await guestList(["chidi@example.com"]))["chidi@example.com"]).toMatchObject({ status: "cancelled" });
+    const [a6] = await db.select().from(platformAttendees).where(eq(platformAttendees.ref, "A6"));
+    expect(a6).toMatchObject({ status: "cancelled", ticketName: "Regular" }); // the platform's details are kept
   });
 });

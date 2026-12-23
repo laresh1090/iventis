@@ -6,6 +6,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { AccountMenu, SessionGuard, WorkspaceBadge } from "@/components/auth/session";
 import confettiImg from "@/assets/images/confetti.jpg";
+import { browserLabel, useExtensionPresence } from "@/components/app/extension";
 
 type NavItem = { href: string; label: string; icon: string; badge?: string };
 
@@ -15,7 +16,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "fa-grid-2" },
       { href: "/events", label: "Events", icon: "fa-calendar-star" },
-      { href: "/sync", label: "Platform sync", icon: "fa-arrows-rotate", badge: "4" },
+      { href: "/sync", label: "Platform sync", icon: "fa-arrows-rotate" },
       { href: "/pages", label: "Registration pages", icon: "fa-globe" },
     ],
   },
@@ -105,18 +106,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        {/* extension status */}
-        <div className="relative mx-4 mb-3 mt-4 overflow-hidden rounded-2xl">
-          <Image src={confettiImg} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" sizes="240px" />
-          <div className="relative bg-gradient-to-t from-forest-950/90 to-forest-950/40 p-4">
-            <p className="font-display font-bold leading-tight">Extension connected</p>
-            <p className="mt-1 text-xs text-white/60">Chrome · v1.4 · syncing 4 platforms</p>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-brand-300">
-              <span className="iv-ping relative h-2 w-2 rounded-full bg-brand-300" />
-              Live
-            </div>
-          </div>
-        </div>
+        {/* extension status: asked of the extension in this browser */}
+        <ExtensionCard onNavigate={() => setOpen(false)} />
         <div className="border-t border-white/10 p-3">
           <NavLink href="/settings" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium text-white/65 hover:bg-white/[.06] hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white">
             <i className="fa-regular fa-gear w-5 text-center text-white/45" />
@@ -166,5 +157,41 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </div>
     </>
+  );
+}
+
+/**
+ * The sidebar's extension card. Asks the extension in this browser whether
+ * it's installed and connected (components/app/extension.tsx); leads to the
+ * Sync page when it is, and to /extension/connect when it isn't.
+ */
+function ExtensionCard({ onNavigate }: { onNavigate: () => void }) {
+  const found = useExtensionPresence();
+  const connected = found.state === "found" && found.connected;
+  const title = connected ? "Extension connected" : found.state === "found" ? "Connect the extension" : found.state === "looking" ? "Extension" : "Get the extension";
+  const line = connected
+    ? `${browserLabel()} · v${found.version}`
+    : found.state === "looking"
+      ? "Checking this browser…"
+      : "List events on other platforms and bring their guests back.";
+  return (
+    <Link href={connected ? "/sync" : "/extension/connect"} onClick={onNavigate} className="relative mx-4 mb-3 mt-4 block overflow-hidden rounded-2xl">
+      <Image src={confettiImg} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" sizes="240px" />
+      <div className="relative bg-gradient-to-t from-forest-950/90 to-forest-950/40 p-4">
+        <p className="font-display font-bold leading-tight">{title}</p>
+        <p className="mt-1 text-xs text-white/60">{line}</p>
+        {connected ? (
+          <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-brand-300">
+            <span className="iv-ping relative h-2 w-2 rounded-full bg-brand-300" />
+            Live
+          </div>
+        ) : found.state !== "looking" ? (
+          <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-gold-300">
+            {found.state === "found" ? "Connect" : "Install"}
+            <i className="fa-regular fa-arrow-right" />
+          </div>
+        ) : null}
+      </div>
+    </Link>
   );
 }

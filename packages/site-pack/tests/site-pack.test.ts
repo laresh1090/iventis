@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyTransforms,
+  checkLaterBox,
   compareFingerprints,
   cut,
   draftFromRecording,
@@ -146,6 +147,17 @@ describe("drift", () => {
     expect(compareFingerprints(base, rekinded).level).toBe("major");
     const twoGone = { ...base, anchors: base.anchors.map((a, i) => (i > 0 ? { ...a, present: false } : a)) };
     expect(compareFingerprints(base, twoGone).level).toBe("major");
+  });
+
+  it("leaves boxes that show only after a click to be checked when they're filled", () => {
+    const accordion: Fingerprint = { ...base, anchors: base.anchors.map((a, i) => (i === 0 ? { ...a, later: true } : a)) };
+    const closed = { ...base, anchors: base.anchors.map((a, i) => (i === 0 ? { ...a, present: false, kind: null, label: null } : a)) };
+    expect(compareFingerprints(accordion, closed).level).toBe("none");
+    expect(checkLaterBox(accordion.anchors[0]!, { kind: "text", label: "Event title" })).toBeNull();
+    expect(checkLaterBox(accordion.anchors[0]!, { kind: "text", label: "Organiser name" })).toMatchObject({
+      level: "major",
+      summary: 'The box that was "Event title *" is now "Organiser name". Iventis stopped filling this step there.',
+    });
   });
 });
 

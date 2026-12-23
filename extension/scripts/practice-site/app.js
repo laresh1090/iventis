@@ -7,14 +7,28 @@
   const state = {
     title: "", summary: "", category: "", tags: "", format: "",
     startDate: "", startTime: "", endDate: "", endTime: "", venue: "", address: "", city: "",
-    description: [], website: "",
+    description: [], website: "", cover: null,
     ticketName: "", price: "", quantity: "", free: false,
   };
+  // The draft outlives a reload in the same tab, as real platforms keep a draft
+  // between steps (Eventbrite keeps it on its server). Opening /create/when
+  // after filling /create/basics in the same tab shows the answers given there
+  // (the address box for an event at a venue). A new tab starts empty. The
+  // picture isn't kept: its preview only lives as long as the page.
+  const DRAFT = "practice-draft";
+  const EMPTY = JSON.stringify(state);
+  try {
+    Object.assign(state, JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}"), { cover: null });
+  } catch {
+    sessionStorage.removeItem(DRAFT);
+  }
+  addEventListener("pagehide", () => sessionStorage.setItem(DRAFT, JSON.stringify({ ...state, cover: null })));
   const STEPS = [
     { path: "/create/basics", heading: "Basic info" },
     { path: "/create/when", heading: "Date and location" },
     { path: "/create/details", heading: "Details" },
-    { path: "/create/tickets", heading: "Tickets" },
+    // PRACTICE_CHANGE (see ../practice-site.mjs) pretends the platform changed its form.
+    { path: "/create/tickets", heading: window.PRACTICE_CHANGE === "heading" ? "Add your tickets" : "Tickets" },
   ];
   // Ids change on every load, like generated ids on real platforms, so a pack can't rely on them.
   const uid = () => `f-${Math.random().toString(36).slice(2, 8)}`;
@@ -65,13 +79,18 @@
       return `
         <div class="field"><span class="label" id="desc-label">Description</span>
           <div class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="desc-label">${state.description.map((p) => `<p>${esc(p)}</p>`).join("") || "<p><br></p>"}</div></div>
-        ${textField("website", "Website or registration link")}`;
+        ${textField("website", "Website or registration link")}
+        <div class="field"><span class="label" id="img-label">Event image</span>
+          <label class="dropzone" aria-labelledby="img-label">
+            ${state.cover ? `<img src="${state.cover.url}" alt="" class="cover"><span>${esc(state.cover.name)} · Change</span>` : "<span>Drag an image here or click to upload (JPG or PNG, up to 10 MB)</span>"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-key="cover" hidden>
+          </label></div>`;
     }
     const price = uid();
     const qty = uid();
     const free = uid();
     return `
-      ${textField("ticketName", "Ticket name")}
+      ${textField("ticketName", window.PRACTICE_CHANGE === "label" ? "Ticket name shown on receipts" : "Ticket name")}
       <div class="row"><div class="field"><label for="${price}">Price (₦)</label><input type="number" id="${price}" data-key="price" value="${esc(state.price)}"></div>
       <div class="field"><label for="${qty}">Quantity</label><input type="number" id="${qty}" data-key="quantity" value="${esc(state.quantity)}"></div></div>
       <div class="field"><label><input type="checkbox" id="${free}" data-key="free" ${state.free ? "checked" : ""}> Free ticket</label></div>`;
@@ -114,8 +133,10 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (i < STEPS.length - 1) return go(STEPS[i + 1].path);
-      const res = await fetch("/api/publish", { method: "POST", body: JSON.stringify({ ...state, description: state.description.join("\n\n") }) });
+      const res = await fetch("/api/publish", { method: "POST", body: JSON.stringify({ ...state, cover: state.cover ? { name: state.cover.name, size: state.cover.size } : null, description: state.description.join("\n\n") }) });
       const { id } = await res.json();
+      Object.assign(state, JSON.parse(EMPTY));
+      sessionStorage.removeItem(DRAFT);
       go(`/events/${id}`);
     });
     document.getElementById("back")?.addEventListener("click", () => go(STEPS[i - 1].path));
@@ -145,6 +166,15 @@
       });
     }
 
+    const zone = form.querySelector(".dropzone");
+    if (zone) {
+      zone.addEventListener("dragover", (e) => e.preventDefault());
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        takeCover(e.dataTransfer?.files?.[0]);
+      });
+    }
+
     // The rich-text editor keeps paragraphs in state. Typing is read back on
     // "input"; scripted text arrives as beforeinput events, which a browser
     // doesn't apply by itself, so the editor applies them (as ProseMirror does).
@@ -167,6 +197,14 @@
     }
   }
 
+  // The image box, like a real platform's: a chosen or dropped picture is read
+  // and shown; anything that isn't an image is refused.
+  function takeCover(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    state.cover = { name: file.name, size: file.size, url: URL.createObjectURL(file) };
+    render();
+  }
+
   function closeMenu(box) {
     box.querySelector(".pv-select__menu")?.remove();
     box.querySelector("input").removeAttribute("aria-controls");
@@ -182,6 +220,7 @@
       if (field) field.style.display = state.format === "venue" ? "" : "none";
       return;
     }
+    if (el.type === "file") return takeCover(el.files?.[0]);
     const key = el.dataset?.key;
     if (!key) return;
     state[key] = el.type === "checkbox" ? el.checked : el.value;

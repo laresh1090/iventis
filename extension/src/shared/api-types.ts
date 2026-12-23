@@ -3,6 +3,8 @@
  * backend's schemas (backend/src/schemas/extension.ts); the site pack,
  * listing source and fill report types come from @iventis/site-pack itself.
  */
+import type { OwnList } from "@iventis/site-pack";
+
 export type ExtensionMe = {
   user: { id: string; name: string; email: string; image: string | null };
   workspace: { id: string; name: string; slug: string; logo: string | null };
@@ -55,4 +57,28 @@ export type SaveAttendeesResult = {
   keptOnList: number;
   newContacts: number;
   guests: ListingGuests;
+};
+
+/** GET /events/{id}/own-sources: the organiser's own websites and forms for one event (D-73). */
+export type OwnSource = {
+  id: string;
+  eventId: string;
+  kind: "page" | "inbox";
+  name: string;
+  url: string | null;
+  inboxUrl: string | null;
+  guests: ListingGuests;
+  lastError: string | null;
+  createdAt: string;
+};
+
+/** GET /extension/own-pages: pages the extension reads by itself when the organiser opens them. */
+export type OwnPage = {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  name: string;
+  url: string;
+  reader: OwnList;
+  lastReceivedAt: string | null;
 };

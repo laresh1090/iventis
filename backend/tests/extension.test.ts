@@ -10,6 +10,7 @@ import { db } from "../src/db/client.ts";
 import { extensionTokens, membership, pageViews, registrations } from "../src/db/schema/index.ts";
 import * as events from "../src/services/events.ts";
 import * as ext from "../src/services/extension.ts";
+import * as sync from "../src/services/sync.ts";
 import * as pages from "../src/services/pages.ts";
 import { readPackFiles, savePack } from "../src/services/site-packs.ts";
 import { addMember, createWorkspace, request, resetDatabase, signIn, signUp } from "./helpers.ts";
@@ -31,7 +32,7 @@ const routes = {
   source: handle(endpoints.listingSource, ({ ctx, params, query }) => ext.listingSource(ctx, params.id, query.platform)),
   save: handle(endpoints.saveListing, ({ ctx, params, body }) => ext.saveListing(ctx, params.id, params.platform, body)),
   eventListings: handle(endpoints.eventListings, ({ ctx, params }) => ext.eventListings(ctx, params.id)),
-  activity: handle(endpoints.listingActivity, ({ ctx }) => ext.recentActivity(ctx)),
+  activity: handle(endpoints.listingActivity, ({ ctx, query }) => sync.listingActivityPage(ctx, query)),
   recording: handle(endpoints.uploadRecording, ({ ctx, body }) => ext.uploadRecording(ctx, body)),
   view: handle(endpoints.recordPageView, ({ params, query }) => pages.recordView(params.workspace, params.event, query.src)),
   register: handle(endpoints.registerOnPage, ({ params, body }) => pages.registerOnPage(params.workspace, params.event, body)),
@@ -341,3 +342,14 @@ describe("channels (?src=) on event pages", () => {
   });
 });
 
+
+describe("the cover sent to platforms", () => {
+  it("is an address the extension can download: uploaded, from the library, or the https address given", () => {
+    expect(ext.coverAddress("file:fil_abcdefghij0123456789")).toMatch(/\/api\/v1\/files\/fil_abcdefghij0123456789$/);
+    expect(ext.coverAddress("library:meetup-audience")).toMatch(/\/covers\/meetup-audience$/);
+    expect(ext.coverAddress("https://images.example.com/cover.jpg")).toBe("https://images.example.com/cover.jpg");
+    expect(ext.coverAddress("http://insecure.example.com/x.jpg")).toBeNull();
+    expect(ext.coverAddress("library:../etc")).toBeNull();
+    expect(ext.coverAddress(null)).toBeNull();
+  });
+});

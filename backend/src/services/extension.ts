@@ -29,7 +29,6 @@ import {
   sitePacks,
   speakers,
   ticketTypes,
-  user,
   workspace,
 } from "../db/schema/index.ts";
 import { env } from "../env.ts";
@@ -40,7 +39,6 @@ import type {
   ConnectedBrowserDto,
   ExtensionEventDto,
   ExtensionMeDto,
-  ListingActivityDto,
   ListingDto,
   ListingGuestsDto,
   SaveListingInput,
@@ -226,6 +224,20 @@ export async function eventListings(ctx: WorkspaceContext, eventRef: string): Pr
   return rows.map((r) => listingDto(r, names.get(r.platform) ?? r.platform, guests.get(r.id)));
 }
 
+/**
+ * Where the extension can download an event's cover from, to put it on a
+ * platform: an uploaded picture (/api/v1/files/<id>), a library picture
+ * (/covers/<name>, which redirects to the built image), or the https address
+ * it was given. Null when the event has none.
+ */
+export function coverAddress(cover: string | null): string | null {
+  const uploaded = refToUrl(cover);
+  if (uploaded) return appUrl(uploaded);
+  const library = /^library:([a-z0-9-]{1,40})$/.exec(cover ?? "");
+  if (library) return appUrl(`/covers/${library[1]}`);
+  return cover?.startsWith("https://") ? cover : null;
+}
+
 /** Plain text -> simple HTML: blank lines make paragraphs, single new lines <br>. Escaped. */
 export function textToHtml(text: string): string {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -262,7 +274,7 @@ export async function listingSource(ctx: WorkspaceContext, eventRef: string, pla
   const start = split(event.startsAt);
   const end = split(event.endsAt);
   const description = event.description ?? "";
-  const cover = refToUrl(event.cover) ? appUrl(refToUrl(event.cover)!) : event.cover?.startsWith("https://") ? event.cover : null;
+  const cover = coverAddress(event.cover);
   const capacity = tickets.some((t) => t.capacity === null) ? null : tickets.reduce((n, t) => n + (t.capacity ?? 0), 0);
 
   return {
@@ -398,27 +410,7 @@ export async function saveListing(ctx: WorkspaceContext, eventRef: string, platf
   });
 }
 
-/** GET /listings/activity: the latest things that happened to this workspace's listings (the Sync page). */
-export async function recentActivity(ctx: WorkspaceContext, limit = 30): Promise<ListingActivityDto[]> {
-  const rows = await db
-    .select({
-      id: listingActivity.id,
-      eventId: listingActivity.eventId,
-      eventTitle: events.title,
-      platform: listingActivity.platform,
-      kind: listingActivity.kind,
-      message: listingActivity.message,
-      actor: user.name,
-      at: listingActivity.createdAt,
-    })
-    .from(listingActivity)
-    .innerJoin(events, eq(events.id, listingActivity.eventId))
-    .leftJoin(user, eq(user.id, listingActivity.actorId))
-    .where(eq(listingActivity.workspaceId, ctx.workspace.id))
-    .orderBy(desc(listingActivity.createdAt))
-    .limit(limit);
-  return rows.map((r) => ({ ...r, at: r.at.toISOString() }));
-}
+// GET /listings/activity is services/sync.ts (listingActivityPage), with the Sync page.
 
 // ---------------------------------------------------------------------------
 // Recordings

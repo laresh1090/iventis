@@ -1,5 +1,5 @@
-/** GET /api/v1/listings/activity */
+/** GET /api/v1/listings/activity?before=&kind= */
 import { endpoints, handle } from "@iventis/backend/api";
-import { recentActivity } from "@iventis/backend/services/extension";
+import { listingActivityPage } from "@iventis/backend/services/sync";
 
-export const GET = handle(endpoints.listingActivity, ({ ctx }) => recentActivity(ctx));
+export const GET = handle(endpoints.listingActivity, ({ ctx, query }) => listingActivityPage(ctx, query));

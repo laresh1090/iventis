@@ -34,7 +34,7 @@ function isRegex(source: string): boolean {
 }
 
 /** A regular expression written as a string, e.g. "^/organizations/events/\\d+". Checked when the pack is loaded. */
-const regex = z.string().min(1).refine(isRegex, "Not a valid regular expression.");
+export const regex = z.string().min(1).refine(isRegex, "Not a valid regular expression.");
 
 // ---------------------------------------------------------------------------
 // Transforms: a fixed list of named, safe conversions (no code in packs)
@@ -136,7 +136,11 @@ export const INPUT_KINDS = [
   "time", // <input type="time"> (value HH:mm), or a text box with a time transform
   "richtext", // a contenteditable editor (ProseMirror, Draft.js, Quill...)
   "combobox", // a scripted dropdown: opened with the mouse, option clicked by its text
-  "click", // not a box: a button or tab to press (e.g. "Add ticket"); the value only decides whether to press
+  "calendar", // a date box that only takes a day clicked in its calendar: opened, moved to the month, the day clicked (value YYYY-MM-DD, no date transform)
+  "autocomplete", // a search box that suggests as you type (an address): typed into, then the best suggestion clicked
+  "tags", // a box that makes a chip of each typed word (tags, keywords): each value typed and Enter pressed; values already shown are skipped
+  "file", // an upload box (a picture): the value is an address the extension downloads (event.coverUrl), then gives to the <input type=file> (or drops on the box). May be hidden, as upload inputs usually are
+  "click", // not a box: a button or tab to press (e.g. "Add ticket"); the value only decides whether to press. A toggle already on is left alone
 ] as const;
 export const inputKindSchema = z.enum(INPUT_KINDS);
 export type InputKind = z.infer<typeof inputKindSchema>;
@@ -172,8 +176,11 @@ export const fieldRuleSchema = z.object({
   soleOption: z.boolean().optional(),
   /** Wait up to this long (ms) for the control to appear or become visible, e.g. after a previous answer reveals it. */
   waitMs: z.int().min(0).max(10_000).optional(),
-  /** Only fill when this holds (e.g. venue boxes only when event.format is "in_person"). */
-  when: conditionSchema.optional(),
+  /**
+   * Only fill when this holds (e.g. venue boxes only when event.format is "in_person").
+   * A list means every condition must hold (e.g. a paid ticket AND a currency the platform takes).
+   */
+  when: z.union([conditionSchema, z.array(conditionSchema).min(1)]).optional(),
   /** Missing on the page isn't a problem worth showing (e.g. a box the platform only sometimes shows). */
   optional: z.boolean().optional(),
   /** Leave this box out of drift checks (it comes and goes by design). */
@@ -264,15 +271,35 @@ export const attendeesRuleSchema = z
     idPattern: regex.optional(),
     /** How long to wait for the page (and its list) to appear, in ms (default 10 s). */
     waitMs: z.int().min(0).max(30_000).optional(),
-    /** Preferred: the platform's CSV export. The link must have an href (the reader downloads it with the organiser's own sign-in). */
+    /**
+     * Preferred: the platform's CSV export. Either a link with an href (the reader downloads it with the
+     * organiser's own sign-in), or buttons to press (`run`) after which the browser downloads the file:
+     * the extension catches that download, reads it and removes it from the Downloads folder.
+     */
     export: z
       .object({
-        link: findSchema,
+        link: findSchema.optional(),
+        run: z
+          .object({
+            /** Pressed in order, each waited for (e.g. "Export", then "Export CSV" in the dialog that opens). */
+            clicks: z.array(findSchema).min(1).max(5),
+            /** How long the platform may take to make the file, in ms (default 60 s). */
+            waitMs: z.int().min(1000).max(180_000).optional(),
+          })
+          .optional(),
+        /**
+         * Where the platform keeps the finished file, when it is not on one of the pack's hosts
+         * (e.g. its cloud storage). The extension asks the organiser for access to these too.
+         */
+        fileHosts: z.array(z.string().regex(/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/, "A host name.")).max(5).optional(),
         /** Regex on the column header for each field, case ignored: { email: "^email", name: "^(attendee )?name$" }. */
         columns: z.partialRecord(attendeeFieldSchema, regex),
         /** Which other columns are the organiser's questions: "rest" (every column not used above) or regexes on headers. */
         answers: z.union([z.literal("rest"), z.array(regex)]).optional(),
+        /** With answers "rest": columns that are never questions (the platform's own: event name, seating...). */
+        ignore: z.array(regex).optional(),
       })
+      .refine((e) => e.link || e.run, "Give the export's link or the buttons to press (run).")
       .optional(),
     /** Otherwise (or when the export fails): read the list on the page, row by row, page by page. */
     table: z
@@ -288,6 +315,12 @@ export const attendeesRuleSchema = z
         maxPages: z.int().min(1).max(200).optional(),
       })
       .optional(),
+    /**
+     * The export lists only people who are attending (cancelled and refunded bookings are left out,
+     * as on Eventbrite): someone Iventis saw attending before who is missing from a complete export
+     * has cancelled. Only applied to a full export, never to a table read, and never when the export is empty.
+     */
+    absentMeansCancelled: z.boolean().optional(),
     /** Regexes on the status text (case ignored). Anything else counts as attending. */
     status: z.object({ cancelled: regex.optional(), refunded: regex.optional() }).optional(),
   })
@@ -307,6 +340,12 @@ export const anchorSchema = z.object({
   present: z.boolean(),
   kind: z.string().nullable(),
   label: z.string().nullable(),
+  /**
+   * The box only shows once an earlier rule has clicked something open (an
+   * accordion, like Eventbrite's "Event Overview"): it is checked just before
+   * it is filled, not when the step loads.
+   */
+  later: z.boolean().optional(),
 });
 export type Anchor = z.infer<typeof anchorSchema>;
 
@@ -365,6 +404,14 @@ export const sitePackSchema = z
     /** Fingerprint of each page when recorded, by page id. Missing = never checked (a warning, not a block). */
     baseline: z.record(z.string(), fingerprintSchema).default({}),
     drift: driftThresholdsSchema.optional(),
+    /**
+     * Where the nightly checks (extension/scripts/check-packs.ts) open each step,
+     * by page id. A step that only exists inside a saved event names it with
+     * {{draft}}: the checker puts in the id of a draft kept on the test account
+     * (CHECKS_DRAFTS), or leaves the step unchecked when there is none.
+     * Left out: the checker opens startUrl for the first step only.
+     */
+    checks: z.object({ pages: z.record(z.string(), z.string().min(1)) }).optional(),
   })
   .superRefine((pack, ctx) => {
     const pageIds = new Set(pack.pages.map((p) => p.id));
@@ -392,6 +439,18 @@ export const sitePackSchema = z
     if (startHost && !pack.hosts.some((h) => hostMatches(h, startHost))) {
       ctx.addIssue({ code: "custom", path: ["startUrl"], message: "startUrl is not on one of the pack's hosts." });
     }
+    for (const [id, address] of Object.entries(pack.checks?.pages ?? {})) {
+      if (!pageIds.has(id)) ctx.addIssue({ code: "custom", path: ["checks", "pages", id], message: `No page "${id}".` });
+      let host: string | null = null;
+      try {
+        host = new URL(address.replace("{{draft}}", "1")).hostname;
+      } catch {
+        host = null;
+      }
+      if (!host || !pack.hosts.some((h) => hostMatches(h, host))) {
+        ctx.addIssue({ code: "custom", path: ["checks", "pages", id], message: "This address is not on one of the pack's hosts." });
+      }
+    }
     if (pack.attendees) {
       let host: string | null = null;
       try {
@@ -413,11 +472,14 @@ export type SitePackSummary = Pick<SitePack, "id" | "name" | "version" | "hosts"
   internal: boolean;
   /** The pack can read the event's attendees back ("Bring in guests"). */
   readsGuests: boolean;
+  /** Other hosts needed to read guests: where the platform keeps its export files (asked for with the pack's hosts). */
+  fileHosts: string[];
 };
 
 export function summarizePack(pack: SitePack): SitePackSummary {
   return {
     readsGuests: !!pack.attendees,
+    fileHosts: pack.attendees?.export?.fileHosts ?? [],
     id: pack.id,
     name: pack.name,
     version: pack.version,

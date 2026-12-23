@@ -15,5 +15,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["chrome", "node"]
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "scripts/**/*.ts"]
 }

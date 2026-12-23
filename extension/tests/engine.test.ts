@@ -7,7 +7,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { sitePackSchema, type ListingSource, type SitePack } from "@iventis/site-pack";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { conditionHolds } from "../src/engine/condition.ts";
 import { detectPage, readSuccess } from "../src/engine/detect.ts";
 import { controls, findControl, kindOf, labelOf, looksGenerated, selectorFor } from "../src/engine/dom.ts";
 import { fillPage } from "../src/engine/fill.ts";
@@ -83,7 +84,8 @@ function render(step: string) {
       <div id="addr" style="display:none"><label for="b5">Address</label><input id="b5" type="text" data-key="address"></div>
       <label for="b6">City</label><input id="b6" type="text" data-key="city"></form>`,
     details: `<h1>Details</h1><form><span id="dl">Description</span><div class="editor" contenteditable="true" role="textbox" aria-labelledby="dl"></div>
-      <label for="c1">Website or registration link</label><input id="c1" type="text" data-key="website"></form>`,
+      <label for="c1">Website or registration link</label><input id="c1" type="text" data-key="website">
+      <span id="il">Event image</span><label class="dropzone" aria-labelledby="il">Drag an image here<input type="file" data-key="cover" hidden></label></form>`,
     tickets: `<h1>Tickets</h1><form>
       <label for="d1">Ticket name</label><input id="d1" type="text" data-key="ticketName">
       <label for="d2">Price (₦)</label><input id="d2" type="number" data-key="price">
@@ -102,6 +104,12 @@ function render(step: string) {
         const addr = document.getElementById("addr");
         if (addr) addr.style.display = state.format === "venue" ? "" : "none";
       }, 50);
+      return;
+    }
+    if (el.type === "file") {
+      if (e.type !== "change") return; // one upload per change, like a platform
+      state.cover = el.files?.[0]?.name;
+      state.uploads = ((state.uploads as number) ?? 0) + 1;
       return;
     }
     if (el.dataset.key) state[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value;
@@ -257,6 +265,147 @@ describe("filling", () => {
   });
 });
 
+describe("boxes that behave like Eventbrite's Publish step", () => {
+  /** A category list whose options arrive late, and a tags box that is off until a category is picked, then swapped for a new one. */
+  function publishStep() {
+    document.body.innerHTML = `<form><label for="cat">Category</label><select id="cat"><option value=""></option></select><div><div><div><div id="chips"></div><div id="tagbox"></div></div></div></div></form>`;
+    const chips = document.querySelector("#chips")!;
+    const tagBox = (disabled: boolean) => {
+      const input = document.createElement("input");
+      input.id = "tags";
+      input.setAttribute("aria-label", "Add search keywords");
+      input.disabled = disabled;
+      input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || !input.value) return;
+        if (chips.children.length >= 3) return; // the platform's limit
+        const chip = document.createElement("span");
+        chip.textContent = input.value;
+        chips.append(chip);
+        input.value = "";
+      });
+      document.querySelector("#tagbox")!.replaceChildren(input);
+    };
+    tagBox(true);
+    const cat = document.querySelector<HTMLSelectElement>("#cat")!;
+    setTimeout(() => cat.append(new Option("Music", "103"), new Option("Business", "101")), 150);
+    cat.addEventListener("change", () => setTimeout(() => tagBox(false), 100));
+    const suggested = document.createElement("span");
+    suggested.textContent = "product"; // the platform's own suggestion
+    chips.append(suggested);
+    return chips;
+  }
+  const publishPack: SitePack = {
+    ...pack,
+    pages: [{ id: "publish", name: "Publish", match: { url: "." } }],
+    fields: [
+      { field: "category", label: "Category", page: "publish", source: "event.category", kind: "select", find: { selector: "#cat" }, waitMs: 2000, transform: [{ name: "map", table: { meetup: "Music" } }] },
+      { field: "tags", label: "Tags", page: "publish", source: "event.tags", kind: "tags", find: { selector: "#tags" }, waitMs: 2000 },
+    ],
+    baseline: {},
+  };
+
+  it("waits for late options, waits for the tags box to switch on, skips tags already there", async () => {
+    const chips = publishStep();
+    const report = await fillPage(document, publishPack, publishPack.pages[0]!, { ...source, event: { ...source.event, tags: ["product", "AI"] } });
+    expect(report.filled.map((f) => f.field)).toEqual(["category", "tags"]);
+    expect([...chips.children].map((c) => c.textContent)).toEqual(["product", "AI"]);
+    const again = await fillPage(document, publishPack, publishPack.pages[0]!, { ...source, event: { ...source.event, tags: ["product", "AI"] } });
+    expect(again.check).toEqual([]);
+    expect(chips.children).toHaveLength(2);
+  });
+
+  it("says so when the platform refuses a tag (its limit)", async () => {
+    const chips = publishStep();
+    const report = await fillPage(document, publishPack, publishPack.pages[0]!, { ...source, event: { ...source.event, tags: ["a1", "b2", "c3"] } });
+    expect(report.check).toMatchObject([{ field: "tags", reason: "rejected" }]);
+    expect(chips.children).toHaveLength(3);
+  });
+});
+
+describe("uploading the event's cover", () => {
+  // jsdom has no DataTransfer, and its <input type=file> only takes a real FileList: stand-ins, as small as they can be.
+  class FakeDataTransfer {
+    files: File[] = [];
+    items = { add: (f: File) => void this.files.push(f) };
+  }
+  const filesProp = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "files")!;
+  beforeAll(() => {
+    Object.assign(window, { DataTransfer: FakeDataTransfer });
+    Object.defineProperty(window.HTMLInputElement.prototype, "files", {
+      configurable: true,
+      get(this: { _files?: File[] }) {
+        return this._files ?? [];
+      },
+      set(this: { _files?: File[] }, v: File[]) {
+        this._files = v;
+      },
+    });
+  });
+  afterAll(() => {
+    Object.defineProperty(window.HTMLInputElement.prototype, "files", filesProp);
+    Reflect.deleteProperty(window, "DataTransfer");
+  });
+
+  const withCover = { ...source, event: { ...source.event, coverUrl: "http://localhost:3000/api/v1/files/fil_cover" } };
+  const picture = () => new File([new Uint8Array(2048)], "event-cover.jpg", { type: "image/jpeg" });
+
+  it("gives the picture to the hidden upload box, once: filling again doesn't upload again", async () => {
+    render("details");
+    const asked: string[] = [];
+    const loader = async (url: string) => (asked.push(url), picture());
+    const first = await fillPage(document, pack, page("details"), withCover, undefined, loader);
+    expect(first.check).toEqual([]);
+    expect(first.filled.find((f) => f.field === "cover")).toEqual({ field: "cover", label: "Event image", value: "Picture added" });
+    expect(state).toMatchObject({ cover: "event-cover.jpg", uploads: 1 });
+    expect(asked).toEqual(["http://localhost:3000/api/v1/files/fil_cover"]);
+
+    await fillPage(document, pack, page("details"), withCover, undefined, loader);
+    expect(state.uploads).toBe(1);
+  });
+
+  it("leaves the box to the organiser when the picture can't be had, and skips events without one", async () => {
+    render("details");
+    const none = await fillPage(document, pack, page("details"), withCover, undefined, async () => null);
+    expect(none.check).toEqual([{ field: "cover", label: "Event image", reason: "file-unavailable", attempted: withCover.event.coverUrl }]);
+    expect(state.cover).toBeUndefined();
+
+    const noCover = await fillPage(document, pack, page("details"), source, undefined, async () => picture());
+    expect(noCover.skipped).toContainEqual({ field: "cover", label: "Event image", reason: "condition" });
+  });
+
+  it("drops the picture on a box that has no file input", async () => {
+    document.body.innerHTML = `<div class="drop" aria-label="Upload a cover">Drop it here</div>`;
+    const dropped: string[] = [];
+    document.querySelector(".drop")!.addEventListener("drop", (e) => {
+      const dt = (e as Event & { dataTransfer: { files: File[] } }).dataTransfer;
+      dropped.push(dt.files[0]!.name);
+    });
+    const dropPack: SitePack = {
+      ...pack,
+      pages: [{ id: "media", name: "Media", match: { url: "." } }],
+      fields: [{ field: "cover", label: "Cover", page: "media", source: "event.coverUrl", kind: "file", find: { selector: ".drop" } }],
+      baseline: {},
+    };
+    const report = await fillPage(document, dropPack, dropPack.pages[0]!, withCover, undefined, async () => picture());
+    expect(report.filled.map((f) => f.field)).toEqual(["cover"]);
+    expect(dropped).toEqual(["event-cover.jpg"]);
+  });
+});
+
+describe("conditions", () => {
+  it("a list holds only when every condition does (a paid ticket in a currency the platform takes)", () => {
+    const paid = { ...source, tickets: [{ ...source.tickets[0]!, free: false, currency: "USD" }] };
+    const when = [
+      { source: "tickets.0.free", equals: false },
+      { source: "tickets.0.currency", oneOf: ["USD", "GBP"] },
+    ];
+    expect(conditionHolds(when, paid)).toBe(true);
+    expect(conditionHolds(when, { ...paid, tickets: [{ ...paid.tickets[0]!, currency: "NGN" }] })).toBe(false);
+    expect(conditionHolds(when, { ...paid, tickets: [{ ...paid.tickets[0]!, free: true }] })).toBe(false);
+    expect(conditionHolds(undefined, paid)).toBe(true);
+  });
+});
+
 describe("drift", () => {
   it("fills when the step matches its baseline", async () => {
     render("basics");
@@ -287,6 +436,25 @@ describe("drift", () => {
     const blocked = await fillPage(document, recorded, page("basics"), source);
     expect(blocked).toMatchObject({ drift: "major", driftSummary: 'The box that was "Event title *" is now "Organiser name".', filled: [] });
     expect(state).toEqual({});
+  });
+
+  it("checks a box that shows only after a click (later) when it gets there, and stops the step if it changed", async () => {
+    render("basics");
+    const start = takeFingerprint(document, pack, "basics", source);
+    const observed = new Map();
+    await fillPage(document, pack, page("basics"), source, observed);
+    expect(observed.get("title")).toEqual({ kind: "text", label: "Event title *" });
+
+    // Recorded as an accordion box: the up-front check ignores it, the fill checks it.
+    const later = { ...start, anchors: start.anchors.map((a) => (a.field === "summary" ? { ...a, later: true, label: "Short tagline" } : a)) };
+    render("basics");
+    state = {};
+    const report = await fillPage(document, { ...pack, baseline: { basics: later } }, page("basics"), source);
+    expect(report.drift).toBe("major");
+    expect(report.driftSummary).toBe('The box that was "Short tagline" is now "Summary". Iventis stopped filling this step there.');
+    expect(report.filled.map((f) => f.field)).toEqual(["title"]);
+    expect(report.check).toMatchObject([{ field: "summary", reason: "changed" }]);
+    expect(state.summary).toBeUndefined();
   });
 });
 

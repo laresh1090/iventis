@@ -18,7 +18,7 @@ export type ToastOptions = { platformName: string; eventTitle: string; onOpenGue
 const TOAST_CSS = `${PANEL_CSS}
 .card { width: 300px; }
 .body { gap: 8px; }
-.lines { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: rgba(255,255,255,.85); }
+.lines { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #2F4A50; }
 `;
 
 export function createToast(options: ToastOptions) {

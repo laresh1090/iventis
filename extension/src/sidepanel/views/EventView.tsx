@@ -9,6 +9,8 @@
  * Once live, "Bring in guests" reads the platform's attendee list back into
  * Iventis (two-way, D-72): the service worker opens the attendee page in a
  * background tab, and the outcome shows here (session storage, KEYS.reads).
+ *
+ * Below: the organiser's own website or form (OwnSources.tsx, D-73).
  */
 import { useEffect, useState } from "react";
 import type { SitePackSummary } from "@iventis/site-pack";
@@ -20,6 +22,7 @@ import { KEYS, readKey, type ReadJob } from "../../shared/state.ts";
 import { Button, Icon, Notice, Spinner, StatusPill } from "../../ui/components.tsx";
 import { eventDate, timeAgo, useAction, useStored } from "../../ui/runtime.ts";
 import { openApp } from "../App.tsx";
+import { OwnSources } from "./OwnSources.tsx";
 
 export function EventView({ event: given, onBack, canList }: { event: ExtensionEvent; onBack: () => void; canList: boolean }) {
   const [sites, setSites] = useState<SitePackSummary[] | null>(null);
@@ -140,6 +143,7 @@ export function EventView({ event: given, onBack, canList }: { event: ExtensionE
           );
         })}
       </section>
+      <OwnSources event={event} canList={canList} />
       <p className="small muted">
         Iventis fills the platform's form for you. You check it and press Publish there yourself. Once it's live, Iventis brings the people who book there
         into your guest list.

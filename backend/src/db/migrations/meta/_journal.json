@@ -71,6 +71,20 @@
       "when": 1797952013315,
       "tag": "0009_attendees_read_back",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798009287154,
+      "tag": "0010_own_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798029228200,
+      "tag": "0011_pack_checks",
+      "breakpoints": true
     }
   ]
 }

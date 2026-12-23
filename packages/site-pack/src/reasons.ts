@@ -8,6 +8,8 @@ export const CHECK_REASONS = {
   "option-not-found": "The platform's list has no matching option.",
   "menu-not-opened": "The dropdown didn't open.",
   "rejected": "The platform didn't accept the value.",
+  "file-unavailable": "Iventis couldn't get the picture to upload. Add it yourself.",
+  "changed": "This box changed since Iventis learned the page, so Iventis stopped here. Fill the rest yourself.",
   error: "Something went wrong filling this box.",
 } as const;
 export type CheckReason = keyof typeof CHECK_REASONS;

@@ -30,7 +30,8 @@ export function packForUrl<P extends Pick<SitePack, "hosts">>(packs: P[], url: s
 }
 
 /** Chrome match patterns for the pack's hosts, for asking the organiser's permission: "https://*.eventbrite.com/*". */
-export function hostPermissions(pack: Pick<SitePack, "hosts" | "startUrl">): string[] {
+export function hostPermissions(pack: Pick<SitePack, "hosts" | "startUrl"> & { fileHosts?: string[] }): string[] {
   const scheme = new URL(pack.startUrl).protocol === "http:" ? "http" : "https";
-  return pack.hosts.map((h) => `${scheme}://${h}/*`);
+  // Export files kept elsewhere (cloud storage) are always fetched over https.
+  return [...pack.hosts.map((h) => `${scheme}://${h}/*`), ...(pack.fileHosts ?? []).map((h) => `https://${h}/*`)];
 }

@@ -10,13 +10,18 @@ import { can as roleCan } from "@iventis/backend/auth/permissions";
 import { getEvent } from "@iventis/backend/services/events";
 import { guestsBySource, listGuests } from "@iventis/backend/services/guests";
 import { eventPayments } from "@iventis/backend/services/payments";
-import { eventListings } from "@iventis/backend/services/extension";
+import { eventListings, listSites } from "@iventis/backend/services/extension";
 import { eventPlatformAttendees } from "@iventis/backend/services/attendees";
+import { listOwnSources } from "@iventis/backend/services/own-sources";
+import type { OwnSourceDto } from "@iventis/backend/schemas/own-source";
 import type { ListingDto, PlatformAttendeeDto } from "@iventis/backend/schemas/extension";
 import { getById as getWorkspace } from "@iventis/backend/services/workspaces";
+import { OpenExtension } from "@/components/app/extension";
 import { GuestsSection } from "@/components/app/guests";
+import { OwnForms } from "@/components/app/own-forms";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
+import { PLATFORM_MARKS, platformMark, timeAgo } from "@/lib/platforms";
 import { requireWorkspace } from "@/lib/workspace";
 import { CopyButton } from "@/components/ui/toast";
 import { env } from "@iventis/backend/env";
@@ -51,19 +56,23 @@ async function EventDetail({ params }: Params) {
     throw err;
   });
   if (!event) notFound();
-  const [workspace, guests, bySource, online, listings, booked] = await Promise.all([
+  const [workspace, guests, bySource, online, listings, booked, own] = await Promise.all([
     getWorkspace(ctx.workspace.id),
     listGuests(ctx, event.id, { limit: 25, status: "registered" }),
     guestsBySource(ctx, event.id),
     eventPayments(ctx, event.id),
     eventListings(ctx, event.id),
     eventPlatformAttendees(ctx, event.id),
+    listOwnSources(ctx, event.id),
   ]);
+  // Platforms the extension can list on (published site packs)
+  const listable = new Set((await listSites()).map((s) => s.id));
   const roles = ctx.workspace.roles;
   const can = {
     write: roleCan(roles, { guest: ["write"] }),
     import: roleCan(roles, { guest: ["import"] }),
     export: roleCan(roles, { guest: ["export"] }),
+    list: roleCan(roles, { listing: ["write"] }),
   };
   return (
     <Detail
@@ -73,20 +82,14 @@ async function EventDetail({ params }: Params) {
       bySource={bySource}
       online={online}
       listings={listings}
+      listable={listable}
       booked={booked}
+      own={own}
       can={can}
     />
   );
 }
 
-const PLATFORM_ROW: Record<string, { name: string; className: string; content: React.ReactNode }> = {
-  eventbrite: { name: "Eventbrite", className: "bg-[#F05537] text-xs font-bold", content: "eb" },
-  luma: { name: "Luma", className: "bg-forest-950 text-xs font-bold", content: "lu" },
-  meetup: { name: "Meetup", className: "bg-[#ED1C40]", content: <i className="fa-brands fa-meetup" /> },
-  linkedin: { name: "LinkedIn", className: "bg-[#0A66C2]", content: <i className="fa-brands fa-linkedin-in" /> },
-  eventio: { name: "Event.io", className: "bg-[#6D28D9] text-xs font-bold", content: "ei" },
-  practice: { name: "Practice platform", className: "bg-[#3B1F8E]", content: <i className="fa-regular fa-flask" /> },
-};
 
 /** A listing's state, as the listings table shows it. */
 const LISTING_STATUS = {
@@ -101,14 +104,6 @@ const BOOKING_STATUS = {
   refunded: "bg-gold-100 text-gold-700",
 } as const;
 
-/** "just now", "5 min ago", "3 h ago", "2 days ago". */
-function timeAgo(iso: string): string {
-  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
-}
 
 const hostOf = (url: string) => {
   try {
@@ -130,12 +125,16 @@ type DetailProps = {
   online: EventPaymentsDto;
   /** The event on other platforms (listed with the extension), with the guests read back from each. */
   listings: ListingDto[];
+  /** Platforms the extension can list on. */
+  listable: Set<string>;
   /** People who booked on other platforms, as each platform last showed them. */
   booked: PlatformAttendeeDto[];
-  can: { write: boolean; import: boolean; export: boolean };
+  /** The organiser's own websites and forms people come in from (D-73). */
+  own: OwnSourceDto[];
+  can: { write: boolean; import: boolean; export: boolean; list: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, booked, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, can }: DetailProps) {
   // Platforms ticked in the builder, then any listed without being ticked.
   const platforms = [...new Set([...e.platforms, ...listings.map((l) => l.platform)])];
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
@@ -349,9 +348,12 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, b
                     : "One event in Iventis, on your own page."}
                 </p>
               </div>
-              <Link href="/sync" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-                Sync settings
-              </Link>
+              <div className="flex shrink-0 items-center gap-3">
+                <Link href="/sync" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+                  Sync settings
+                </Link>
+                <OpenExtension eventId={e.id} />
+              </div>
             </div>
             <div className="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
               <table className="w-full min-w-[560px] text-left text-sm">
@@ -409,7 +411,7 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, b
                   </tr>
                   {platforms.map((p) => {
                     const listing = listings.find((l) => l.platform === p);
-                    const row = PLATFORM_ROW[p] ?? { name: listing?.platformName ?? p, className: "bg-ink-500 text-xs font-bold", content: p.slice(0, 2) };
+                    const row = platformMark(p, listing?.platformName);
                     const status = listing ? LISTING_STATUS[listing.status] : null;
                     const fromPlatform = listing?.guests.readAt ? listing.guests.attending : (bySource[p as keyof typeof bySource] ?? 0);
                     return (
@@ -461,6 +463,7 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, b
                           )}
                         </td>
                         <td className="py-3.5 text-right">
+                          {!listing && can.list && listable.has(p) && <OpenExtension eventId={e.id} size="sm" label={`List on ${row.name}`} />}
                           {listing?.url && (
                             <a href={listing.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the listing on ${row.name}`} className="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper">
                               <i className="fa-regular fa-arrow-up-right-from-square text-xs" />
@@ -517,7 +520,8 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, b
           initial={guests}
           can={can}
         />
-        {booked.length > 0 && <BookedElsewhere booked={booked} listings={listings} currency={e.currency} timezone={e.timezone} />}
+        <OwnForms eventId={e.id} initial={own} canManage={can.import && e.status !== "archived"} />
+        {booked.length > 0 && <BookedElsewhere booked={booked} listings={listings} own={own} currency={e.currency} timezone={e.timezone} />}
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {/* ============ <TicketBreakdown /> ============ */}
           <section id="tickets" className="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
@@ -604,24 +608,28 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, b
 }
 
 /**
- * People who booked on other platforms, as each platform last showed them
+ * People who booked on other platforms, or came in from the organiser's own
+ * websites and forms (D-73), as each last showed them
  * (read back by the extension, D-72): ticket, what they paid, when, their
  * status there and their answers to the organiser's questions. Attending
  * ones are also on the guest list above.
  */
-function BookedElsewhere({ booked, listings, currency, timezone }: { booked: PlatformAttendeeDto[]; listings: ListingDto[]; currency: string; timezone: string }) {
+function BookedElsewhere({ booked, listings, own, currency, timezone }: { booked: PlatformAttendeeDto[]; listings: ListingDto[]; own: OwnSourceDto[]; currency: string; timezone: string }) {
   const SHOW = 12;
-  const name = (platform: string) => PLATFORM_ROW[platform]?.name ?? listings.find((l) => l.platform === platform)?.platformName ?? platform;
+  const name = (b: PlatformAttendeeDto) =>
+    b.ownSourceId
+      ? (own.find((o) => o.id === b.ownSourceId)?.name ?? "Your own form")
+      : (PLATFORM_MARKS[b.platform]?.name ?? listings.find((l) => l.platform === b.platform)?.platformName ?? b.platform);
   const when = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(iso));
   return (
     <section id="booked" className="mt-6 scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-forest-900">
-            Booked on other platforms
+            Booked elsewhere
           </h2>
           <p className="text-sm text-ink-500">
-            Read back by the Iventis extension: {booked.filter((b) => b.status === "attending").length} attending,{" "}
+            From other platforms and your own forms: {booked.filter((b) => b.status === "attending").length} attending,{" "}
             {booked.filter((b) => b.status !== "attending").length} cancelled or refunded. Attending people are on your guest list and can be checked in.
           </p>
         </div>
@@ -631,7 +639,7 @@ function BookedElsewhere({ booked, listings, currency, timezone }: { booked: Pla
           <thead className="text-xs uppercase tracking-wider text-ink-500">
             <tr className="border-b border-ink-100">
               <th className="pb-3 font-medium">Person</th>
-              <th className="pb-3 font-medium">Platform</th>
+              <th className="pb-3 font-medium">Where</th>
               <th className="pb-3 font-medium">Ticket</th>
               <th className="pb-3 font-medium">Paid</th>
               <th className="pb-3 font-medium">Booked</th>
@@ -646,7 +654,7 @@ function BookedElsewhere({ booked, listings, currency, timezone }: { booked: Pla
                   <b className="block text-forest-900">{b.name}</b>
                   <span className="text-xs text-ink-500">{b.email}{b.phone ? ` · ${b.phone}` : ""}</span>
                 </td>
-                <td className="py-3 text-ink-700">{name(b.platform)}</td>
+                <td className="py-3 text-ink-700">{name(b)}</td>
                 <td className="py-3 text-ink-700">{b.ticket ?? "—"}</td>
                 <td className="py-3 text-ink-700">{b.amountPaidMinor === null ? "—" : money(b.amountPaidMinor, b.currency ?? currency)}</td>
                 <td className="py-3 text-ink-700">{b.orderedAt ? when(b.orderedAt) : "—"}</td>

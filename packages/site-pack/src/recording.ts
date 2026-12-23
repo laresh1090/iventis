@@ -107,11 +107,12 @@ const GUESSES: Array<{ label: RegExp; source: string; transform?: Transform[] }>
   { label: /quantity|capacity|available|how many|number of tickets/i, source: "tickets.0.capacity" },
   { label: /website|external link|event (url|link)|registration (url|link)/i, source: "event.pageUrl" },
   { label: /organi[sz]er( name)?|host(ed)? by/i, source: "organiser.name" },
+  { label: /image|photo|picture|cover|banner|flyer/i, source: "event.coverUrl" },
 ];
 
 const FILLABLE: Partial<Record<RecordedKind, InputKind>> = {
   text: "text", number: "text", email: "text", url: "text", tel: "text", textarea: "textarea", select: "select",
-  radio: "radio", checkbox: "checkbox", date: "date", time: "time", richtext: "richtext", combobox: "combobox",
+  radio: "radio", checkbox: "checkbox", date: "date", time: "time", richtext: "richtext", combobox: "combobox", file: "file",
 };
 
 export type PackDraft = {

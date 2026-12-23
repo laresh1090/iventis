@@ -10,6 +10,8 @@ import { z } from "zod";
 /** Where a guest came from, with the label the pages show. */
 export const GUEST_SOURCES = {
   page: "Your page",
+  // The organiser's own website or form, brought in by the extension or the form link (D-73)
+  own_form: "Your own form",
   eventbrite: "Eventbrite",
   luma: "Luma",
   meetup: "Meetup",
@@ -29,7 +31,7 @@ const ORGANISER_SOURCES = ["manual", "walk_in", "import", "eventbrite", "luma", 
 
 /** A site pack's platform id as a guest source, or null when Iventis has no source for it yet (add it to GUEST_SOURCES). */
 export function platformSource(platform: string): GuestSource | null {
-  return Object.hasOwn(GUEST_SOURCES, platform) && !["page", "manual", "import", "walk_in"].includes(platform) ? (platform as GuestSource) : null;
+  return Object.hasOwn(GUEST_SOURCES, platform) && !["page", "own_form", "manual", "import", "walk_in"].includes(platform) ? (platform as GuestSource) : null;
 }
 
 /** At most this many rows per CSV import. */

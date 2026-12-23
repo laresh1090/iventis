@@ -519,6 +519,7 @@ function RegistrationsChart({ perDay, total, range }: { perDay: DashboardDto["pe
 
 const SOURCE_ICON: Record<GuestSource, ReactNode> = {
   page: <i className="fa-regular fa-globe w-4 text-ink-500" />,
+  own_form: <i className="fa-regular fa-inbox w-4 text-ink-500" />,
   eventbrite: <span className="w-4 text-center text-[10px] font-bold text-ink-500">eb</span>,
   luma: <span className="w-4 text-center text-[10px] font-bold text-ink-500">lu</span>,
   meetup: <i className="fa-brands fa-meetup w-4 text-ink-500" />,

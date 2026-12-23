@@ -11,6 +11,10 @@
  *                          connect script only accepts it from this origin.
  *   <BrowserSettings />    Settings > Browser extension: the connected browsers,
  *                          each with Disconnect (the token stops working at once).
+ *   <OpenExtension />      "Open the extension" on an event: asks the extension
+ *                          (window.postMessage "open-panel") to open its side
+ *                          panel on this event. Without the extension (no
+ *                          "hello"), it leads to /extension/connect instead.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,16 +28,16 @@ const FROM_APP = "iventis-app";
 const FROM_EXTENSION = "iventis-extension";
 
 type Hello = { version: string; connected: boolean; workspace: string | null; user: string | null };
-type Found = { state: "looking" } | { state: "missing" } | ({ state: "found" } & Hello);
+export type Found = { state: "looking" } | { state: "missing" } | ({ state: "found" } & Hello);
 
 const message = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
 
-function postToExtension(data: Record<string, unknown>) {
+export function postToExtension(data: Record<string, unknown>) {
   window.postMessage({ source: FROM_APP, ...data }, window.location.origin);
 }
 
 /** Listens for the extension's messages on this page; the handler gets only real ones. */
-function useExtensionMessages(handler: (data: Record<string, unknown>) => void) {
+export function useExtensionMessages(handler: (data: Record<string, unknown>) => void) {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== window || e.origin !== window.location.origin) return;
@@ -46,7 +50,7 @@ function useExtensionMessages(handler: (data: Record<string, unknown>) => void) 
 }
 
 /** "Chrome on Windows", "Edge on macOS"… for the browsers list. */
-function browserLabel(): string {
+export function browserLabel(): string {
   const ua = navigator.userAgent;
   const name = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Brave/.test(ua) ? "Brave" : /Chrome\//.test(ua) ? "Chrome" : "Browser";
   const os = /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : null;
@@ -204,6 +208,70 @@ export function ConnectExtension({ workspace, user }: { workspace: string; user:
 function when(iso: string | null): string {
   if (!iso) return "Not used yet";
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
+
+/**
+ * Is the extension installed here, and connected? Asks it ("ping") a few
+ * times over about 2.5 seconds; it answers "hello". Also shows its
+ * "panel-failed" message as a toast.
+ */
+export function useExtensionPresence(): Found {
+  const [found, setFound] = useState<Found>({ state: "looking" });
+  const [handler] = useState(() => (data: Record<string, unknown>) => {
+    if (data.type === "hello") setFound({ state: "found", ...(data as unknown as Hello) });
+    if (data.type === "panel-failed") toast(String(data.message ?? "The extension couldn’t open."));
+  });
+  useExtensionMessages(handler);
+
+  useEffect(() => {
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      postToExtension({ type: "ping" });
+      if (tries >= 6) {
+        clearInterval(timer);
+        setFound((f) => (f.state === "looking" ? { state: "missing" } : f));
+      }
+    }, 400);
+    postToExtension({ type: "ping" });
+    return () => clearInterval(timer);
+  }, []);
+  return found;
+}
+
+/**
+ * One button that opens the extension's side panel on this event. The page
+ * can't open an extension itself: the extension's script on this page passes
+ * the click on, and Chrome opens the panel because the organiser clicked.
+ */
+export function OpenExtension({
+  eventId,
+  className = "",
+  label = "Open the extension",
+  size = "md",
+}: {
+  eventId: string;
+  className?: string;
+  label?: string;
+  size?: "sm" | "md";
+}) {
+  const found = useExtensionPresence();
+
+  const base = `inline-flex items-center gap-2 rounded-full font-semibold ${size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-4 text-sm"} ${className}`;
+  if (found.state === "found" && found.connected) {
+    return (
+      <button type="button" onClick={() => postToExtension({ type: "open-panel", eventId })} className={`${base} bg-forest-900 text-white hover:bg-forest-800`}>
+        <i className="fa-solid fa-puzzle-piece text-gold-400" />
+        {label}
+      </button>
+    );
+  }
+  return (
+    <Link href="/extension/connect" className={`${base} bg-white text-forest-900 ring-1 ring-forest-900/15 hover:bg-paper`}>
+      <i className="fa-solid fa-puzzle-piece" />
+      {found.state === "found" ? "Connect the extension" : found.state === "looking" ? "Extension" : "Get the extension"}
+    </Link>
+  );
 }
 
 export function BrowserSettings({ initial }: { initial: BrowserDto[] }) {

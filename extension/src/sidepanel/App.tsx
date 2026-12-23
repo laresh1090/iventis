@@ -10,7 +10,7 @@
  * Everything shown comes from chrome.storage (written by the service
  * worker), so the panel always matches what's happening in the tabs.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { send } from "../shared/messages.ts";
 import { DEFAULT_SETTINGS, KEYS, type Connection, type Job, type RecordingState, type Settings } from "../shared/state.ts";
 import { Icon, TopBar } from "../ui/components.tsx";
@@ -30,6 +30,16 @@ export function App() {
   const tab = useActiveTab();
   const [event, setEvent] = useState<ExtensionEvent | null>(null);
   const [showRecorder, setShowRecorder] = useState(false);
+  // "Open the extension" on an event in the web app: show that event (once), then forget the request.
+  const panelEvent = useStored<string | null>("session", KEYS.panelEvent, null);
+  useEffect(() => {
+    if (!panelEvent || !connection) return;
+    void chrome.storage.session.remove(KEYS.panelEvent);
+    setShowRecorder(false);
+    send<ExtensionEvent[]>({ type: "events:list" })
+      .then((events) => setEvent(events.find((e) => e.id === panelEvent) ?? null))
+      .catch(() => {});
+  }, [panelEvent, connection]);
 
   const job = tab ? jobs[tab.id] : undefined;
   // The recorder shows while this tab is being recorded, or a finished recording waits to be uploaded.

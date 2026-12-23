@@ -8,12 +8,14 @@ import {
   attendeeRecordSchema,
   attendeesUrl,
   currencyOf,
+  hostPermissions,
   parseCsv,
   parseMoneyMinor,
   parseWhen,
   rowsFromCsv,
   sitePackSchema,
   statusOf,
+  summarizePack,
   toAttendees,
   type SitePackInput,
 } from "../src/index.ts";
@@ -137,5 +139,27 @@ describe("the attendees rule in a pack", () => {
     expect(issues({ ...attendees, table: { row: "tr", cells: { name: {} } } })).toContain("Map the email cell.");
     expect(issues({ ...attendees, urlTemplate: "https://evil.test/{{id}}" })).toContain("attendees.urlTemplate is not on one of the pack's hosts.");
     expect(issues({ urlTemplate: attendees.urlTemplate, page: attendees.page })).toContain("Give export, table, or both.");
+    expect(issues({ ...attendees, export: { columns: { email: "^email" } } })).toContain("Give the export's link or the buttons to press (run).");
+  });
+
+  it("takes an export made by buttons (Eventbrite), its file hosts, and leaves the platform's own columns out of the answers", () => {
+    const pack = sitePackSchema.parse({
+      ...base,
+      attendees: {
+        ...attendees,
+        export: {
+          run: { clicks: [{ testId: "export-button" }, { selector: "button.submit" }] },
+          fileHosts: ["files.demo-storage.test"],
+          columns: { email: "^attendee email$", ref: "^barcode" },
+          answers: "rest",
+          ignore: ["^event name$", "^seating"],
+        },
+        absentMeansCancelled: true,
+      },
+    });
+    expect(summarizePack(pack).fileHosts).toEqual(["files.demo-storage.test"]);
+    expect(hostPermissions(summarizePack(pack))).toEqual(["https://*.demo.test/*", "https://files.demo-storage.test/*"]);
+    const raws = rowsFromCsv("Barcode,Attendee email,Event name,Seating location 1,Company\n1,a@x.com,Demo night,,Paystack", pack.attendees!.export!);
+    expect(raws[0]!.answers).toEqual({ Company: "Paystack" });
   });
 });

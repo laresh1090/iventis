@@ -120,7 +120,8 @@ export async function startRead(eventId: string, eventTitle: string, platform: s
   const p = await pack(platform);
   if (!p.attendees) throw new Error(`Iventis can't read guests from ${p.name} yet.`);
   // The side panel asked for this permission before sending the message (it must come from a click).
-  if (!(await chrome.permissions.contains({ origins: hostPermissions(p) }))) throw new Error(`Allow Iventis to work on ${p.name} first.`);
+  const origins = hostPermissions({ ...p, fileHosts: p.attendees.export?.fileHosts });
+  if (!(await chrome.permissions.contains({ origins }))) throw new Error(`Allow Iventis to work on ${p.name} first.`);
   const listings = await api<Array<{ platform: string; status: ListingStatus; externalId: string | null }>>(`/events/${eventId}/listings`);
   const listing = listings.find((l) => l.platform === platform);
   if (!listing || listing.status !== "live") throw new Error(`List the event on ${p.name} first.`);
@@ -132,6 +133,54 @@ export async function startRead(eventId: string, eventTitle: string, platform: s
   await putRead(newJob(p, eventId, eventTitle, listing.externalId, tab.id, "button", true));
   await chrome.tabs.update(tab.id, { url: attendeesUrl(p.attendees, listing.externalId) });
   return { tabId: tab.id };
+}
+
+/** At most this many attendee pages open at once for "Sync everything now". */
+export const MAX_READS_AT_ONCE = 5;
+
+export type AllReadsResult = {
+  /** Reads started, each in a background tab. */
+  started: number;
+  /** Already being read. */
+  busy: number;
+  /** Live listings left for later (more than MAX_READS_AT_ONCE). */
+  waiting: number;
+  /** Platforms the organiser hasn't allowed Iventis on yet (the permission needs a click inside the extension). */
+  needsPermission: string[];
+};
+
+/**
+ * "Sync everything now" on the web app's Sync page: starts a read of every
+ * live listing on every platform that can be read, at most
+ * MAX_READS_AT_ONCE at a time. A platform Iventis isn't allowed on is skipped
+ * and named (Chrome asks for that permission only from a click inside the
+ * extension, not from a web page).
+ */
+export async function startAllReads(): Promise<AllReadsResult> {
+  const result: AllReadsResult = { started: 0, busy: 0, waiting: 0, needsPermission: [] };
+  const reads = await getReads();
+  for (const site of (await sites()).filter((s) => s.readsGuests)) {
+    // Fresh, not cached: the organiser may have just published a listing.
+    const live = await api<LiveListing[]>(`/extension/listings?platform=${encodeURIComponent(site.id)}`);
+    if (!live.length) continue;
+    const p = await pack(site.id);
+    const origins = hostPermissions({ ...p, fileHosts: p.attendees?.export?.fileHosts });
+    if (!(await chrome.permissions.contains({ origins }))) {
+      result.needsPermission.push(p.name);
+      continue;
+    }
+    for (const l of live) {
+      if (reads[readKey(l.eventId, p.id)]?.status === "reading") {
+        result.busy += 1;
+      } else if (result.started >= MAX_READS_AT_ONCE) {
+        result.waiting += 1;
+      } else {
+        await startRead(l.eventId, l.eventTitle, p.id);
+        result.started += 1;
+      }
+    }
+  }
+  return result;
 }
 
 /**
@@ -185,10 +234,20 @@ export async function readerResult(tabId: number, attendees: AttendeeRecord[], s
   try {
     const total: ReadSummary = { received: 0, newGuests: 0, alreadyGuests: 0, cancelled: 0, keptOnList: 0, newContacts: 0, skipped, method, pages, guests: { attending: 0, cancelled: 0, refunded: 0, paidMinor: 0, currency: null, readAt: null } };
     // An empty list is still sent once: it records that the list was read.
+    // A complete export of attending people only (Eventbrite): the last part carries every ref read,
+    // so Iventis can tell who is no longer there (cancelled). Never for a table read or an empty file.
+    const complete = method === "export" && job.rule.absentMeansCancelled === true && attendees.length > 0;
     for (let i = 0; i === 0 || i < attendees.length; i += PART) {
+      const last = i + PART >= attendees.length;
       const part = await api<SaveAttendeesResult>(`/extension/events/${job.eventId}/listings/${job.platform}/attendees`, {
         method: "POST",
-        body: { packVersion: job.packVersion, attendees: attendees.slice(i, i + PART), skipped: i === 0 ? skipped : 0, via: job.via },
+        body: {
+          packVersion: job.packVersion,
+          attendees: attendees.slice(i, i + PART),
+          skipped: i === 0 ? skipped : 0,
+          via: job.via,
+          ...(complete && last ? { attendingRefs: attendees.filter((a) => a.status === "attending").map((a) => a.ref) } : {}),
+        },
       });
       for (const k of ["received", "newGuests", "alreadyGuests", "cancelled", "keptOnList", "newContacts"] as const) total[k] += part[k];
       total.guests = part.guests;

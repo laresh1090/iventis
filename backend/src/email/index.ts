@@ -8,7 +8,8 @@ import { db } from "../db/client.ts";
 import { emailOutbox } from "../db/schema/email.ts";
 import { env } from "../env.ts";
 
-export type EmailKind = "magic_link" | "reset_password" | "invitation" | "ticket" | "refund";
+/** pack_check: a warning to the Iventis team from the nightly checks (TEAM_ALERT_EMAIL), not to organisers. */
+export type EmailKind = "magic_link" | "reset_password" | "invitation" | "ticket" | "refund" | "pack_check";
 
 export type Email = {
   kind: EmailKind;

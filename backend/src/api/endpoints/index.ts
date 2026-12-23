@@ -9,10 +9,13 @@ import * as events from "./events.ts";
 import * as extension from "./extension.ts";
 import * as files from "./files.ts";
 import * as guests from "./guests.ts";
+import * as own from "./own-sources.ts";
+import { packCheckPlan, packCheckReport } from "./pack-checks.ts";
 import { getMe } from "./me.ts";
 import * as pages from "./pages.ts";
 import * as payments from "./payments.ts";
 import { health } from "./system.ts";
+import { syncOverview } from "./sync.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
 
 export const endpoints = {
@@ -80,8 +83,18 @@ export const endpoints = {
   saveListing: extension.saveListing,
   eventListings: extension.eventListings,
   listingActivity: extension.listingActivity,
+  syncOverview,
+  packCheckPlan,
+  packCheckReport,
   uploadRecording: extension.uploadRecording,
   saveAttendees: extension.saveAttendees,
   liveListings: extension.liveListings,
   platformAttendees: extension.platformAttendees,
+  listOwnSources: own.listOwnSources,
+  createInbox: own.createInbox,
+  deleteOwnSource: own.deleteOwnSource,
+  createOwnPage: own.createOwnPage,
+  saveOwnPeople: own.saveOwnPeople,
+  ownPages: own.ownPages,
+  receiveInbox: own.receiveInbox,
 };

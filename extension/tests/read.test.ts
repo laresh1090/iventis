@@ -125,6 +125,57 @@ describe("the export first, the table as the fallback", () => {
   });
 });
 
+describe("an export made by buttons (Eventbrite)", () => {
+  const eventbrite = sitePackSchema.parse(JSON.parse(readFileSync(resolve(import.meta.dirname, "../../backend/site-packs/eventbrite.json"), "utf8"))).attendees!;
+  const csv =
+    "Order ID,Order date,Attendee first name,Attendee last name,Attendee email,Phone number,Event name,Ticket type,Currency,Ticket price,Barcode number,Seating location 1,Guest,What do you build?\n" +
+    "15412089583,2026-07-30 23:23:41,Ada,Obi,ada@example.com,,The Creative Founder's Circle,General Admission,USD,0.00,1541208958322792773475001,,No,Fashion";
+
+  /** Eventbrite's report page: "Export" opens a drawer with CSV/XLSX and "Export CSV". */
+  function drawReport() {
+    document.body.innerHTML = `<main><button data-testid="export-button">Export</button></main>`;
+    document.querySelector("[data-testid=export-button]")!.addEventListener("click", () => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div role="dialog"><input type="radio" name="attendees-export-format" value="csv"><input type="radio" name="attendees-export-format" value="xlsx" checked>
+        <button data-heap-id="reports-attendees-export-drawer-submit">Export CSV</button></div>`,
+      );
+    });
+  }
+
+  it("presses the buttons in order while the download is caught, then reads the file", async () => {
+    drawReport();
+    const pressed: string[] = [];
+    document.addEventListener("click", (e) => pressed.push((e.target as Element).getAttribute("data-testid") ?? (e.target as Element).getAttribute("value") ?? "submit"), true);
+    const catchFile = vi.fn(async (trigger: () => Promise<void>, waitMs: number, hosts: string[]) => {
+      await trigger();
+      expect([waitMs, hosts]).toEqual([90_000, ["eb-reporting-export-report-data-prod.s3.amazonaws.com"]]);
+      expect((document.querySelector("input[value=csv]") as HTMLInputElement).checked).toBe(true); // CSV, not the remembered XLSX
+      return `\uFEFF${csv}`;
+    });
+    const out = await readAttendees(document, new URL("https://www.eventbrite.com/myevent/1/reports/attendees"), eventbrite, undefined, catchFile);
+    expect(pressed).toEqual(["export-button", "csv", "submit"]);
+    expect(out.method).toBe("export");
+    const { attendees } = toAttendees(out.raws, eventbrite);
+    expect(attendees).toEqual([
+      expect.objectContaining({ ref: "1541208958322792773475001", name: "Ada Obi", email: "ada@example.com", ticket: "General Admission", amountPaid: 0, currency: "USD", answers: { "What do you build?": "Fashion" } }),
+    ]);
+  });
+
+  it("says so when the export button is missing", async () => {
+    document.body.innerHTML = "<main></main>";
+    vi.useFakeTimers();
+    const pending = readAttendees(document, new URL("https://www.eventbrite.com/myevent/1/reports/attendees"), eventbrite, undefined, async (trigger) => {
+      await trigger();
+      return "";
+    });
+    const check = expect(pending).rejects.toThrow("The export button isn't on the page.");
+    await vi.advanceTimersByTimeAsync(11_000);
+    await check;
+    vi.useRealTimers();
+  });
+});
+
 describe("what the panel and the card say", () => {
   it("puts the outcome in words", () => {
     const lines = summaryLines(

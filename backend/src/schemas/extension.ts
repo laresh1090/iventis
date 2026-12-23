@@ -59,6 +59,8 @@ export const siteSummarySchema = z.object({
   internal: z.boolean(),
   /** The platform's attendee list can be read back ("Bring in guests"). */
   readsGuests: z.boolean(),
+  /** Other hosts the extension needs for reading guests (where the platform keeps export files). */
+  fileHosts: z.array(z.string()),
 });
 export type SiteSummaryDto = z.infer<typeof siteSummarySchema>;
 
@@ -177,6 +179,12 @@ export const saveAttendeesSchema = z
     skipped: z.int().min(0).max(100_000).optional(),
     /** button: the organiser pressed "Bring in guests"; auto: they opened the platform's attendee page themselves. */
     via: z.enum(["button", "auto"]).optional(),
+    /**
+     * Sent with the last part when the platform's export is complete and lists only attending people
+     * (the pack says absentMeansCancelled): every attending ref in it. Anyone Iventis saw attending on
+     * this platform who is not here has cancelled there. Never empty (an empty file cancels no one).
+     */
+    attendingRefs: z.array(z.string().min(1).max(200)).min(1).max(50_000).optional(),
   })
   .strict();
 export type SaveAttendeesInput = z.infer<typeof saveAttendeesSchema>;
@@ -215,7 +223,9 @@ export type LiveListingDto = z.infer<typeof liveListingSchema>;
 /** One person read back from a platform, for the event page. */
 export const platformAttendeeSchema = z.object({
   id: z.string(),
+  /** A site pack id, or "own_form" for the organiser's own website or form (then ownSourceId says which). */
   platform: z.string(),
+  ownSourceId: z.string().nullable(),
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),

@@ -8,7 +8,7 @@
  *
  * What it makes:
  *   background.js            the service worker (an ES module)
- *   connect.js, filler.js, reader.js, recorder.js   content scripts (each one self-contained file)
+ *   connect.js, filler.js, reader.js, own.js, recorder.js   content scripts (each one self-contained file)
  *   sidepanel.*, popup.*, options.*      the three pages (html + js + css)
  *   assets/                  fonts used by the pages
  *   icons/icon-*.png         toolbar icons, drawn here from the Iventis mark
@@ -57,6 +57,7 @@ const builds = [
       filler: "src/content/filler.ts",
       recorder: "src/content/recorder.ts",
       reader: "src/content/reader.ts",
+      own: "src/content/own.ts",
       sidepanel: "src/sidepanel/main.tsx",
       popup: "src/popup/main.tsx",
       options: "src/options/main.tsx",
@@ -81,7 +82,9 @@ const manifest = {
   version: pkg.version,
   description: "List your Iventis events on other event platforms in a few clicks. You check and publish every listing yourself.",
   minimum_chrome_version: "116",
-  permissions: ["storage", "scripting", "sidePanel"],
+  // downloads: to catch a platform's attendee export that the browser downloads (Eventbrite), read it and remove the copy.
+  // activeTab: "Bring people from this page" in the toolbar popup reads the organiser's own page without asking for the site first.
+  permissions: ["storage", "scripting", "sidePanel", "downloads", "activeTab"],
   // Development builds (app on localhost) may also use the practice platform on
   // 127.0.0.1 without asking, so it can be tested end to end.
   host_permissions: app.hostname === "localhost" ? [appPattern, "http://127.0.0.1/*"] : [appPattern],

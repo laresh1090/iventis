@@ -31,6 +31,7 @@ import {
   siteSummarySchema,
   uploadRecordingResult,
 } from "../../schemas/extension.ts";
+import { activityQuerySchema } from "../../schemas/sync.ts";
 import { z } from "zod";
 import { defineEndpoint } from "../endpoint.ts";
 
@@ -185,10 +186,12 @@ export const listingActivity = defineEndpoint({
   id: "listings.activity",
   method: "GET",
   path: "/listings/activity",
-  summary: "Latest listing activity in this workspace",
+  summary: "Listing activity in this workspace, newest first",
+  description: "20 rows at a time. Pass the last row's id as `before` for older rows; `kind` keeps only listing steps, guests brought in, or problems.",
   tag: "Listings",
   access: "workspace",
   permission: { listing: ["read"] },
+  query: activityQuerySchema,
   response: z.array(listingActivitySchema),
 });
 

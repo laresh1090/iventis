@@ -32,7 +32,7 @@ type Props = {
 type GuestStatusFilter = "registered" | "cancelled" | "all";
 
 const PAGE_SIZE = 25;
-const FILTER_SOURCES: GuestSource[] = ["page", "eventbrite", "luma", "meetup", "linkedin", "manual", "import", "walk_in"];
+const FILTER_SOURCES: GuestSource[] = ["page", "own_form", "eventbrite", "luma", "meetup", "linkedin", "manual", "import", "walk_in"];
 
 export function GuestsSection({ event, tickets, initial, can }: Props) {
   const router = useRouter();

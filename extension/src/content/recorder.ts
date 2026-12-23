@@ -29,13 +29,13 @@ function start() {
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
     .b { font: 600 13px/1.3 Roboto, "Segoe UI", system-ui, sans-serif; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px;
-      background: #0C3130; color: #fff; box-shadow: 0 12px 30px -12px rgba(6,32,31,.7); }
-    .dot { color: #ef4444; display: grid; place-items: center; padding-left: 6px; animation: blink 1.4s ease-in-out infinite; }
+      background: #fff; color: #0C3130; box-shadow: 0 12px 30px -12px rgba(6,32,31,.35), 0 0 0 1px rgba(12,49,48,.1); }
+    .dot { color: #A12A2A; display: grid; place-items: center; padding-left: 6px; animation: blink 1.4s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-    button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.1); }
-    button:hover, button:focus-visible { background: rgba(255,255,255,.18); }
-    .count { padding: 0 6px; color: rgba(255,255,255,.75); font-weight: 500; }
+    button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 999px; background: #F5F1E8; }
+    button:hover, button:focus-visible { background: #ECE5D6; }
+    .count { padding: 0 6px; color: #5D7275; font-weight: 500; }
   </style>
   <div class="b" role="region" aria-label="Iventis recorder">
     <span class="dot">${iconSvg("record", 12)}</span><span>Recording</span><span class="count" aria-live="polite"></span>

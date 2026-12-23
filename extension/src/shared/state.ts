@@ -10,6 +10,9 @@
  *     job:<tabId>  the pack and listing source for that tab's job (read by the service worker only)
  *     reads        guests being read back, or last read, per event and platform:
  *                  { ["<eventId>:<platform>"]: ReadJob } (two-way, D-72)
+ *     own          reads of the organiser's own pages (their website's list, a
+ *                  Google Sheet), last one per own source: { [sourceId]: OwnRead } (D-73)
+ *     ownPick      tabs where the organiser is teaching Iventis a list: { [tabId]: OwnPick }
  *     cache        site packs and live listings, kept a few minutes so noticing
  *                  an attendee page doesn't call Iventis on every page load
  *
@@ -17,8 +20,8 @@
  * they change (useStored in ui/runtime.ts). Content scripts can't read
  * session storage; they ask the service worker instead.
  */
-import type { AttendeesRule, FillReport, ListingSource, Recording, SitePack, SitePackSummary } from "@iventis/site-pack";
-import type { ListingGuests, LiveListing, SaveAttendeesResult } from "./api-types.ts";
+import type { AttendeesRule, FillReport, ListingSource, OwnList, Recording, SitePack, SitePackSummary } from "@iventis/site-pack";
+import type { ListingGuests, LiveListing, OwnPage, SaveAttendeesResult } from "./api-types.ts";
 
 export type Connection = {
   token: string;
@@ -98,11 +101,33 @@ export type ReadJob = {
   error: string | null;
 };
 
+/** Reading one of the organiser's own pages (D-73): first time (taught), "Bring in again", or when they open it. */
+export type OwnRead = {
+  sourceId: string;
+  name: string;
+  eventId: string;
+  eventTitle: string;
+  url: string;
+  reader: OwnList;
+  tabId: number;
+  via: "first" | "button" | "auto";
+  openedTab: boolean;
+  status: "reading" | "done" | "failed";
+  startedAt: string;
+  finishedAt: string | null;
+  result: ReadSummary | null;
+  error: string | null;
+};
+
+/** A tab where the organiser is teaching Iventis a list; eventId null = they pick the event on the page. */
+export type OwnPick = { eventId: string | null; eventTitle: string | null };
+
 /** Short-lived copies of what Iventis said, by when they were fetched (ms). */
 export type Cache = {
   sites?: { at: number; data: SitePackSummary[] };
   packs?: Record<string, { at: number; data: SitePack }>;
   live?: Record<string, { at: number; data: LiveListing[] }>;
+  own?: { at: number; data: OwnPage[] };
 };
 
 export type RecordingState = {
@@ -118,7 +143,11 @@ export const KEYS = {
   jobs: "jobs",
   jobData: (tabId: number) => `job:${tabId}`,
   reads: "reads",
+  own: "own",
+  ownPick: "ownPick",
   cache: "cache",
+  /** The event the web app's "Open the extension" asked the side panel to show (session storage). */
+  panelEvent: "panelEvent",
 } as const;
 
 export async function getConnection(): Promise<Connection | null> {

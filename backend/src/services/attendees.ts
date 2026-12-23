@@ -32,6 +32,7 @@ import { errors } from "../api/errors.ts";
 import { db } from "../db/client.ts";
 import { events, listingActivity, listings, platformAttendees, registrations, ticketTypes } from "../db/schema/index.ts";
 import { newId } from "../lib/id.ts";
+import type { AttendeeRecord } from "@iventis/site-pack";
 import type {
   ListingGuestsDto,
   LiveListingDto,
@@ -39,9 +40,10 @@ import type {
   SaveAttendeesInput,
   SaveAttendeesResult,
 } from "../schemas/extension.ts";
-import { platformSource } from "../schemas/guest.ts";
+import { platformSource, type GuestSource } from "../schemas/guest.ts";
 import { findEventRow } from "./events.ts";
-import { register } from "./guests.ts";
+import { register, type AddedBy } from "./guests.ts";
+import type { EventRow, Tx } from "./events.ts";
 import { upsertContacts } from "./people.ts";
 import { findPack } from "./packs.ts";
 
@@ -72,7 +74,7 @@ export async function guestsByListing(listingRows: Array<{ id: string; attendees
     .where(inArray(platformAttendees.listingId, listingRows.map((l) => l.id)))
     .groupBy(platformAttendees.listingId, platformAttendees.status);
   for (const r of rows) {
-    const g = out.get(r.listingId)!;
+    const g = out.get(r.listingId!)!;
     if (r.status === "attending") Object.assign(g, { attending: r.n, paidMinor: r.paid, currency: r.currency });
     if (r.status === "cancelled") g.cancelled = r.n;
     if (r.status === "refunded") g.refunded = r.n;
@@ -119,6 +121,181 @@ function activityLine(r: SaveAttendeesResult, platformName: string, skipped: num
   return `Brought in from ${platformName}: ${parts.join(", ")}${skip}`;
 }
 
+/** Where bookings are kept: one platform listing, or one of the organiser's own websites or forms (D-73). */
+export type BookingOwner =
+  | { listingId: string; ownSourceId?: undefined; platform: string; source: GuestSource }
+  | { ownSourceId: string; listingId?: undefined; platform: "own_form"; source: "own_form" };
+
+const ownedBy = (owner: BookingOwner) =>
+  owner.listingId !== undefined ? eq(platformAttendees.listingId, owner.listingId) : eq(platformAttendees.ownSourceId, owner.ownSourceId);
+
+export type BookingCounts = Omit<SaveAttendeesResult, "guests">;
+
+/**
+ * Steps 1 to 4 at the top of this file, for people read from one place (a
+ * platform listing, or an organiser's own website or form). `people` must
+ * have one entry per ref. Returns what changed.
+ */
+export async function applyBookings(tx: Tx, by: AddedBy, event: EventRow, owner: BookingOwner, people: AttendeeRecord[], now: Date): Promise<BookingCounts> {
+  const result: BookingCounts = { received: people.length, newGuests: 0, alreadyGuests: 0, cancelled: 0, keptOnList: 0, newContacts: 0 };
+  if (!people.length) return result;
+  const { source } = owner;
+  const before = new Map(
+    (
+      await tx
+        .select()
+        .from(platformAttendees)
+        .where(and(ownedBy(owner), inArray(platformAttendees.ref, people.map((p) => p.ref))))
+    ).map((r) => [r.ref, r]),
+  );
+
+  // 1. Everyone becomes a contact (cancelled bookings too: they are still people who wanted to come).
+  //    One entry per email: a person with two bookings is one contact (the first phone number seen is kept).
+  const byEmail = new Map<string, { email: string; name: string; phone: string | null }>();
+  for (const p of people) {
+    const seen = byEmail.get(p.email);
+    if (!seen) byEmail.set(p.email, { email: p.email, name: p.name, phone: p.phone });
+    else if (!seen.phone && p.phone) seen.phone = p.phone;
+  }
+  const contacts = await upsertContacts(tx, by.workspaceId, [...byEmail.values()], source);
+  result.newContacts = [...byEmail.keys()].filter((e) => contacts.get(e)?.created).length;
+  const contactOf = (email: string) => contacts.get(email)!.id;
+
+  // 2. Attending people who are new, or were cancelled before, go on the guest list.
+  const tickets = await tx.select().from(ticketTypes).where(eq(ticketTypes.eventId, event.id)).orderBy(asc(ticketTypes.position));
+  const byName = new Map(tickets.map((t) => [ticketKey(t.name), t.id]));
+  const ticketFor = (name: string | null) => (name ? byName.get(ticketKey(name)) : undefined) ?? (tickets.length === 1 ? tickets[0]!.id : null);
+  const joining = people.filter((p) => {
+    const was = before.get(p.ref);
+    return p.status === "attending" && (!was || was.status !== "attending" || !was.registrationId);
+  });
+  const added = await register(
+    tx,
+    by,
+    event,
+    [...new Map(joining.map((p) => [contactOf(p.email), { contactId: contactOf(p.email), ticketTypeId: ticketFor(p.ticket) }])).values()],
+    source,
+  );
+  result.newGuests = added.size;
+  result.alreadyGuests = new Set(joining.map((p) => contactOf(p.email)).filter((id) => !added.has(id))).size;
+
+  // The guest (registration) of each person, whoever added them.
+  const contactIds = [...new Set(people.map((p) => contactOf(p.email)))];
+  const regs = new Map(
+    (
+      await tx
+        .select({ id: registrations.id, contactId: registrations.contactId, source: registrations.source, status: registrations.status, checkedInAt: registrations.checkedInAt })
+        .from(registrations)
+        .where(and(eq(registrations.eventId, event.id), inArray(registrations.contactId, contactIds)))
+    ).map((r) => [r.contactId, r]),
+  );
+
+  // 3. Bookings that became cancelled or refunded take the guest off the list,
+  //    unless they still hold another booking here, came another way, or were checked in already.
+  const stillBooked = new Set(people.filter((p) => p.status === "attending").map((p) => contactOf(p.email)));
+  const leaving = people.filter((p) => p.status !== "attending" && (!before.has(p.ref) || before.get(p.ref)!.status === "attending"));
+  if (leaving.length) {
+    const otherBookings = await tx
+      .select({ contactId: platformAttendees.contactId })
+      .from(platformAttendees)
+      .where(
+        and(
+          ownedBy(owner),
+          eq(platformAttendees.status, "attending"),
+          inArray(platformAttendees.contactId, leaving.map((p) => contactOf(p.email))),
+          notInArray(platformAttendees.ref, people.map((p) => p.ref)),
+        ),
+      );
+    for (const r of otherBookings) stillBooked.add(r.contactId);
+  }
+  const cancelIds = new Set<string>();
+  for (const p of leaving) {
+    const reg = regs.get(contactOf(p.email));
+    if (!reg || reg.status !== "registered" || stillBooked.has(reg.contactId)) continue;
+    if (reg.source === source && !reg.checkedInAt) cancelIds.add(reg.id);
+    else if (before.get(p.ref)?.status === "attending") result.keptOnList++;
+  }
+  if (cancelIds.size) {
+    await tx.update(registrations).set({ status: "cancelled", cancelledAt: now }).where(inArray(registrations.id, [...cancelIds]));
+  }
+  result.cancelled = cancelIds.size;
+
+  // 4. The record of each booking, as the platform (or the organiser's form) last showed it.
+  const values = people.map((p) => {
+    const contactId = contactOf(p.email);
+    const reg = regs.get(contactId);
+    const linked = p.status === "attending" || (reg && cancelIds.has(reg.id)) ? (reg?.id ?? null) : (before.get(p.ref)?.registrationId ?? null);
+    return {
+      id: newId("pat"),
+      workspaceId: by.workspaceId,
+      listingId: owner.listingId ?? null,
+      ownSourceId: owner.ownSourceId ?? null,
+      eventId: event.id,
+      platform: owner.platform,
+      ref: p.ref,
+      contactId,
+      registrationId: linked,
+      email: p.email,
+      name: p.name,
+      phone: p.phone,
+      ticketName: p.ticket,
+      status: p.status,
+      amountPaidMinor: p.amountPaid,
+      currency: p.currency ?? (p.amountPaid !== null ? event.currency : null),
+      orderedAt: p.orderedAt ? new Date(p.orderedAt) : null,
+      answers: p.answers,
+      lastSeenAt: now,
+    };
+  });
+  const target = owner.listingId !== undefined ? [platformAttendees.listingId, platformAttendees.ref] : [platformAttendees.ownSourceId, platformAttendees.ref];
+  for (let i = 0; i < values.length; i += 250) {
+    await tx
+      .insert(platformAttendees)
+      .values(values.slice(i, i + 250))
+      .onConflictDoUpdate({
+        target,
+        set: {
+          contactId: sql`excluded.contact_id`,
+          registrationId: sql`excluded.registration_id`,
+          email: sql`excluded.email`,
+          name: sql`excluded.name`,
+          phone: sql`excluded.phone`,
+          ticketName: sql`excluded.ticket_name`,
+          status: sql`excluded.status`,
+          amountPaidMinor: sql`excluded.amount_paid_minor`,
+          currency: sql`excluded.currency`,
+          orderedAt: sql`excluded.ordered_at`,
+          answers: sql`excluded.answers`,
+          lastSeenAt: sql`excluded.last_seen_at`,
+          updatedAt: now,
+        },
+      });
+  }
+  return result;
+}
+
+/** The people kept for one listing or own source, as they stand now (inside the transaction, so they include its changes). */
+export async function bookingTotals(tx: Tx, owner: BookingOwner, readAt: Date | null): Promise<ListingGuestsDto> {
+  const [totals] = await tx
+    .select({
+      attending: sql<number>`count(*) filter (where ${platformAttendees.status} = 'attending')::int`,
+      cancelled: sql<number>`count(*) filter (where ${platformAttendees.status} = 'cancelled')::int`,
+      refunded: sql<number>`count(*) filter (where ${platformAttendees.status} = 'refunded')::int`,
+      paid: sql<number>`coalesce(sum(${platformAttendees.amountPaidMinor}) filter (where ${platformAttendees.status} = 'attending'), 0)::int`,
+      currency: sql<string | null>`max(${platformAttendees.currency})`,
+    })
+    .from(platformAttendees)
+    .where(ownedBy(owner));
+  return {
+    attending: totals!.attending,
+    cancelled: totals!.cancelled,
+    refunded: totals!.refunded,
+    paidMinor: totals!.paid,
+    currency: totals!.currency,
+    readAt: readAt?.toISOString() ?? null,
+  };
+}
+
 /**
  * POST /extension/events/{id}/listings/{platform}/attendees: saves the
  * people the extension read from the platform (see the top of this file).
@@ -139,142 +316,40 @@ export async function saveAttendees(ctx: WorkspaceContext, eventRef: string, pla
     if (!listing || listing.status !== "live") {
       throw errors.businessRule("listing_not_live", `Publish the event on ${pack.name} with the extension first, then bring its guests in.`);
     }
+    const owner: BookingOwner = { listingId: listing.id, platform: pack.id, source };
 
     // The same booking twice in one request: the last one wins (a later page of the list is newer).
     const people = [...new Map(input.attendees.map((a) => [a.ref, a])).values()];
-    const result: SaveAttendeesResult = { received: people.length, newGuests: 0, alreadyGuests: 0, cancelled: 0, keptOnList: 0, newContacts: 0, guests: EMPTY_GUESTS };
 
-    if (people.length) {
-      const before = new Map(
-        (
-          await tx
-            .select()
-            .from(platformAttendees)
-            .where(and(eq(platformAttendees.listingId, listing.id), inArray(platformAttendees.ref, people.map((p) => p.ref))))
-        ).map((r) => [r.ref, r]),
-      );
-
-      // 1. Everyone becomes a contact (cancelled bookings too: they are still people who wanted to come).
-      //    One entry per email: a person with two bookings is one contact (the first phone number seen is kept).
-      const byEmail = new Map<string, { email: string; name: string; phone: string | null }>();
-      for (const p of people) {
-        const seen = byEmail.get(p.email);
-        if (!seen) byEmail.set(p.email, { email: p.email, name: p.name, phone: p.phone });
-        else if (!seen.phone && p.phone) seen.phone = p.phone;
-      }
-      const contacts = await upsertContacts(tx, ctx.workspace.id, [...byEmail.values()], source);
-      result.newContacts = [...byEmail.keys()].filter((e) => contacts.get(e)?.created).length;
-      const contactOf = (email: string) => contacts.get(email)!.id;
-
-      // 2. Attending people who are new, or were cancelled before, go on the guest list.
-      const tickets = await tx.select().from(ticketTypes).where(eq(ticketTypes.eventId, event.id)).orderBy(asc(ticketTypes.position));
-      const byName = new Map(tickets.map((t) => [ticketKey(t.name), t.id]));
-      const ticketFor = (name: string | null) => (name ? byName.get(ticketKey(name)) : undefined) ?? (tickets.length === 1 ? tickets[0]!.id : null);
-      const joining = people.filter((p) => {
-        const was = before.get(p.ref);
-        return p.status === "attending" && (!was || was.status !== "attending" || !was.registrationId);
-      });
-      const added = await register(
-        tx,
-        { workspaceId: ctx.workspace.id, userId: ctx.user.id },
-        event,
-        [...new Map(joining.map((p) => [contactOf(p.email), { contactId: contactOf(p.email), ticketTypeId: ticketFor(p.ticket) }])).values()],
-        source,
-      );
-      result.newGuests = added.size;
-      result.alreadyGuests = new Set(joining.map((p) => contactOf(p.email)).filter((id) => !added.has(id))).size;
-
-      // The guest (registration) of each person, whoever added them.
-      const contactIds = [...new Set(people.map((p) => contactOf(p.email)))];
-      const regs = new Map(
-        (
-          await tx
-            .select({ id: registrations.id, contactId: registrations.contactId, source: registrations.source, status: registrations.status, checkedInAt: registrations.checkedInAt })
-            .from(registrations)
-            .where(and(eq(registrations.eventId, event.id), inArray(registrations.contactId, contactIds)))
-        ).map((r) => [r.contactId, r]),
-      );
-
-      // 3. Bookings that became cancelled or refunded on the platform take the guest off the list,
-      //    unless they still hold another booking here, came another way, or were checked in already.
-      const stillBooked = new Set(people.filter((p) => p.status === "attending").map((p) => contactOf(p.email)));
-      const leaving = people.filter((p) => p.status !== "attending" && (!before.has(p.ref) || before.get(p.ref)!.status === "attending"));
-      if (leaving.length) {
-        const otherBookings = await tx
-          .select({ contactId: platformAttendees.contactId })
-          .from(platformAttendees)
-          .where(
-            and(
-              eq(platformAttendees.listingId, listing.id),
-              eq(platformAttendees.status, "attending"),
-              inArray(platformAttendees.contactId, leaving.map((p) => contactOf(p.email))),
-              notInArray(platformAttendees.ref, people.map((p) => p.ref)),
-            ),
-          );
-        for (const r of otherBookings) stillBooked.add(r.contactId);
-      }
-      const cancelIds = new Set<string>();
-      for (const p of leaving) {
-        const reg = regs.get(contactOf(p.email));
-        if (!reg || reg.status !== "registered" || stillBooked.has(reg.contactId)) continue;
-        if (reg.source === source && !reg.checkedInAt) cancelIds.add(reg.id);
-        else if (before.get(p.ref)?.status === "attending") result.keptOnList++;
-      }
-      if (cancelIds.size) {
-        await tx.update(registrations).set({ status: "cancelled", cancelledAt: now }).where(inArray(registrations.id, [...cancelIds]));
-      }
-      result.cancelled = cancelIds.size;
-
-      // 4. The platform's own record of each booking.
-      const values = people.map((p) => {
-        const contactId = contactOf(p.email);
-        const reg = regs.get(contactId);
-        const linked = p.status === "attending" || (reg && cancelIds.has(reg.id)) ? (reg?.id ?? null) : (before.get(p.ref)?.registrationId ?? null);
-        return {
-          id: newId("pat"),
-          workspaceId: ctx.workspace.id,
-          listingId: listing.id,
-          eventId: event.id,
-          platform: pack.id,
-          ref: p.ref,
-          contactId,
-          registrationId: linked,
-          email: p.email,
-          name: p.name,
-          phone: p.phone,
-          ticketName: p.ticket,
-          status: p.status,
-          amountPaidMinor: p.amountPaid,
-          currency: p.currency ?? (p.amountPaid !== null ? event.currency : null),
-          orderedAt: p.orderedAt ? new Date(p.orderedAt) : null,
-          answers: p.answers,
-          lastSeenAt: now,
-        };
-      });
-      for (let i = 0; i < values.length; i += 250) {
+    // A complete export of attending people (Eventbrite leaves cancelled bookings out): whoever was
+    // attending here before and is missing from it has cancelled, and goes through step 3 like any
+    // cancellation (kept on the list when checked in or registered another way).
+    if (input.attendingRefs) {
+      const present = new Set([...input.attendingRefs, ...people.map((p) => p.ref)]);
+      const gone = (
         await tx
-          .insert(platformAttendees)
-          .values(values.slice(i, i + 250))
-          .onConflictDoUpdate({
-            target: [platformAttendees.listingId, platformAttendees.ref],
-            set: {
-              contactId: sql`excluded.contact_id`,
-              registrationId: sql`excluded.registration_id`,
-              email: sql`excluded.email`,
-              name: sql`excluded.name`,
-              phone: sql`excluded.phone`,
-              ticketName: sql`excluded.ticket_name`,
-              status: sql`excluded.status`,
-              amountPaidMinor: sql`excluded.amount_paid_minor`,
-              currency: sql`excluded.currency`,
-              orderedAt: sql`excluded.ordered_at`,
-              answers: sql`excluded.answers`,
-              lastSeenAt: sql`excluded.last_seen_at`,
-              updatedAt: now,
-            },
-          });
+          .select()
+          .from(platformAttendees)
+          .where(and(ownedBy(owner), eq(platformAttendees.status, "attending")))
+      ).filter((r) => !present.has(r.ref));
+      for (const r of gone) {
+        people.push({
+          ref: r.ref,
+          name: r.name,
+          email: r.email,
+          phone: r.phone,
+          ticket: r.ticketName,
+          orderedAt: r.orderedAt?.toISOString() ?? null,
+          amountPaid: r.amountPaidMinor,
+          currency: r.currency,
+          status: "cancelled",
+          answers: r.answers,
+        });
       }
     }
+
+    const counts = await applyBookings(tx, { workspaceId: ctx.workspace.id, userId: ctx.user.id }, event, owner, people, now);
+    const result: SaveAttendeesResult = { ...counts, received: new Set(input.attendees.map((a) => a.ref)).size, guests: EMPTY_GUESTS };
 
     await tx.update(listings).set({ attendeesReadAt: now }).where(eq(listings.id, listing.id));
     const line = activityLine(result, pack.name, input.skipped ?? 0);
@@ -290,25 +365,7 @@ export async function saveAttendees(ctx: WorkspaceContext, eventRef: string, pla
         actorId: ctx.user.id,
       });
     }
-    // Totals as they stand now (read inside the transaction, so they include this request).
-    const [totals] = await tx
-      .select({
-        attending: sql<number>`count(*) filter (where ${platformAttendees.status} = 'attending')::int`,
-        cancelled: sql<number>`count(*) filter (where ${platformAttendees.status} = 'cancelled')::int`,
-        refunded: sql<number>`count(*) filter (where ${platformAttendees.status} = 'refunded')::int`,
-        paid: sql<number>`coalesce(sum(${platformAttendees.amountPaidMinor}) filter (where ${platformAttendees.status} = 'attending'), 0)::int`,
-        currency: sql<string | null>`max(${platformAttendees.currency})`,
-      })
-      .from(platformAttendees)
-      .where(eq(platformAttendees.listingId, listing.id));
-    result.guests = {
-      attending: totals!.attending,
-      cancelled: totals!.cancelled,
-      refunded: totals!.refunded,
-      paidMinor: totals!.paid,
-      currency: totals!.currency,
-      readAt: now.toISOString(),
-    };
+    result.guests = await bookingTotals(tx, owner, now);
     return result;
   });
 }
@@ -316,6 +373,7 @@ export async function saveAttendees(ctx: WorkspaceContext, eventRef: string, pla
 const attendeeDto = (r: AttendeeRow): PlatformAttendeeDto => ({
   id: r.id,
   platform: r.platform,
+  ownSourceId: r.ownSourceId,
   name: r.name,
   email: r.email,
   phone: r.phone,

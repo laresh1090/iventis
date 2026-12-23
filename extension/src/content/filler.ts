@@ -12,13 +12,21 @@
  *
  * It never presses the platform's Publish button.
  */
-import type { FillReport } from "@iventis/site-pack";
+import type { Anchor, FillReport, Fingerprint } from "@iventis/site-pack";
 import { detectPage, readSuccess } from "../engine/detect.ts";
-import { findControl } from "../engine/dom.ts";
+import { findControl, isHidden } from "../engine/dom.ts";
 import { fillPage } from "../engine/fill.ts";
 import { takeFingerprint } from "../engine/fingerprint.ts";
 import { createPanel, markFields, removeMarkStyle } from "../onpage/panel.ts";
-import { send, type FillerContext, type ToContent } from "../shared/messages.ts";
+import { send, type FillerContext, type FileData, type ToContent } from "../shared/messages.ts";
+
+/** The event's cover, downloaded by the service worker (this page may not fetch from Iventis). */
+async function loadFile(url: string): Promise<File | null> {
+  const got = await send<FileData | null>({ type: "filler:file", url }).catch(() => null);
+  if (!got) return null;
+  const bytes = Uint8Array.from(atob(got.base64), (c) => c.charCodeAt(0));
+  return new File([bytes], got.name, { type: got.type });
+}
 
 declare global {
   interface Window {
@@ -39,10 +47,18 @@ async function start() {
   let busy = false;
   let stopped = false;
   let lastReport: FillReport | null = null;
+  const recorded = new Map<string, { start: Fingerprint; observed: Map<string, Pick<Anchor, "kind" | "label">> }>();
 
   const fieldElement = (field: string) => {
     const rule = pack.fields.find((f) => f.field === field);
-    return rule ? findControl(document, rule.find) : null;
+    const el = rule ? findControl(document, rule.find) : null;
+    // A hidden upload input: outline (and scroll to) the box people see, its nearest shown parent.
+    if (el && rule?.kind === "file" && isHidden(el)) {
+      let up = el.parentElement;
+      while (up && isHidden(up)) up = up.parentElement;
+      return up;
+    }
+    return el;
   };
 
   const panel = createPanel({
@@ -91,7 +107,10 @@ async function start() {
       if (filled.has(key) && !force) return;
       filled.add(key);
       panel.update({ status: "filling", pageName: page.name });
-      const report = await fillPage(document, pack, page, source);
+      // For "Copy this step's fingerprint": the step as it loaded, and each box as it was filled.
+      const observed = new Map<string, Pick<Anchor, "kind" | "label">>();
+      recorded.set(page.id, { start: takeFingerprint(document, pack, page.id, source), observed });
+      const report = await fillPage(document, pack, page, source, observed, loadFile);
       lastReport = report;
       markFields(report, fieldElement);
       panel.update({ status: report.drift === "major" ? "blocked" : "filled", report });
@@ -115,10 +134,27 @@ async function start() {
     if (message.type === "filler:stop") teardown();
     if (message.type === "filler:fingerprint") {
       const page = detectPage(document, new URL(window.location.href), pack);
-      reply(page ? { pageId: page.id, fingerprint: takeFingerprint(document, pack, page.id, source) } : null);
+      reply(page ? { pageId: page.id, fingerprint: baselineFor(page.id) } : null);
     }
   };
   chrome.runtime.onMessage.addListener(onMessage);
+
+  /**
+   * The fingerprint to paste into the pack's baseline: the step as it loaded,
+   * plus boxes that only showed after a click while filling (accordions),
+   * marked `later` so they're checked when filled (D-69).
+   */
+  function baselineFor(pageId: string): Fingerprint {
+    const seen = recorded.get(pageId);
+    if (!seen) return takeFingerprint(document, pack, pageId, source);
+    return {
+      controlCount: seen.start.controlCount,
+      anchors: seen.start.anchors.map((a) => {
+        const now = seen.observed.get(a.field);
+        return !a.present && now ? { field: a.field, present: true, kind: now.kind, label: now.label, later: true } : a;
+      }),
+    };
+  }
 
   function teardown() {
     stopped = true;
