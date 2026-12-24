@@ -29,7 +29,8 @@ export type GuestRadar =
 
 export type Contact = { name: string; email: string; unsubscribed: boolean };
 
-export function guestRadar(event: HistoryEvent, all: HistoryEvent[], contacts: Map<string, Contact>, now: Date): GuestRadar {
+/** `limit`: how many people each group lists (the count is always complete). Ask Ivy's tag action asks for everyone. */
+export function guestRadar(event: HistoryEvent, all: HistoryEvent[], contacts: Map<string, Contact>, now: Date, limit = LIST): GuestRadar {
   if (hasEnded(event, now)) return { status: "not_applicable", reason: "This event is over." };
   const past = doorHistory(all, now, event.id);
   if (past.length < RADAR_MIN_EVENTS) {
@@ -61,7 +62,7 @@ export function guestRadar(event: HistoryEvent, all: HistoryEvent[], contacts: M
       .sort(([, a], [, b]) => b.came - a.came || (b.lastCame?.getTime() ?? 0) - (a.lastCame?.getTime() ?? 0))
       .map(([id, r]) => person(id, r))
       .filter((p): p is RadarPerson => p !== null);
-    return { count: people.length, people: people.slice(0, LIST) };
+    return { count: people.length, people: people.slice(0, limit) };
   };
   const invitable = ([id]: [string, Record]) => !coming.has(id) && contacts.get(id)?.unsubscribed === false;
 

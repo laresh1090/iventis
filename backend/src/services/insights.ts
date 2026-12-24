@@ -21,6 +21,7 @@ import { contacts, events, pageViews, registrations, ticketTypes } from "../db/s
 import type { WorkspaceContext } from "../api/context.ts";
 import { can } from "../auth/permissions.ts";
 import { channelTruth, insightsForEvent, type Contact, type HistoryEvent, type HistoryGuest } from "../insights/index.ts";
+import { guestRadar } from "../insights/radar.ts";
 import type { EventInsightsDto, WorkspaceInsightsDto } from "../schemas/insights.ts";
 import { findEventRow } from "./events.ts";
 
@@ -141,4 +142,20 @@ export async function eventInsights(ctx: WorkspaceContext, idOrSlug: string, now
 export async function workspaceInsights(ctx: WorkspaceContext, now = new Date()): Promise<WorkspaceInsightsDto> {
   const all = await loadHistory(ctx.workspace.id, now);
   return { computedAt: now.toISOString(), channels: channelTruth(all, now) };
+}
+
+export type RadarGroupName = "regulars" | "quiet" | "similar" | "doubtful";
+
+/**
+ * Everyone in one Guest radar group (not only the first 25 the page shows),
+ * for Ask Ivy's "tag these people" action. Needs contact:read (checked by the caller's endpoint).
+ */
+export async function radarGroupIds(ctx: WorkspaceContext, idOrSlug: string, group: RadarGroupName, now = new Date()): Promise<string[]> {
+  const row = await findEventRow(ctx, idOrSlug);
+  const all = await loadHistory(ctx.workspace.id, now, [row.id]);
+  const event = all.find((e) => e.id === row.id)!;
+  const people = await loadContacts(ctx.workspace.id, [...new Set(all.flatMap((e) => e.guests.map((g) => g.contactId)))]);
+  const radar = guestRadar(event, all, people, now, Number.MAX_SAFE_INTEGER);
+  if (radar.status !== "ready") return [];
+  return (radar[group]?.people ?? []).map((p) => p.contactId);
 }

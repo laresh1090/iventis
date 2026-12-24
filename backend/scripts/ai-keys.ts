@@ -161,7 +161,8 @@ async function main() {
   }
 }
 
-// Close the database connections before leaving (exiting with them open crashes Node on Windows).
+// Close the database connections, then let Node leave by itself once the last socket has
+// closed: calling process.exit() while one is still closing crashes Node on Windows.
 let code = 0;
 try {
   await main();
@@ -170,4 +171,4 @@ try {
   code = 1;
 }
 await pool.end();
-process.exit(code);
+process.exitCode = code;

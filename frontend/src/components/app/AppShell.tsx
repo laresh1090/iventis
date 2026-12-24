@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type ComponentProps, type ReactNode } fr
 import { AccountMenu, SessionGuard, WorkspaceBadge } from "@/components/auth/session";
 import confettiImg from "@/assets/images/confetti.jpg";
 import { browserLabel, useExtensionPresence } from "@/components/app/extension";
+import { AskIvy } from "@/components/app/ask-ivy";
 
 type NavItem = { href: string; label: string; icon: string; badge?: string };
 
@@ -137,10 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full text-forest-900 hover:bg-forest-900/5 md:hidden">
                 <i className="fa-regular fa-magnifying-glass" />
               </button>
-              <button type="button" className="hidden items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 sm:inline-flex">
-                <i className="fa-solid fa-sparkles text-gold-500" />
-                Ask Ivy
-              </button>
+              <AskIvy />
               <button type="button" aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full text-forest-900 hover:bg-forest-900/5">
                 <i className="fa-regular fa-bell" />
                 <span className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-gold-400 ring-2 ring-paper" />

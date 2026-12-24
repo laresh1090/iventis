@@ -17,6 +17,7 @@ import * as payments from "./payments.ts";
 import { health } from "./system.ts";
 import { syncOverview } from "./sync.ts";
 import { getEventBrief, getEventInsights, getIvyAllowance, getWorkspaceInsights } from "./insights.ts";
+import * as ivy from "./ivy.ts";
 import { getCurrentWorkspace, listWorkspaces, updateCurrentWorkspace } from "./workspaces.ts";
 
 export const endpoints = {
@@ -91,6 +92,8 @@ export const endpoints = {
   getWorkspaceInsights,
   getEventBrief,
   getIvyAllowance,
+  askIvy: ivy.askIvy,
+  ivyAct: ivy.ivyAct,
   uploadRecording: extension.uploadRecording,
   saveAttendees: extension.saveAttendees,
   liveListings: extension.liveListings,

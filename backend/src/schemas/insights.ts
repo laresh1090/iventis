@@ -207,3 +207,4 @@ export const ivyAllowanceSchema = z.object({
   left: z.number().int(),
   resetsAt: z.iso.datetime(),
 });
+export type IvyAllowanceDto = z.infer<typeof ivyAllowanceSchema>;

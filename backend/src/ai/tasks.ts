@@ -34,6 +34,7 @@
  */
 import pingTask from "./tasks/ping.ts";
 import eventBriefTask from "./tasks/event-brief.ts";
+import askStepTask from "./tasks/ask-step.ts";
 
 export type TaskDef = {
   key: string;
@@ -130,7 +131,7 @@ export function fill(text: string, vars: Record<string, unknown>): string {
   });
 }
 
-const SOURCES = [pingTask, eventBriefTask];
+const SOURCES = [pingTask, eventBriefTask, askStepTask];
 const TASKS = new Map(SOURCES.map((s) => parseTask(s)).map((t) => [t.key, t]));
 
 /** Adds a task at run time. For tests; real tasks are files in src/ai/tasks/ listed in SOURCES. */

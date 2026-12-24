@@ -96,7 +96,13 @@ function filtersWhere(ctx: WorkspaceContext, f: Filters): SQL | undefined {
     eq(contacts.workspaceId, ctx.workspace.id),
     f.ids ? inArray(contacts.id, f.ids) : undefined,
     pattern
-      ? or(ilike(contacts.name, pattern), ilike(contacts.email, pattern), ilike(contacts.company, pattern))
+      ? or(
+          ilike(contacts.name, pattern),
+          ilike(contacts.email, pattern),
+          ilike(contacts.company, pattern),
+          // A tag, written in full (any capitals): /contacts?q=Summit invite lists everyone Ask Ivy tagged.
+          sql`exists (select 1 from unnest(${contacts.tags}) t where lower(t) = lower(${f.q}))`,
+        )
       : undefined,
     f.source ? eq(contacts.firstSource, f.source) : undefined,
     f.eventId

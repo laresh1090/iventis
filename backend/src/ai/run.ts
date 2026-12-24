@@ -59,6 +59,11 @@ export type RunOptions = {
   onlyCredentialId?: string;
   /** Overrides the task's time budget (tests). */
   budgetMs?: number;
+  /**
+   * Overrides the task's "metered". Ask Ivy runs several steps for one
+   * question and meters only the first, so one question is one request.
+   */
+  metered?: boolean;
 };
 
 export type RunResult<T> = {
@@ -86,7 +91,7 @@ export async function runTask<T = unknown>(key: string, vars: Record<string, unk
   const usable = task.sensitive ? keys.filter((k) => k.tier === "paid") : keys;
   if (usable.length === 0) throw new IvyUnavailable("not_configured");
 
-  const metered = task.metered && !!opts.workspaceId && !opts.onlyCredentialId;
+  const metered = (opts.metered ?? task.metered) && !!opts.workspaceId && !opts.onlyCredentialId;
   if (metered) {
     const limit = await consume(`ivy:${opts.workspaceId}`, { max: PER_MINUTE, window: 60 });
     if (!limit.allowed) throw errors.rateLimited(limit.resetSeconds);
