@@ -94,6 +94,8 @@ export const endpoints = {
   getIvyAllowance,
   askIvy: ivy.askIvy,
   ivyAct: ivy.ivyAct,
+  planEvent: ivy.planEvent,
+  writeCopy: ivy.writeCopy,
   uploadRecording: extension.uploadRecording,
   saveAttendees: extension.saveAttendees,
   liveListings: extension.liveListings,

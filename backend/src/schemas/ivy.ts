@@ -2,6 +2,7 @@
  * Ask Ivy's request and answer shapes (services/ivy-ask.ts, guide 25).
  */
 import { z } from "zod";
+import { eventFieldsSchema } from "./event.ts";
 
 export const askIvySchema = z.object({
   question: z.string().trim().min(2, "Ask Ivy a question.").max(600, "Keep questions to 600 characters or fewer."),
@@ -56,3 +57,35 @@ export const ivyActResultSchema = z.object({
   href: z.string().describe("Contacts, searched for the tag."),
 });
 export type IvyActResult = z.infer<typeof ivyActResultSchema>;
+
+// ---- Plan with Ivy and Write with Ivy (services/ivy-plan.ts, guide 26) ----
+
+export const planEventSchema = z.object({
+  brief: z
+    .string()
+    .trim()
+    .min(20, "Tell Ivy a little more: what, when, where and for whom.")
+    .max(3000, "Keep the brief to 3,000 characters or fewer.")
+    .describe("The event in the organiser's own words."),
+});
+export type PlanEventInput = z.infer<typeof planEventSchema>;
+
+export const eventPlanResultSchema = z.object({
+  fields: eventFieldsSchema.describe("A draft of the builder's fields, checked like any event input. Nothing is saved until the organiser applies it (POST /events or PATCH /events/{id})."),
+  notes: z.array(z.string()).describe("What Ivy took from past events, and what the organiser still has to decide."),
+  basis: z.object({ pastEvents: z.number().int() }).describe("How many past events Ivy looked at."),
+  allowance: z.object({ left: z.number().int(), limit: z.number().int() }),
+});
+export type EventPlanResult = z.infer<typeof eventPlanResultSchema>;
+
+export const writeCopySchema = z.object({
+  target: z.enum(["summary", "description"]),
+  event: eventFieldsSchema.describe("The builder's fields as they are now (saved or not)."),
+});
+export type WriteCopyInput = z.infer<typeof writeCopySchema>;
+
+export const writeCopyResultSchema = z.object({
+  text: z.string(),
+  allowance: z.object({ left: z.number().int(), limit: z.number().int() }),
+});
+export type WriteCopyResult = z.infer<typeof writeCopyResultSchema>;

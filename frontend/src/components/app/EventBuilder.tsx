@@ -20,7 +20,9 @@ import { CURRENCIES, EVENT_CATEGORIES, TIME_ZONES, type EventDto, type EventFiel
 import { ACCEPTED_IMAGES, refToUrl, type FileDto } from "@iventis/backend/schemas/file";
 import { authClient } from "@iventis/backend/auth/client";
 import { FormAlert } from "@/components/auth/auth-forms";
-import { ApiError, apiError, upload } from "@/lib/api";
+import { api, ApiError, apiError, upload } from "@/lib/api";
+import { PlanWithIvy } from "@/components/app/ivy-plan";
+import type { WriteCopyResult } from "@iventis/backend/schemas/ivy";
 import { Toggle } from "@/components/ui/toggle";
 import { COVER_LIBRARY, coverImage } from "@/lib/covers";
 
@@ -63,9 +65,6 @@ type Snap = {
   venue: string;
   price: string;
 };
-
-const IVY_TEXT = (title: string) =>
-  `A day of sharp talks and real conversations with the people building ${title.length < 40 ? title : "the future"}. Come curious, leave connected.`.slice(0, 140);
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
 
@@ -263,7 +262,8 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
   const [uploadProblem, setUploadProblem] = useState<{ where: string; message: string } | null>(null);
   const [focusId, setFocusId] = useState<number | null>(null);
   const [edits, setEdits] = useState(0);
-  const [ivyBusy, setIvyBusy] = useState(false);
+  const [ivyBusy, setIvyBusy] = useState<"summary" | "description" | null>(null);
+  const [ivyProblem, setIvyProblem] = useState<{ target: "summary" | "description"; message: string } | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [spy, setSpy] = useState<string | null>(null);
   const nextId = useRef(Math.max(tickets.length, agenda.length, speakers.length) + 1);
@@ -436,19 +436,59 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
     setFocusId(key);
   }
 
-  // "Write with Ivy" (scripted demo): types a summary from the title
-  function ivyWrite() {
-    const title = (formRef.current?.querySelector<HTMLInputElement>('[data-bind="title"]')?.value ?? "").trim() || "this event";
-    const text = IVY_TEXT(title);
-    setIvyBusy(true);
+  /**
+   * "Write with Ivy": POST /ivy/write with the form as it is now, then types
+   * the answer in. The text may only use numbers that are in the form.
+   */
+  async function ivyWrite(target: "summary" | "description") {
+    const form = formRef.current;
+    if (!form || ivyBusy) return;
+    setIvyBusy(target);
+    setIvyProblem(null);
+    let text: string;
+    try {
+      text = (await api<WriteCopyResult>("/ivy/write", { method: "POST", body: { target, event: collect(form, latest.current) } })).text;
+    } catch (err) {
+      setIvyProblem({ target, message: err instanceof ApiError ? err.message : "Ivy couldn't write this just now. Please try again." });
+      setIvyBusy(null);
+      return;
+    }
+    const box = form.querySelector<HTMLTextAreaElement>("#description");
+    const show = (part: string) => (target === "summary" ? setSummary(part) : box && (box.value = part));
+    const step = Math.max(1, Math.ceil(text.length / 120)); // about two seconds, however long
     let i = 0;
     const type = () => {
-      setSummary(text.slice(0, ++i));
-      bump();
-      if (i < text.length) setTimeout(type, 12);
-      else setIvyBusy(false);
+      i = Math.min(text.length, i + step);
+      show(text.slice(0, i));
+      if (i < text.length) setTimeout(type, 16);
+      else {
+        setIvyBusy(null);
+        bump(); // saves the draft
+      }
     };
     type();
+  }
+
+  /**
+   * Plan with Ivy's "Use this draft": waits for any save in flight, saves the
+   * plan's fields (a new draft, or the draft this page already made), then
+   * reopens the builder on it. Returns a message when that fails.
+   */
+  async function applyPlan(fields: EventFieldsInput): Promise<string | null> {
+    await chain.current.catch(() => undefined);
+    const headers = { "Content-Type": "application/json" };
+    const body = JSON.stringify({ ...fields, cover: latest.current.cover });
+    const res = eventId.current
+      ? await fetch(`/api/v1/events/${eventId.current}`, { method: "PATCH", headers, body })
+      : await fetch("/api/v1/events", { method: "POST", headers, body });
+    if (!res.ok) return errorMessage(res);
+    const saved = (await res.json()) as EventDto;
+    // A full page load, not router.push: the builder already rewrote the address with
+    // history.replaceState when it first saved, so the router would treat this as the same
+    // page and keep this builder, whose next save would put its old rows back over the plan.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/events/${saved.id}/edit`);
+    return null;
   }
 
   /** "Publish & sync": save, publish, then open the event. A published event is only saved. */
@@ -549,6 +589,8 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
             </nav>
             {/* ============ form sections ============ */}
             <div className="min-w-0 space-y-6">
+              {/* Plan with Ivy: new events only (components/app/ivy-plan.tsx) */}
+              {!initial && <PlanWithIvy onApply={applyPlan} />}
               {/* 1. Basics */}
               <section id="s-basics" data-section="" className="@container scroll-mt-28 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
                 <h2 className="text-xl font-bold text-forest-900">
@@ -616,9 +658,9 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
                           *
                         </span>
                       </label>
-                      <button type="button" data-ivy-write="" onClick={ivyWrite} disabled={ivyBusy} className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-800">
-                        <i className="fa-solid fa-sparkles text-gold-400" />
-                        Write with Ivy
+                      <button type="button" data-ivy-write="summary" onClick={() => void ivyWrite("summary")} disabled={ivyBusy !== null} className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-800 disabled:opacity-60">
+                        <i className={`fa-solid fa-sparkles text-gold-400 ${ivyBusy === "summary" ? "animate-pulse" : ""}`} />
+                        {ivyBusy === "summary" ? "Writing…" : "Write with Ivy"}
                       </button>
                     </div>
                     <textarea id="summary" data-bind="summary" data-req="" data-count="140" value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={140} rows={3} placeholder="One or two lines that make people want to come." className="w-full resize-none rounded-xl border border-ink-100 px-4 py-3 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15" />
@@ -626,6 +668,7 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
                       <span data-count-out="">{summary.length}</span>
                       {" "}/ 140
                     </p>
+                    {ivyProblem?.target === "summary" && <IvyProblem message={ivyProblem.message} />}
                   </div>
                   <div>
                     <label htmlFor="tag-input" className="mb-1.5 block text-sm font-medium text-forest-900">
@@ -911,9 +954,14 @@ export function EventBuilder({ initial = null, defaults }: { initial?: EventDto 
                     <button type="button" aria-label="Image" className="grid h-8 w-8 place-items-center rounded-md hover:bg-white hover:text-forest-900">
                       <i className="fa-regular fa-image" />
                     </button>
+                    <button type="button" data-ivy-write="description" onClick={() => void ivyWrite("description")} disabled={ivyBusy !== null} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-800 disabled:opacity-60">
+                      <i className={`fa-solid fa-sparkles text-gold-400 ${ivyBusy === "description" ? "animate-pulse" : ""}`} />
+                      {ivyBusy === "description" ? "Writing…" : "Write with Ivy"}
+                    </button>
                   </div>
                   <textarea id="description" data-req="" rows={6} defaultValue={initial?.description ?? ""} aria-label="Event description" placeholder="What will guests learn, see or do? Who is it for?" className="block w-full resize-y px-4 py-3 text-forest-900 outline-none placeholder:text-ink-300" />
                 </div>
+                {ivyProblem?.target === "description" && <IvyProblem message={ivyProblem.message} />}
                 <h3 className="mt-8 font-display text-lg font-bold text-forest-900">
                   Agenda
                 </h3>
@@ -1395,5 +1443,15 @@ function SpeakerPhoto({ photo, name, size }: { photo: string | null; name: strin
     <span aria-hidden="true" className={`mx-auto grid place-items-center rounded-full bg-forest-900 font-display font-bold text-gold-400 ${size}`}>
       {initialsOf(name)}
     </span>
+  );
+}
+
+/** Why Write with Ivy couldn't write (allowance used, Ivy unavailable, offline). */
+function IvyProblem({ message }: { message: string }) {
+  return (
+    <p className="mt-2 flex gap-2 rounded-xl bg-gold-100 px-3 py-2 text-xs text-forest-900">
+      <i className="fa-regular fa-circle-exclamation mt-0.5 text-gold-700" />
+      {message}
+    </p>
   );
 }
