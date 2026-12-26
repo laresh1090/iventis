@@ -21,7 +21,7 @@ import {
   type HistoryEvent,
   type HistoryGuest,
 } from "../src/insights/index.ts";
-import { easterSunday } from "../src/insights/calendar.ts";
+import { easterSunday, MOON_HOLIDAYS, nigerianHolidays } from "../src/insights/calendar.ts";
 import { seriesOf } from "../src/insights/pace.ts";
 import { feeForGuest } from "../src/shared/paystack-fee.ts";
 import * as events from "../src/services/events.ts";
@@ -372,6 +372,36 @@ describe("Local notes", () => {
     expect(kinds("2026-12-26T17:00:00Z")).toEqual(["holiday", "payday", "december"]);
     expect(kinds("2027-07-14T17:00:00Z", "online")).toEqual([]);
     expect(kinds("2027-10-01T17:00:00Z", "in_person", "Europe/London")).toEqual([]);
+  });
+
+  it("knows the Eid holidays: expected until declared, with the day either side", () => {
+    const notes = (iso: string) => localNotes({ startsAt: new Date(iso), timezone: "Africa/Lagos", format: "online" });
+    // Eid al-Fitr 2027 is expected on Tuesday 9 March, a two-day holiday
+    expect(nigerianHolidays(2027).get("2027-03-09")).toEqual({ name: "Eid al-Fitr", expected: "2027-03-09" });
+    expect(nigerianHolidays(2027).get("2027-03-10")).toEqual({ name: "Eid al-Fitr holiday", expected: "2027-03-09" });
+    const day = notes("2027-03-09T17:00:00Z");
+    expect(day.map((n) => n.title)).toEqual(["Eid al-Fitr is expected to be a public holiday"]);
+    expect(day[0]!.detail).toContain("moon sighting");
+    // the moon can be sighted a day early or late: Monday 8 March and Thursday 11 March
+    expect(notes("2027-03-08T17:00:00Z").map((n) => n.title)).toEqual(["Eid al-Fitr may fall on this date"]);
+    expect(notes("2027-03-08T17:00:00Z")[0]!.detail).toContain("Tue 9 March");
+    expect(notes("2027-03-11T17:00:00Z").map((n) => n.title)).toEqual(["Eid al-Fitr may fall on this date"]);
+    // Friday 12 March, three days after Eid: a long weekend, still marked expected
+    expect(notes("2027-03-12T17:00:00Z").map((n) => n.title)).toEqual(["Long weekend (Eid al-Fitr, expected on 2027-03-09)"]);
+    expect(notes("2027-03-15T17:00:00Z")).toEqual([]);
+    // Eid-el-Maulud 2027 is expected on Sunday 15 August, one day
+    expect(notes("2027-08-13T17:00:00Z").map((n) => n.title)).toEqual(["Long weekend (Eid-el-Maulud, expected on 2027-08-15)"]);
+    expect(notes("2027-08-16T17:00:00Z").map((n) => n.title)).toEqual(["Eid-el-Maulud may fall on this date"]);
+    expect(notes("2027-08-17T17:00:00Z")).toEqual([]);
+    // once declared, Ivy states it plainly and drops the day-either-side warning
+    const m = MOON_HOLIDAYS.find((h) => h.date === "2027-03-09")!;
+    m.confirmed = true;
+    try {
+      expect(notes("2027-03-09T17:00:00Z").map((n) => n.title)).toEqual(["Eid al-Fitr is a public holiday"]);
+      expect(notes("2027-03-08T17:00:00Z").map((n) => n.title)).toEqual(["Long weekend (Eid al-Fitr on 2027-03-09)"]);
+    } finally {
+      m.confirmed = false;
+    }
   });
 });
 

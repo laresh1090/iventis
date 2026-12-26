@@ -5,10 +5,12 @@
  * about the organiser: Ivy never makes up a turnout effect for it.
  *
  * Public holidays: the fixed-date ones and Easter (Good Friday, Easter
- * Monday), which can be computed. Eid al-Fitr, Eid al-Adha and Eid-el-Maulud
- * follow the moon and are declared by the Federal Government shortly before,
- * so they are not listed (a gap the guide notes; a table of declared dates can
- * be added each year).
+ * Monday), which can be computed, and the three that follow the moon (Eid
+ * al-Fitr, Eid al-Adha, Eid-el-Maulud). Those are declared by the Federal
+ * Government a few days before, so MOON_HOLIDAYS lists each year's expected
+ * date (the astronomical calendar) and the team sets confirmed: true, with the
+ * declared date, once the government announces it. Until then Ivy says
+ * "expected" and also warns about the day on either side.
  */
 import { utcToLocal } from "../shared/time.ts";
 import type { HistoryEvent } from "./history.ts";
@@ -49,17 +51,69 @@ export function easterSunday(year: number): string {
   return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/**
+ * The moon holidays, by expected date ("YYYY-MM-DD", the first day). Eid
+ * al-Fitr and Eid al-Adha are two-day holidays, Eid-el-Maulud one day. Update
+ * once a year: add the next year's expected dates in January, and when the
+ * government declares a date, correct it and set confirmed: true.
+ */
+export type MoonHoliday = { name: string; date: string; days: 1 | 2; confirmed: boolean };
+
+export const MOON_HOLIDAYS: MoonHoliday[] = [
+  { name: "Eid al-Fitr", date: "2025-03-30", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2025-06-06", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2025-09-04", days: 1, confirmed: false },
+  { name: "Eid al-Fitr", date: "2026-03-20", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2026-05-27", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2026-08-25", days: 1, confirmed: false },
+  { name: "Eid al-Fitr", date: "2027-03-09", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2027-05-16", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2027-08-15", days: 1, confirmed: false },
+  { name: "Eid al-Fitr", date: "2028-02-26", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2028-05-05", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2028-08-03", days: 1, confirmed: false },
+  { name: "Eid al-Fitr", date: "2029-02-14", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2029-04-24", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2029-07-24", days: 1, confirmed: false },
+  { name: "Eid al-Fitr", date: "2030-02-04", days: 2, confirmed: false },
+  { name: "Eid al-Adha", date: "2030-04-13", days: 2, confirmed: false },
+  { name: "Eid-el-Maulud", date: "2030-07-13", days: 1, confirmed: false },
+];
+
+/** A holiday on a date: its name, and for a moon holiday not yet declared, the expected date. */
+export type Holiday = { name: string; expected?: string };
+
 const shift = (ymd: string, days: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** Nigerian public holidays we can compute for a year: "YYYY-MM-DD" → name. */
-export function nigerianHolidays(year: number): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [md, name] of Object.entries(FIXED)) out.set(`${year}-${md}`, name);
+const dayLabel = (ymd: string) =>
+  new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
+
+/** Nigerian public holidays of a year: "YYYY-MM-DD" → the holiday. */
+export function nigerianHolidays(year: number): Map<string, Holiday> {
+  const out = new Map<string, Holiday>();
+  for (const [md, name] of Object.entries(FIXED)) out.set(`${year}-${md}`, { name });
   const easter = `${year}-${easterSunday(year)}`;
-  out.set(shift(easter, -2), "Good Friday");
-  out.set(shift(easter, 1), "Easter Monday");
+  out.set(shift(easter, -2), { name: "Good Friday" });
+  out.set(shift(easter, 1), { name: "Easter Monday" });
+  for (const m of MOON_HOLIDAYS) {
+    if (Number(m.date.slice(0, 4)) !== year) continue;
+    for (let d = 0; d < m.days; d++) {
+      const name = d === 0 ? m.name : `${m.name} holiday`;
+      out.set(shift(m.date, d), m.confirmed ? { name } : { name, expected: m.date });
+    }
+  }
   return out;
 }
+
+/**
+ * A moon holiday not yet declared that could move onto this date: the moon is
+ * often sighted a day earlier or later than the astronomical calendar says.
+ */
+function possibleMoonHoliday(date: string): MoonHoliday | undefined {
+  return MOON_HOLIDAYS.find((m) => !m.confirmed && (date === shift(m.date, -1) || date === shift(m.date, m.days)));
+}
+
+const MOON_DETAIL = "The date follows the moon sighting and the Federal Government confirms it a few days before, so check again nearer the time.";
 
 export function localNotes(event: Pick<HistoryEvent, "startsAt" | "timezone" | "format">): LocalNote[] {
   if (!event.startsAt || !NIGERIA.has(event.timezone)) return [];
@@ -75,13 +129,26 @@ export function localNotes(event: Pick<HistoryEvent, "startsAt" | "timezone" | "
   const notes: LocalNote[] = [];
 
   const today = holidays.get(date);
+  const maybe = today ? undefined : possibleMoonHoliday(date);
+  const HOLIDAY_DETAIL = "Many guests travel or stay with family; offices are shut, so daytime events are easier to reach, evening ones compete with family plans.";
   if (today) {
-    notes.push({ kind: "holiday", title: `${today} is a public holiday`, detail: "Many guests travel or stay with family; offices are shut, so daytime events are easier to reach, evening ones compete with family plans." });
+    notes.push(
+      today.expected
+        ? { kind: "holiday", title: `${today.name} is expected to be a public holiday`, detail: `${HOLIDAY_DETAIL} ${MOON_DETAIL}` }
+        : { kind: "holiday", title: `${today.name} is a public holiday`, detail: HOLIDAY_DETAIL },
+    );
+  } else if (maybe) {
+    notes.push({ kind: "holiday", title: `${maybe.name} may fall on this date`, detail: `It is expected on ${dayLabel(maybe.date)}, but ${MOON_DETAIL.charAt(0).toLowerCase()}${MOON_DETAIL.slice(1)}` });
   } else {
     // A holiday on the Friday before or the Monday after makes a long weekend.
     const near = [-3, -2, -1, 1, 2, 3].map((d) => [shift(date, d), holidays.get(shift(date, d))] as const).find(([, h]) => h);
-    if (near && (weekday === 5 || weekday === 6 || weekday === 0 || weekday === 1)) {
-      notes.push({ kind: "long_weekend", title: `Long weekend (${near[1]} on ${near[0]})`, detail: "People leave town on long weekends. Send the reminder earlier than usual and expect more late cancellations." });
+    if (near && near[1] && (weekday === 5 || weekday === 6 || weekday === 0 || weekday === 1)) {
+      const h = near[1];
+      notes.push({
+        kind: "long_weekend",
+        title: `Long weekend (${h.name}${h.expected ? ", expected" : ""} on ${near[0]})`,
+        detail: `People leave town on long weekends. Send the reminder earlier than usual and expect more late cancellations.${h.expected ? ` ${MOON_DETAIL}` : ""}`,
+      });
     }
   }
   if (inPerson && month >= 4 && month <= 10) {
