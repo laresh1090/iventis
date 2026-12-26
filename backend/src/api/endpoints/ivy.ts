@@ -1,4 +1,19 @@
-import { askIvyResultSchema, askIvySchema, eventPlanResultSchema, ivyActResultSchema, ivyActSchema, planEventSchema, writeCopyResultSchema, writeCopySchema } from "../../schemas/ivy.ts";
+import { z } from "zod";
+import { eventParamsSchema } from "../../schemas/event.ts";
+import {
+  askIvyResultSchema,
+  askIvySchema,
+  debriefSchema,
+  debriefWordsSchema,
+  eventPlanResultSchema,
+  ivyActResultSchema,
+  ivyActSchema,
+  nudgesQuerySchema,
+  nudgesResultSchema,
+  planEventSchema,
+  writeCopyResultSchema,
+  writeCopySchema,
+} from "../../schemas/ivy.ts";
 import { defineEndpoint } from "../endpoint.ts";
 
 export const askIvy = defineEndpoint({
@@ -28,8 +43,9 @@ export const ivyAct = defineEndpoint({
   summary: "Do what an Ivy card offered",
   description:
     "Runs an action from one of Ivy's cards after the organiser confirmed it. tag_people: adds the tag to everyone now in " +
-    "the event's Guest radar group (worked out again at this moment, not taken from the card), and returns the Contacts " +
-    "page searched for that tag.",
+    "the group (worked out again at this moment, not taken from the card), and returns the Contacts page searched for that " +
+    "tag. Groups: the event's Guest radar (regulars, quiet, similar, doubtful), or after the event who came (came) and who " +
+    "held a place and didn't (no_show). Errors: ivy_group_empty, event_not_over, no_door_record (422).",
   tag: "Ivy",
   access: "workspace",
   permission: { contact: ["read", "write"] },
@@ -71,4 +87,70 @@ export const writeCopy = defineEndpoint({
   body: writeCopySchema,
   response: writeCopyResultSchema,
   successStatus: 200,
+});
+
+export const listNudges = defineEndpoint({
+  id: "ivy.nudges",
+  method: "GET",
+  path: "/ivy/nudges",
+  summary: "What Ivy noticed",
+  description:
+    "Ivy watches: once a day (and whenever this is asked and the last look is more than an hour old) Ivy looks at every " +
+    "upcoming event in the next 60 days and keeps only what needs the organiser: sign-ups well behind past events, a ticket " +
+    "type sold out early or nearly gone, a page with many visits and few sign-ups, fewer people coming than hold a place in " +
+    "the last 3 days, many who may not come, a draft that starts soon, a payment to refund by hand, a platform whose form " +
+    "changed, a debrief ready. Highest score first, at most 8, dismissed ones left out. Each has one action: a page to open, " +
+    "or people to tag (POST /ivy/act). Worked out by Iventis's own code: no AI, free.",
+  tag: "Ivy",
+  access: "workspace",
+  permission: { event: ["read"] },
+  query: nudgesQuerySchema,
+  response: nudgesResultSchema,
+});
+
+export const dismissNudge = defineEndpoint({
+  id: "ivy.nudges.dismiss",
+  method: "POST",
+  path: "/ivy/nudges/{id}/dismiss",
+  summary: "Hide one of Ivy's nudges",
+  description: "Hides the nudge until what it is about clears up; if it comes back later, it shows again.",
+  tag: "Ivy",
+  access: "workspace",
+  permission: { event: ["write"] },
+  params: z.object({ id: z.string().max(60) }),
+  response: z.object({ dismissed: z.literal(true) }),
+  successStatus: 200,
+});
+
+export const getDebrief = defineEndpoint({
+  id: "ivy.debrief",
+  method: "GET",
+  path: "/events/{id}/debrief",
+  summary: "The 60-second debrief of an event",
+  description:
+    "Once an event is over: turnout (held a place, came, walk-ins, cancellations, no-shows) against what True headcount " +
+    "forecast at the start, arrivals per 15 minutes and the busiest 10 minutes at the door, sign-ups and turnout per channel, " +
+    "the previous event of the same series, and the money taken on the event page. Worked out by Iventis's own code: no AI. " +
+    "Before the event ends the status is \"not_applicable\".",
+  tag: "Ivy",
+  access: "workspace",
+  permission: { event: ["read"], guest: ["read"] },
+  params: eventParamsSchema,
+  response: debriefSchema,
+});
+
+export const getDebriefWords = defineEndpoint({
+  id: "ivy.debrief.words",
+  method: "GET",
+  path: "/events/{id}/debrief/words",
+  summary: "Three changes for next time",
+  description:
+    "Three changes for the next event, written by an AI model from the debrief's numbers; any answer with a number that " +
+    "isn't in them is thrown away. Written once and kept (again only if the numbers changed and the kept words are more than " +
+    "a day old). Does not count towards the workspace's Ivy allowance. When AI isn't available the status is \"unavailable\".",
+  tag: "Ivy",
+  access: "workspace",
+  permission: { event: ["read"], guest: ["read"] },
+  params: eventParamsSchema,
+  response: debriefWordsSchema,
 });

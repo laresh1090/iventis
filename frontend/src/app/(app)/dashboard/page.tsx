@@ -8,6 +8,7 @@ import type { EventDto, EventSummaryDto } from "@iventis/backend/schemas/event";
 import { GUEST_SOURCES, type GuestSource } from "@iventis/backend/schemas/guest";
 import { dashboard } from "@iventis/backend/services/dashboard";
 import { Countdown } from "@/components/app/countdown";
+import { IvyWatching, IvyWatchingLoading } from "@/components/app/ivy-watching";
 import { initials } from "@/components/app/people-ui";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { coverImage } from "@/lib/covers";
@@ -46,6 +47,12 @@ async function LiveDashboard({ searchParams }: Props) {
       firstName={firstName}
       workspaceSlug={workspace?.slug ?? ""}
       canCreate={roleCan(ctx.workspace.roles, { event: ["write"] })}
+      ivy={
+        // Ivy watches (guide 27): streamed in, so the numbers above never wait for it.
+        <Suspense fallback={<IvyWatchingLoading />}>
+          <IvyWatching ctx={ctx} timezone={data.timezone} />
+        </Suspense>
+      }
     />
   );
 }
@@ -92,11 +99,14 @@ function Dashboard({
   firstName,
   canCreate,
   workspaceSlug,
+  ivy,
 }: {
   data: DashboardDto;
   firstName: string;
   canCreate: boolean;
   workspaceSlug: string;
+  /** What Ivy noticed (Ivy watches). */
+  ivy: ReactNode;
 }) {
   const { now, timezone: tz, range, registrations: regs, upcoming } = data;
   const hour = Number(fmt(now, tz, { hour: "numeric", hourCycle: "h23" }));
@@ -212,6 +222,9 @@ function Dashboard({
             </Link>
           )}
         </div>
+
+        {/* ============ <IvyWatching /> ============ */}
+        {ivy}
 
         {/* ============ next up + tickets ============ */}
         <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">

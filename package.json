@@ -23,6 +23,7 @@
     "extension:watch": "npm run watch --workspace extension",
     "packs:sync": "npm run packs:sync --workspace backend",
     "packs:draft": "npm run packs:draft --workspace backend",
-    "packs:check": "npm run packs:check --workspace extension --"
+    "packs:check": "npm run packs:check --workspace extension --",
+    "ivy:watch": "npm run ivy:watch --workspace backend"
   }
 }

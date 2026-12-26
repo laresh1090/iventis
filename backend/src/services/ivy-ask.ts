@@ -5,7 +5,9 @@
  *                   organiser is looking at) → Ivy's answer, the cards it
  *                   offers, and what it looked at.
  *   POST /ivy/act   the organiser clicked a card that changes something
- *                   (tag a Guest radar group in Contacts).
+ *                   (tag a Guest radar group in Contacts; also used by Ivy
+ *                   watches' nudges and the debrief's "came" / "didn't
+ *                   come" buttons, guide 27).
  *
  * How one question is answered (D-77):
  *   1. The AI (task ask_step, through the waterfall) either asks for one of
@@ -34,7 +36,6 @@ import { can } from "../auth/permissions.ts";
 import { runTask } from "../ai/run.ts";
 import { allowanceFor } from "../ai/allowance.ts";
 import { cleanTags } from "../schemas/contact.ts";
-import { GUEST_SOURCES } from "../schemas/guest.ts";
 import type { EventSummaryDto } from "../schemas/event.ts";
 import type { AskIvyInput, AskIvyResult, IvyActInput, IvyCard } from "../schemas/ivy.ts";
 import { eventBoard, getEvent } from "./events.ts";
@@ -42,6 +43,8 @@ import { guestsBySource } from "./guests.ts";
 import { eventInsights, radarGroupIds, workspaceInsights, type RadarGroupName } from "./insights.ts";
 import { checkNumbers, factsFromInsights, money } from "./ivy-words.ts";
 import { tagContacts } from "./contacts.ts";
+import { channelName } from "./channel-names.ts";
+import { debriefGroupIds } from "./ivy-debrief.ts";
 import { getById as getWorkspace } from "./workspaces.ts";
 
 export const MAX_TOOL_STEPS = 4;
@@ -63,18 +66,6 @@ const GROUP_LABEL: Record<RadarGroupName, string> = {
 };
 const GROUP_SHORT: Record<RadarGroupName, string> = { regulars: "regulars", quiet: "gone quiet", similar: "came to one like this", doubtful: "may not come" };
 
-const CHANNEL: Record<string, string> = {
-  page: "your event page",
-  own_form: "your own form",
-  manual: "added by hand",
-  import: "imported",
-  walk_in: "walk-ins",
-  eventbrite: "Eventbrite",
-  luma: "Luma",
-  meetup: "Meetup",
-  practice: "the practice platform",
-};
-const channelName = (id: string) => CHANNEL[id] ?? (GUEST_SOURCES as Record<string, string>)[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
 
 const SECTIONS: Record<string, { label: string; anchor?: string; needsEvent: boolean }> = {
   event: { label: "Open the event", needsEvent: true },
@@ -284,7 +275,11 @@ export function checkStep(s: Step, ctx: { last: boolean; asked: Set<string>; all
 
 /** POST /ivy/act: the organiser clicked "Tag N people" on one of Ivy's cards. */
 export async function ivyAct(ctx: WorkspaceContext, input: IvyActInput) {
-  const ids = await radarGroupIds(ctx, input.eventId, input.group);
+  // The debrief's groups (after the event) or Guest radar's (before it), worked out again now.
+  const ids =
+    input.group === "came" || input.group === "no_show"
+      ? await debriefGroupIds(ctx, input.eventId, input.group)
+      : await radarGroupIds(ctx, input.eventId, input.group);
   if (ids.length === 0) throw errors.businessRule("ivy_group_empty", "Nobody is in that group any more.");
   const [tag] = cleanTags([input.tag]);
   const { updated } = await tagContacts(ctx, { ids, add: [tag!] });

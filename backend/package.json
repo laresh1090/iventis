@@ -33,7 +33,8 @@
     "test:watch": "vitest",
     "packs:sync": "node --env-file-if-exists=../.env scripts/packs-sync.ts",
     "packs:draft": "node --env-file-if-exists=../.env scripts/packs-draft.ts",
-    "ai:keys": "node --env-file-if-exists=../.env scripts/ai-keys.ts"
+    "ai:keys": "node --env-file-if-exists=../.env scripts/ai-keys.ts",
+    "ivy:watch": "node --env-file-if-exists=../.env scripts/ivy-watch.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

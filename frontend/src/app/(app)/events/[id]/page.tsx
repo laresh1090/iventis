@@ -22,6 +22,8 @@ import { OpenExtension } from "@/components/app/extension";
 import { GuestsSection } from "@/components/app/guests";
 import { IvyInsights } from "@/components/app/ivy-insights";
 import { IvyBrief, IvyBriefLoading } from "@/components/app/ivy-brief";
+import { IvyDebrief } from "@/components/app/ivy-debrief";
+import { IvyWatching } from "@/components/app/ivy-watching";
 import { OwnForms } from "@/components/app/own-forms";
 import { coverImage } from "@/lib/covers";
 import { daysUntil, money, placeLine, whenLine } from "@/lib/event-format";
@@ -100,6 +102,22 @@ async function EventDetail({ params }: Params) {
           </Suspense>
         )
       }
+      watching={
+        // What Ivy's daily look noticed about this event (guide 27); nothing when there's nothing.
+        insights && (
+          <Suspense fallback={null}>
+            <IvyWatching ctx={ctx} eventId={event.id} timezone={event.timezone} />
+          </Suspense>
+        )
+      }
+      debrief={
+        // The 60-second debrief once it's over (guide 27).
+        !insights && event.status !== "draft" && (
+          <Suspense fallback={<div aria-hidden="true" className="mt-6 h-[420px] animate-pulse rounded-[28px] bg-forest-950/5" />}>
+            <IvyDebrief ctx={ctx} eventId={event.id} />
+          </Suspense>
+        )
+      }
       can={can}
     />
   );
@@ -149,10 +167,14 @@ type DetailProps = {
   insights: EventInsightsDto | null;
   /** Ivy's written read, shown above the insight cards. */
   brief: ReactNode;
+  /** What Ivy noticed about this event (upcoming events). */
+  watching: ReactNode;
+  /** The 60-second debrief (past events). */
+  debrief: ReactNode;
   can: { write: boolean; import: boolean; export: boolean; list: boolean };
 };
 
-function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, insights, brief, can }: DetailProps) {
+function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, listable, booked, own, insights, brief, watching, debrief, can }: DetailProps) {
   // Platforms ticked in the builder, then any listed without being ticked.
   const platforms = [...new Set([...e.platforms, ...listings.map((l) => l.platform)])];
   const revenue = e.tickets.reduce((sum, t) => sum + t.sold * t.priceMinor, 0);
@@ -358,6 +380,8 @@ function Detail({ event: e, workspaceSlug, guests, bySource, online, listings, l
             </p>
           </div>
         </div>
+        {watching}
+        {debrief}
         {insights && (
           <IvyInsights
             insights={insights}

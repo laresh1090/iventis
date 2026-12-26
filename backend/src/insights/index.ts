@@ -22,6 +22,8 @@ import { ticketCoach } from "./tickets.ts";
 
 export * from "./history.ts";
 export { channelTruth, localNotes, doorPlan, trueHeadcount, paceCheck, guestRadar, ticketCoach };
+export { debriefOf, type DebriefNumbers } from "./debrief.ts";
+export * from "./watch.ts";
 export type { Contact };
 
 /**

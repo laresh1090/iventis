@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 
-export type IdPrefix = "evt" | "tkt" | "agd" | "spk" | "con" | "reg" | "scn" | "fil" | "ord" | "ext" | "lst" | "lac" | "rec" | "pat" | "own" | "pck" | "pcr" | "aik" | "aic";
+export type IdPrefix = "evt" | "tkt" | "agd" | "spk" | "con" | "reg" | "scn" | "fil" | "ord" | "ext" | "lst" | "lac" | "rec" | "pat" | "own" | "pck" | "pcr" | "aik" | "aic" | "ivn";
 
 export function newId(prefix: IdPrefix): string {
   const bytes = randomBytes(20);
