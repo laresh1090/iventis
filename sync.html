@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Platform sync · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/sync/page.tsx -->
+<body data-page="sync" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <!-- header -->
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Platform sync</h1>
+        <p class="mt-1 text-ink-500">Iventis is the source of truth. Changes go out to every platform, registrations come back in.</p>
+      </div>
+      <button type="button" data-sync-all class="group inline-flex items-center justify-center gap-2 rounded-full bg-forest-900 px-6 py-3 font-semibold text-white transition hover:bg-forest-800"><i class="fa-regular fa-arrows-rotate text-gold-400 group-data-[busy=true]:animate-spin"></i><span>Sync everything now</span></button>
+    </div>
+
+    <!-- ============ <SyncStatusHero /> ============ -->
+    <section class="relative isolate mt-8 overflow-hidden rounded-[32px] bg-forest-900 p-6 text-white sm:p-8">
+      <img src="assets/images/hall-crowd.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-20">
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-900/95 to-forest-900/70"></div>
+      <div class="grid gap-8 lg:grid-cols-[1.2fr_2fr] lg:items-center">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full bg-gold-400/15 px-3 py-1 text-xs font-semibold text-gold-300 ring-1 ring-gold-400/30"><i class="fa-regular fa-triangle-exclamation"></i>2 items need you</span>
+          <p class="mt-4 font-display text-3xl font-bold leading-tight sm:text-4xl">4 of 5 platforms fully in sync</p>
+          <p class="mt-2 text-sm text-white/60">Last full sync 2 minutes ago · auto-sync every 5 minutes</p>
+          <p class="mt-4 flex items-center gap-2 text-sm text-white/70"><span class="iv-ping relative h-2 w-2 rounded-full bg-brand-300"></span>Extension connected in Chrome</p>
+        </div>
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><dt class="text-xs text-white/55">Connected</dt><dd class="mt-2 font-display text-3xl font-bold">5</dd><dd class="text-xs text-white/45">platforms</dd></div>
+          <div class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><dt class="text-xs text-white/55">Pulled in today</dt><dd class="mt-2 font-display text-3xl font-bold">126</dd><dd class="text-xs text-white/45">registrations</dd></div>
+          <div class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><dt class="text-xs text-white/55">Pushed out</dt><dd class="mt-2 font-display text-3xl font-bold">18</dd><dd class="text-xs text-white/45">listing updates</dd></div>
+          <div class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><dt class="text-xs text-white/55">Duplicates merged</dt><dd class="mt-2 font-display text-3xl font-bold">12</dd><dd class="text-xs text-white/45">this week</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============ <NeedsAttention /> conflicts ============ -->
+    <section class="mt-8">
+      <h2 class="text-xl font-bold text-forest-900">Needs your attention</h2>
+      <div class="mt-4 grid gap-4 xl:grid-cols-2">
+        <!-- conflict 1: outgoing change not pushed -->
+        <article data-conflict class="rounded-[28px] bg-white p-6 ring-1 ring-gold-300">
+          <div class="flex items-start gap-4">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ED1C40] text-lg text-white"><i class="fa-brands fa-meetup"></i></span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-gold-700"><i class="fa-regular fa-arrow-up-from-bracket mr-1"></i>Waiting to push · Meetup</p>
+              <h3 class="mt-1 font-display text-lg font-bold text-forest-900">Venue changed in Iventis</h3>
+              <p class="text-sm text-ink-500">Lagos Product Summit 2026 · changed by you, 40 min ago</p>
+            </div>
+          </div>
+          <div class="mt-5 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-2xl bg-paper p-4"><p class="text-[11px] font-bold uppercase tracking-wider text-ink-500">Meetup shows</p><p class="mt-1 text-sm text-ink-500 line-through decoration-ink-300">Civic Centre, Victoria Island</p></div>
+            <div class="rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200"><p class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Iventis (source of truth)</p><p class="mt-1 text-sm font-medium text-forest-900">Landmark Centre, Victoria Island</p></div>
+          </div>
+          <p class="mt-4 text-xs text-ink-500"><i class="fa-regular fa-circle-info mr-1"></i>Meetup listings need the extension to update. Open Meetup in Chrome and we'll do the rest.</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button type="button" data-resolve class="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"><i class="fa-regular fa-arrow-up-from-bracket text-gold-400"></i>Push to Meetup</button>
+            <button type="button" class="rounded-full px-4 py-2.5 text-sm font-medium text-ink-500 hover:text-forest-900">Remind me later</button>
+          </div>
+        </article>
+
+        <!-- conflict 2: edited directly on platform -->
+        <article data-conflict class="rounded-[28px] bg-white p-6 ring-1 ring-gold-300">
+          <div class="flex items-start gap-4">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#F05537] text-sm font-bold text-white">eb</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-gold-700"><i class="fa-regular fa-code-compare mr-1"></i>Edited outside Iventis · Eventbrite</p>
+              <h3 class="mt-1 font-display text-lg font-bold text-forest-900">Ticket price changed on Eventbrite</h3>
+              <p class="text-sm text-ink-500">Lagos Product Summit 2026 · “Standard” ticket · 2 hours ago</p>
+            </div>
+          </div>
+          <div class="mt-5 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-2xl bg-paper p-4"><p class="text-[11px] font-bold uppercase tracking-wider text-ink-500">Iventis</p><p class="mt-1 font-display text-xl font-bold text-forest-900">₦25,000</p></div>
+            <div class="rounded-2xl bg-gold-100 p-4 ring-1 ring-gold-300"><p class="text-[11px] font-bold uppercase tracking-wider text-gold-700">Eventbrite</p><p class="mt-1 font-display text-xl font-bold text-forest-900">₦28,000</p></div>
+          </div>
+          <p class="mt-4 text-xs text-ink-500"><i class="fa-regular fa-circle-info mr-1"></i>Pick one. Whichever you keep becomes the price everywhere.</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button type="button" data-resolve class="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800">Keep ₦25,000 everywhere</button>
+            <button type="button" data-resolve class="rounded-full px-4 py-2.5 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/40">Use ₦28,000 everywhere</button>
+          </div>
+        </article>
+      </div>
+      <p data-all-clear hidden class="mt-4 flex items-center gap-3 rounded-[28px] bg-brand-50 p-6 font-medium text-forest-900 ring-1 ring-brand-200"><i class="fa-solid fa-circle-check text-xl text-brand-500"></i>All clear. Every platform matches Iventis.</p>
+    </section>
+
+    <!-- ============ <Connections /> ============ -->
+    <section class="mt-10">
+      <div class="flex items-end justify-between gap-4">
+        <div><h2 class="text-xl font-bold text-forest-900">Connections</h2><p class="text-sm text-ink-500">Choose what each platform sends and receives.</p></div>
+      </div>
+      <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+        <!-- Eventbrite -->
+        <article class="flex flex-col rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+          <div class="flex items-center gap-3">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#F05537] font-bold text-white">eb</span>
+            <div class="min-w-0 flex-1"><h3 class="font-display text-lg font-bold text-forest-900">Eventbrite</h3><p class="truncate text-xs text-ink-500">Lagos Founders Meetup (organiser)</p></div>
+            <span class="flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700"><i class="fa-solid fa-circle-check"></i>Connected</span>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">4</dd><dt class="text-[11px] text-ink-500">events</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">612</dd><dt class="text-[11px] text-ink-500">sign-ups</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">2m</dd><dt class="text-[11px] text-ink-500">last sync</dt></div>
+          </dl>
+          <div class="mt-5 space-y-2">
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-down-to-bracket mr-2 w-4 text-ink-500"></i>Pull registrations</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-up-from-bracket mr-2 w-4 text-ink-500"></i>Push listing updates</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+          </div>
+          <div class="mt-auto flex items-center justify-between border-t border-dashed border-ink-100 pt-4 [margin-top:1.25rem]">
+            <span class="text-xs text-ink-500">Every 5 minutes</span>
+            <button type="button" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Settings</button>
+          </div>
+        </article>
+
+        <!-- Luma -->
+        <article class="flex flex-col rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+          <div class="flex items-center gap-3">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-forest-950 font-bold text-white">lu</span>
+            <div class="min-w-0 flex-1"><h3 class="font-display text-lg font-bold text-forest-900">Luma</h3><p class="truncate text-xs text-ink-500">lu.ma/lagosfounders</p></div>
+            <span class="flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700"><i class="fa-solid fa-circle-check"></i>Connected</span>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">3</dd><dt class="text-[11px] text-ink-500">events</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">284</dd><dt class="text-[11px] text-ink-500">sign-ups</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">5m</dd><dt class="text-[11px] text-ink-500">last sync</dt></div>
+          </dl>
+          <div class="mt-5 space-y-2">
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-down-to-bracket mr-2 w-4 text-ink-500"></i>Pull registrations</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-up-from-bracket mr-2 w-4 text-ink-500"></i>Push listing updates</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+          </div>
+          <div class="flex items-center justify-between border-t border-dashed border-ink-100 pt-4 [margin-top:1.25rem]">
+            <span class="text-xs text-ink-500">Every 5 minutes</span>
+            <button type="button" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Settings</button>
+          </div>
+        </article>
+
+        <!-- Meetup (attention) -->
+        <article class="flex flex-col rounded-[28px] bg-white p-6 ring-2 ring-gold-300">
+          <div class="flex items-center gap-3">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#ED1C40] text-xl text-white"><i class="fa-brands fa-meetup"></i></span>
+            <div class="min-w-0 flex-1"><h3 class="font-display text-lg font-bold text-forest-900">Meetup</h3><p class="truncate text-xs text-ink-500">Lagos Product People · via extension</p></div>
+            <span class="flex items-center gap-1 rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700"><i class="fa-regular fa-triangle-exclamation"></i>1 pending</span>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">2</dd><dt class="text-[11px] text-ink-500">events</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">138</dd><dt class="text-[11px] text-ink-500">sign-ups</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">1h</dd><dt class="text-[11px] text-ink-500">last sync</dt></div>
+          </dl>
+          <div class="mt-5 space-y-2">
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-down-to-bracket mr-2 w-4 text-ink-500"></i>Pull registrations</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-up-from-bracket mr-2 w-4 text-ink-500"></i>Push listing updates</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+          </div>
+          <div class="flex items-center justify-between border-t border-dashed border-ink-100 pt-4 [margin-top:1.25rem]">
+            <span class="text-xs text-ink-500">When Chrome is open</span>
+            <button type="button" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Settings</button>
+          </div>
+        </article>
+
+        <!-- LinkedIn -->
+        <article class="flex flex-col rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+          <div class="flex items-center gap-3">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[#0A66C2] text-xl text-white"><i class="fa-brands fa-linkedin-in"></i></span>
+            <div class="min-w-0 flex-1"><h3 class="font-display text-lg font-bold text-forest-900">LinkedIn Events</h3><p class="truncate text-xs text-ink-500">Lagos Founders (company page)</p></div>
+            <span class="flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700"><i class="fa-solid fa-circle-check"></i>Connected</span>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">2</dd><dt class="text-[11px] text-ink-500">events</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">71</dd><dt class="text-[11px] text-ink-500">sign-ups</dt></div>
+            <div class="rounded-xl bg-paper py-2.5"><dd class="font-display text-xl font-bold text-forest-900">12m</dd><dt class="text-[11px] text-ink-500">last sync</dt></div>
+          </dl>
+          <div class="mt-5 space-y-2">
+            <button type="button" data-toggle aria-pressed="true" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-down-to-bracket mr-2 w-4 text-ink-500"></i>Pull registrations</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex w-full items-center justify-between gap-3 text-left text-sm"><span class="text-forest-900"><i class="fa-regular fa-arrow-up-from-bracket mr-2 w-4 text-ink-500"></i>Push listing updates</span><span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+          </div>
+          <div class="flex items-center justify-between border-t border-dashed border-ink-100 pt-4 [margin-top:1.25rem]">
+            <span class="text-xs text-ink-500">Every 15 minutes</span>
+            <button type="button" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Settings</button>
+          </div>
+        </article>
+
+        <!-- Your page -->
+        <article class="flex flex-col rounded-[28px] bg-forest-900 p-6 text-white">
+          <div class="flex items-center gap-3">
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-gold-400 text-xl text-forest-950"><i class="fa-regular fa-globe"></i></span>
+            <div class="min-w-0 flex-1"><h3 class="font-display text-lg font-bold">Your registration pages</h3><p class="truncate text-xs text-white/55">lagos-founders-meetup.iventis.co</p></div>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-white/[.07] py-2.5"><dd class="font-display text-xl font-bold">6</dd><dt class="text-[11px] text-white/55">pages</dt></div>
+            <div class="rounded-xl bg-white/[.07] py-2.5"><dd class="font-display text-xl font-bold">935</dd><dt class="text-[11px] text-white/55">sign-ups</dt></div>
+            <div class="rounded-xl bg-white/[.07] py-2.5"><dd class="font-display text-xl font-bold">Live</dd><dt class="text-[11px] text-white/55">instant</dt></div>
+          </dl>
+          <p class="mt-5 text-sm text-white/65">Built into Iventis, so it's always in sync. No extension needed.</p>
+          <div class="flex items-center justify-between border-t border-dashed border-white/15 pt-4 [margin-top:1.25rem]">
+            <span class="text-xs text-white/55">Source of truth</span>
+            <a href="pages.html" class="text-sm font-semibold text-gold-300 hover:text-gold-200">Manage pages</a>
+          </div>
+        </article>
+
+        <!-- add more -->
+        <article class="flex flex-col rounded-[28px] border-2 border-dashed border-forest-900/15 p-6">
+          <h3 class="font-display text-lg font-bold text-forest-900">Add a platform</h3>
+          <p class="text-sm text-ink-500">Reach more people with the same event.</p>
+          <ul class="mt-4 space-y-2">
+            <li class="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-forest-900/10"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#1877F2] text-white"><i class="fa-brands fa-facebook-f"></i></span><span class="flex-1 text-sm font-medium text-forest-900">Facebook Events</span><button type="button" class="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">Connect</button></li>
+            <li class="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-forest-900/10"><span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-400 text-xs font-bold text-forest-950">tx</span><span class="flex-1 text-sm font-medium text-forest-900">Tix.Africa</span><button type="button" class="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">Connect</button></li>
+            <li class="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-forest-900/10"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#2B2D42] text-xs font-bold text-white">ae</span><span class="flex-1 text-sm font-medium text-forest-900">AllEvents</span><span class="rounded-full bg-paper px-3 py-1.5 text-xs font-medium text-ink-500">Soon</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ <FieldMapping /> ============ -->
+    <section class="mt-10 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 class="text-xl font-bold text-forest-900">How your details map</h2><p class="text-sm text-ink-500">What each platform receives from one Iventis event.</p></div>
+        <p class="flex flex-wrap gap-4 text-xs text-ink-500"><span><i class="fa-solid fa-circle-check mr-1 text-brand-500"></i>Synced both ways</span><span><i class="fa-regular fa-arrow-up mr-1 text-forest-900"></i>Pushed only</span><span><i class="fa-regular fa-minus mr-1 text-ink-300"></i>Not supported</span></p>
+      </div>
+      <div class="iv-scroll -mx-6 mt-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead class="text-xs uppercase tracking-wider text-ink-500">
+            <tr class="border-b border-ink-100"><th class="py-3 pr-4 font-medium">Iventis field</th><th class="px-3 py-3 text-center font-medium">Eventbrite</th><th class="px-3 py-3 text-center font-medium">Luma</th><th class="px-3 py-3 text-center font-medium">Meetup</th><th class="px-3 py-3 text-center font-medium">LinkedIn</th></tr>
+          </thead>
+          <tbody class="divide-y divide-ink-100 text-forest-900">
+            <tr><td class="py-3 pr-4 font-medium">Title &amp; summary</td><td class="text-center"><i class="fa-solid fa-circle-check text-brand-500" aria-label="Synced both ways"></i></td><td class="text-center"><i class="fa-solid fa-circle-check text-brand-500" aria-label="Synced both ways"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td></tr>
+            <tr><td class="py-3 pr-4 font-medium">Date, time &amp; venue</td><td class="text-center"><i class="fa-solid fa-circle-check text-brand-500" aria-label="Synced both ways"></i></td><td class="text-center"><i class="fa-solid fa-circle-check text-brand-500" aria-label="Synced both ways"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td></tr>
+            <tr><td class="py-3 pr-4 font-medium">Tickets &amp; prices</td><td class="text-center"><i class="fa-solid fa-circle-check text-brand-500" aria-label="Synced both ways"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-minus text-ink-300" aria-label="Not supported"></i></td><td class="text-center"><i class="fa-regular fa-minus text-ink-300" aria-label="Not supported"></i></td></tr>
+            <tr><td class="py-3 pr-4 font-medium">Cover image</td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td><td class="text-center"><i class="fa-regular fa-arrow-up" aria-label="Pushed only"></i></td></tr>
+            <tr><td class="py-3 pr-4 font-medium">Registrations</td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td></tr>
+            <tr><td class="py-3 pr-4 font-medium">Custom questions</td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td><td class="text-center"><i class="fa-regular fa-arrow-down text-brand-600" aria-label="Pulled in"></i></td><td class="text-center"><i class="fa-regular fa-minus text-ink-300" aria-label="Not supported"></i></td><td class="text-center"><i class="fa-regular fa-minus text-ink-300" aria-label="Not supported"></i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ <SyncLog /> ============ -->
+    <section class="mt-10 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div><h2 class="text-xl font-bold text-forest-900">Sync log</h2><p class="text-sm text-ink-500">Every change that moved between Iventis and your platforms.</p></div>
+        <div data-tabs="log" role="tablist" aria-label="Filter log" class="iv-noscroll -mx-6 flex gap-1 overflow-x-auto px-6 text-sm font-semibold sm:mx-0 sm:px-0">
+          <button role="tab" aria-selected="true" data-kind="all" class="shrink-0 rounded-full px-4 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">All</button>
+          <button role="tab" aria-selected="false" data-kind="in" class="shrink-0 rounded-full px-4 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">Pulled in</button>
+          <button role="tab" aria-selected="false" data-kind="out" class="shrink-0 rounded-full px-4 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">Pushed out</button>
+          <button role="tab" aria-selected="false" data-kind="merge" class="shrink-0 rounded-full px-4 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">Merged</button>
+          <button role="tab" aria-selected="false" data-kind="issue" class="shrink-0 rounded-full px-4 py-2 text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white">Issues</button>
+        </div>
+      </div>
+
+      <ol class="mt-6 divide-y divide-ink-100">
+        <li data-log="in" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600" aria-label="Pulled in"><i class="fa-regular fa-arrow-down-to-bracket"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900"><b>14 registrations</b> pulled from <b>Eventbrite</b></p><p class="text-xs text-ink-500">Lagos Product Summit 2026</p></div>
+          <time class="shrink-0 text-xs text-ink-500">10:42</time>
+        </li>
+        <li data-log="merge" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-forest-900" aria-label="Merged"><i class="fa-regular fa-code-merge"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900"><b>2 duplicates merged</b>: same email signed up on Eventbrite and your page</p><p class="text-xs text-ink-500">Lagos Product Summit 2026 · kept the earliest registration</p></div>
+          <time class="shrink-0 text-xs text-ink-500">10:42</time>
+        </li>
+        <li data-log="in" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600" aria-label="Pulled in"><i class="fa-regular fa-arrow-down-to-bracket"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900"><b>6 registrations</b> pulled from <b>Luma</b></p><p class="text-xs text-ink-500">Design Meetup #14</p></div>
+          <time class="shrink-0 text-xs text-ink-500">10:37</time>
+        </li>
+        <li data-log="issue" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-100 text-gold-700" aria-label="Issue"><i class="fa-regular fa-triangle-exclamation"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900"><b>Price mismatch</b> found on <b>Eventbrite</b> (Standard ticket)</p><p class="text-xs text-ink-500">Lagos Product Summit 2026 · waiting for your decision</p></div>
+          <time class="shrink-0 text-xs text-ink-500">08:51</time>
+        </li>
+        <li data-log="out" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-900 text-gold-400" aria-label="Pushed out"><i class="fa-regular fa-arrow-up-from-bracket"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900">Venue update pushed to <b>Eventbrite</b>, <b>Luma</b> and <b>LinkedIn</b></p><p class="text-xs text-ink-500">Lagos Product Summit 2026 · Meetup pending</p></div>
+          <time class="shrink-0 text-xs text-ink-500">Yesterday</time>
+        </li>
+        <li data-log="out" class="flex items-start gap-4 py-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-900 text-gold-400" aria-label="Pushed out"><i class="fa-regular fa-arrow-up-from-bracket"></i></span>
+          <div class="min-w-0 flex-1"><p class="text-sm text-forest-900">New listing published on <b>Meetup</b> by the extension</p><p class="text-xs text-ink-500">Lagos Product Summit 2026 · approved by Amara</p></div>
+          <time class="shrink-0 text-xs text-ink-500">Yesterday</time>
+        </li>
+      </ol>
+      <button type="button" class="mt-2 w-full rounded-full py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">Load older activity</button>
+    </section>
+  </div>
+</main>
+</div>
+
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  /* page-level demo behaviour; becomes local state in <SyncPage /> */
+  (function () {
+    var log = document.querySelector('[data-tabs="log"]');
+    log.addEventListener('iv:tab', function (e) {
+      var k = e.detail.getAttribute('data-kind');
+      document.querySelectorAll('[data-log]').forEach(function (li) { li.hidden = k !== 'all' && li.getAttribute('data-log') !== k; });
+    });
+    document.querySelectorAll('[data-resolve]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.closest('[data-conflict]').remove();
+        if (!document.querySelector('[data-conflict]')) document.querySelector('[data-all-clear]').hidden = false;
+      });
+    });
+    var all = document.querySelector('[data-sync-all]');
+    all.addEventListener('click', function () {
+      all.setAttribute('data-busy', 'true');
+      all.querySelector('span').textContent = 'Syncing…';
+      setTimeout(function () { all.removeAttribute('data-busy'); all.querySelector('span').textContent = 'Synced just now'; }, 1600);
+    });
+  })();
+</script>
+</body>
+</html>

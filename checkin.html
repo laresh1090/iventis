@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check-in · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/checkin/[eventId]/page.tsx  (also ships as the door-staff mobile view) -->
+<body data-page="checkin" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <!-- header -->
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="flex items-center gap-2 text-sm font-semibold text-brand-600"><span class="iv-ping relative h-2 w-2 rounded-full bg-brand-500"></span>Doors open · event day</p>
+        <h1 class="mt-1 text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Check-in</h1>
+        <label class="mt-2 inline-flex items-center gap-2 text-ink-500"><span class="sr-only">Event</span>
+          <select class="rounded-full bg-white py-1.5 pl-3 pr-8 text-sm font-medium text-forest-900 outline-none ring-1 ring-forest-900/10"><option>Lagos Product Summit 2026 · Sat 28 Nov</option><option>Design Meetup #14 · Fri 20 Nov</option></select>
+        </label>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10"><i class="fa-regular fa-wifi-slash text-gold-600"></i>Works offline · <b>0</b> waiting to sync</span>
+        <button type="button" class="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"><i class="fa-regular fa-expand text-gold-400"></i>Door mode</button>
+      </div>
+    </div>
+
+    <div class="mt-8 grid gap-6 xl:grid-cols-[1fr_1.05fr]">
+
+      <!-- ============ <Scanner /> ============ -->
+      <section class="space-y-4">
+        <div class="relative isolate overflow-hidden rounded-[32px] bg-forest-950 p-5 text-white sm:p-6">
+          <img src="assets/images/hall-crowd.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30 blur-[2px]">
+          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-forest-950/60"></div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur"><i class="fa-regular fa-camera"></i>Back camera</span>
+            <span class="rounded-full bg-white/10 px-3 py-1.5 backdrop-blur">Gate A · Tunde</span>
+          </div>
+          <!-- viewfinder -->
+          <div class="relative mx-auto my-8 aspect-square w-full max-w-[300px]">
+            <span class="absolute left-0 top-0 h-12 w-12 rounded-tl-3xl border-l-4 border-t-4 border-gold-400"></span>
+            <span class="absolute right-0 top-0 h-12 w-12 rounded-tr-3xl border-r-4 border-t-4 border-gold-400"></span>
+            <span class="absolute bottom-0 left-0 h-12 w-12 rounded-bl-3xl border-b-4 border-l-4 border-gold-400"></span>
+            <span class="absolute bottom-0 right-0 h-12 w-12 rounded-br-3xl border-b-4 border-r-4 border-gold-400"></span>
+            <span class="iv-scanline absolute left-[8%] right-[8%] h-0.5 rounded-full bg-brand-300 shadow-[0_0_18px_4px_rgba(111,224,180,.6)]"></span>
+            <i class="fa-regular fa-qrcode absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-7xl text-white/15"></i>
+          </div>
+          <p class="text-center text-white/70">Point at the guest's QR ticket</p>
+          <button type="button" data-scan class="mx-auto mt-4 flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-semibold text-forest-950 shadow-gold hover:bg-gold-300"><i class="fa-regular fa-qrcode"></i>Simulate a scan</button>
+        </div>
+
+        <!-- result card -->
+        <div data-result data-state="ok" class="group/r flex items-center gap-4 rounded-[24px] p-5 ring-2 transition data-[state=ok]:bg-brand-50 data-[state=ok]:ring-brand-500 data-[state=dupe]:bg-gold-100 data-[state=dupe]:ring-gold-400 data-[state=bad]:bg-[#FDECEC] data-[state=bad]:ring-[#E5484D]">
+          <img data-result-photo src="assets/images/people/p1.jpg" alt="" class="h-16 w-16 rounded-2xl object-cover">
+          <div class="min-w-0 flex-1">
+            <p data-result-label class="text-xs font-bold uppercase tracking-wider text-brand-700 group-data-[state=dupe]/r:text-gold-700 group-data-[state=bad]/r:text-[#B42318]">Checked in</p>
+            <p data-result-name class="truncate font-display text-xl font-bold text-forest-900">Amara Okafor</p>
+            <p data-result-meta class="text-sm text-ink-500">VIP · Row B · via Eventbrite</p>
+          </div>
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-500 text-2xl text-white group-data-[state=dupe]/r:bg-gold-400 group-data-[state=dupe]/r:text-forest-950 group-data-[state=bad]/r:bg-[#E5484D]">
+            <i class="fa-solid fa-check group-data-[state=dupe]/r:hidden group-data-[state=bad]/r:hidden"></i>
+            <i class="fa-solid fa-exclamation hidden group-data-[state=dupe]/r:inline"></i>
+            <i class="fa-solid fa-xmark hidden group-data-[state=bad]/r:inline"></i>
+          </span>
+        </div>
+
+        <!-- manual search -->
+        <div class="rounded-[24px] bg-white p-5 ring-1 ring-forest-900/10">
+          <label for="find" class="text-sm font-medium text-forest-900">No QR code? Find the guest</label>
+          <div class="mt-2 flex gap-2">
+            <div class="relative flex-1">
+              <i class="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+              <input id="find" placeholder="Name, email or ticket number" class="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+            </div>
+            <button type="button" class="rounded-xl bg-forest-900 px-5 font-semibold text-white hover:bg-forest-800">Find</button>
+          </div>
+          <button type="button" class="mt-3 text-sm font-semibold text-brand-600 hover:text-brand-700"><i class="fa-regular fa-user-plus mr-1.5"></i>Register a walk-in</button>
+        </div>
+      </section>
+
+      <!-- ============ live stats ============ -->
+      <section class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-[auto_1fr]">
+          <!-- ring -->
+          <div class="flex items-center gap-5 rounded-[28px] bg-forest-900 p-6 text-white sm:flex-col sm:justify-center">
+            <div class="relative h-36 w-36 shrink-0">
+              <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>
+                <circle data-ring cx="60" cy="60" r="52" fill="none" stroke="#E8B04B" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="99.6" class="transition-all duration-700"/>
+              </svg>
+              <div class="absolute inset-0 grid place-items-center text-center"><div><p data-pct class="font-display text-3xl font-bold">70%</p><p class="text-[11px] uppercase tracking-wider text-white/50">arrived</p></div></div>
+            </div>
+            <div class="sm:text-center"><p class="font-display text-3xl font-bold"><span data-count>287</span> <span class="text-lg font-medium text-white/50">/ 412</span></p><p class="text-sm text-white/55">checked in</p></div>
+          </div>
+
+          <!-- arrivals chart: single series, title names it -->
+          <div class="rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+            <h2 class="text-lg font-bold text-forest-900">Arrivals every 15 minutes</h2>
+            <p class="text-xs text-ink-500">Busiest at 8:45 AM · open more gates around then next time</p>
+            <div class="mt-6 flex h-36 items-end gap-[2px] sm:gap-1.5" role="img" aria-label="Arrivals per 15 minutes from 8:00 to 9:45, peaking at 74 at 8:45">
+              <button type="button" data-tip="8:00 · 12 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:16%"></span></button>
+              <button type="button" data-tip="8:15 · 31 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:42%"></span></button>
+              <button type="button" data-tip="8:30 · 58 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:78%"></span></button>
+              <button type="button" data-tip="8:45 · 74 guests (peak)" class="group relative flex h-full flex-1 items-end"><span class="absolute -top-6 left-1/2 -translate-x-1/2 rounded-md bg-forest-900 px-1.5 py-0.5 text-[10px] font-bold text-white">74</span><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:100%"></span></button>
+              <button type="button" data-tip="9:00 · 61 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:82%"></span></button>
+              <button type="button" data-tip="9:15 · 33 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:45%"></span></button>
+              <button type="button" data-tip="9:30 · 14 guests" class="group flex h-full flex-1 items-end"><span class="w-full rounded-t-[4px] bg-brand-500 transition group-hover:bg-brand-700" style="height:19%"></span></button>
+              <button type="button" data-tip="9:45 · so far" class="group flex h-full flex-1 items-end"><span data-live-bar class="w-full rounded-t-[4px] bg-brand-200 transition group-hover:bg-brand-700" style="height:5%"></span></button>
+            </div>
+            <div class="mt-2 flex justify-between text-[11px] text-ink-500"><span>8:00</span><span>8:45</span><span>Now</span></div>
+          </div>
+        </div>
+
+        <!-- recent arrivals -->
+        <div class="rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+          <div class="flex items-center justify-between"><h2 class="text-lg font-bold text-forest-900">Just arrived</h2><a href="event.html#guests" class="text-sm font-semibold text-brand-600 hover:text-brand-700">All guests</a></div>
+          <ul data-recent class="mt-4 space-y-2">
+            <li class="flex items-center gap-3 rounded-2xl bg-paper p-3"><img src="assets/images/people/p1.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Amara Okafor</b><span class="text-xs text-ink-500">VIP · Gate A</span></span><time class="text-xs text-ink-500">9:46</time></li>
+            <li class="flex items-center gap-3 rounded-2xl bg-paper p-3"><img src="assets/images/people/p3.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Chloe Martin</b><span class="text-xs text-ink-500">Early bird · Gate B</span></span><time class="text-xs text-ink-500">9:44</time></li>
+            <li class="flex items-center gap-3 rounded-2xl bg-paper p-3"><img src="assets/images/people/p2.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Daniel Reyes</b><span class="text-xs text-ink-500">Standard · Gate A</span></span><time class="text-xs text-ink-500">9:43</time></li>
+          </ul>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <!-- by ticket -->
+          <div class="rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+            <h2 class="text-lg font-bold text-forest-900">By ticket</h2>
+            <ul class="mt-4 space-y-3.5 text-sm">
+              <li><div class="flex justify-between"><span class="text-forest-900">VIP</span><span class="text-ink-500"><b class="text-forest-900">34</b> / 40</span></div><div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[85%] rounded-full bg-brand-500"></div></div></li>
+              <li><div class="flex justify-between"><span class="text-forest-900">Standard</span><span class="text-ink-500"><b class="text-forest-900">172</b> / 260</span></div><div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[66%] rounded-full bg-brand-500"></div></div></li>
+              <li><div class="flex justify-between"><span class="text-forest-900">Early bird</span><span class="text-ink-500"><b class="text-forest-900">71</b> / 100</span></div><div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[71%] rounded-full bg-brand-500"></div></div></li>
+              <li><div class="flex justify-between"><span class="text-forest-900">Speakers &amp; guests</span><span class="text-ink-500"><b class="text-forest-900">10</b> / 12</span></div><div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[83%] rounded-full bg-brand-500"></div></div></li>
+            </ul>
+          </div>
+          <!-- staff -->
+          <div class="rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10">
+            <h2 class="text-lg font-bold text-forest-900">On the door</h2>
+            <ul class="mt-4 space-y-3 text-sm">
+              <li class="flex items-center gap-3"><span class="relative"><img src="assets/images/people/p6.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-brand-500 ring-2 ring-white"></span></span><span class="flex-1"><b class="block text-forest-900">Tunde B.</b><span class="text-xs text-ink-500">Gate A · 142 scans</span></span></li>
+              <li class="flex items-center gap-3"><span class="relative"><img src="assets/images/people/p5.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-brand-500 ring-2 ring-white"></span></span><span class="flex-1"><b class="block text-forest-900">Siobhan K.</b><span class="text-xs text-ink-500">Gate B · 121 scans</span></span></li>
+              <li class="flex items-center gap-3"><span class="relative"><span class="grid h-10 w-10 place-items-center rounded-full bg-paper text-xs font-bold text-ink-500">+</span></span><span class="flex-1"><a href="settings.html#team" class="font-semibold text-brand-600">Add door staff</a></span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</div>
+
+<div data-tooltip role="tooltip" class="pointer-events-none fixed z-[70] hidden rounded-lg bg-forest-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lift"></div>
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  /* demo scans → becomes useScanner() hook + server mutation */
+  (function () {
+    var TOTAL = 412, count = 287, liveBar = 5, i = 0;
+    var C = 2 * Math.PI * 52;
+    var queue = [
+      { state: 'ok', name: 'Marco Bianchi', meta: 'Speaker · via you', photo: 'assets/images/people/p4.jpg', label: 'Checked in' },
+      { state: 'dupe', name: 'Amara Okafor', meta: 'Already checked in at 9:46 · Gate A', photo: 'assets/images/people/p1.jpg', label: 'Already in' },
+      { state: 'ok', name: 'Siobhan Kelly', meta: 'Standard · via LinkedIn', photo: 'assets/images/people/p5.jpg', label: 'Checked in' },
+      { state: 'bad', name: 'Ticket not found', meta: 'This QR code is for a different event', photo: 'assets/images/people/p6.jpg', label: 'Not valid' },
+    ];
+    var r = document.querySelector('[data-result]');
+    function paint() {
+      var p = count / TOTAL;
+      document.querySelector('[data-ring]').setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1));
+      document.querySelector('[data-pct]').textContent = Math.round(p * 100) + '%';
+      document.querySelector('[data-count]').textContent = count;
+    }
+    document.querySelector('[data-scan]').addEventListener('click', function () {
+      var g = queue[i++ % queue.length];
+      r.setAttribute('data-state', g.state);
+      r.querySelector('[data-result-name]').textContent = g.name;
+      r.querySelector('[data-result-meta]').textContent = g.meta;
+      r.querySelector('[data-result-label]').textContent = g.label;
+      r.querySelector('[data-result-photo]').src = g.photo;
+      if (g.state === 'ok') {
+        count++; liveBar = Math.min(100, liveBar + 4);
+        document.querySelector('[data-live-bar]').style.height = liveBar + '%';
+        var li = document.createElement('li');
+        li.className = 'flex items-center gap-3 rounded-2xl bg-brand-50 p-3';
+        var now = new Date();
+        li.innerHTML = '<img src="' + g.photo + '" alt="" class="h-10 w-10 rounded-full object-cover"><span class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900"></b><span class="text-xs text-ink-500"></span></span><time class="text-xs text-ink-500">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</time>';
+        li.querySelector('b').textContent = g.name;
+        li.querySelector('span span').textContent = g.meta.split(' · ')[0] + ' · Gate A';
+        var list = document.querySelector('[data-recent]');
+        list.prepend(li);
+        if (list.children.length > 4) list.lastElementChild.remove();
+        paint();
+      }
+    });
+    paint();
+  })();
+</script>
+</body>
+</html>

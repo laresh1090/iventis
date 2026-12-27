@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features · Iventis</title>
+  <meta name="description" content="Every part of running an event in one place: event builder, listing on Eventbrite, Luma and Meetup, two-way sync, registration pages on your own domain, automated follow-ups, contacts, check-in and analytics.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<body data-page="features" class="overflow-x-hidden bg-white font-sans text-ink-700">
+
+<div data-site-header></div>
+
+<main>
+
+<!-- ============================================================
+     <FeaturesHero />  giant type + chapter ticket
+     ============================================================ -->
+<section class="relative isolate overflow-hidden bg-forest-950 pb-20 pt-32 text-white lg:pb-28 lg:pt-40">
+  <img src="assets/images/workshop-loft.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-950/90 to-forest-950/50"></div>
+  <div aria-hidden="true" class="absolute -left-40 bottom-0 -z-10 h-[480px] w-[480px] rounded-full bg-brand-500/25 blur-[120px]"></div>
+
+  <div class="mx-auto grid max-w-site items-end gap-14 px-5 lg:grid-cols-[1.3fr_1fr] lg:px-8">
+    <div>
+      <p class="iv-reveal font-display text-sm font-bold uppercase tracking-[.2em] text-brand-300">The full tour</p>
+      <h1 class="iv-reveal mt-5 font-display text-[52px] font-bold uppercase leading-[.9] tracking-tight sm:text-8xl lg:text-[112px]">
+        Every<br>tool your<br><span class="iv-outline" style="-webkit-text-stroke-color:rgba(232,176,75,.9)">event</span> <span class="text-gold-400">needs.</span>
+      </h1>
+      <p class="iv-reveal mt-8 max-w-xl text-lg leading-relaxed text-white/65">One workspace from the first draft to the last thank-you note. Seven chapters, no extra subscriptions, no copy and paste.</p>
+      <div class="iv-reveal mt-10 flex flex-wrap gap-4">
+        <a href="signup.html" class="inline-flex items-center gap-2.5 rounded-full bg-gold-400 px-8 py-4 font-semibold text-forest-950 shadow-gold transition hover:-translate-y-0.5 hover:bg-gold-300">Start organising <i class="fa-regular fa-arrow-right"></i></a>
+        <a href="contact.html?topic=demo" class="inline-flex items-center gap-2 rounded-full border border-white/25 px-7 py-4 font-medium transition hover:bg-white/10"><i class="fa-regular fa-calendar-clock text-brand-300"></i> Book a demo</a>
+      </div>
+    </div>
+
+    <!-- chapter index ticket -->
+    <nav aria-label="Chapters" class="iv-reveal drop-shadow-[0_40px_50px_rgba(0,0,0,.5)]">
+      <div class="iv-ticket rounded-[28px] bg-paper text-forest-900" style="--notch:84px">
+        <div class="flex h-[84px] items-center justify-between px-7">
+          <div><p class="text-xs font-bold uppercase tracking-widest text-brand-600">Admit one</p><p class="font-display text-xl font-bold">Product tour</p></div>
+          <i class="fa-regular fa-barcode-read text-3xl text-forest-900/30"></i>
+        </div>
+        <ol class="border-t-2 border-dashed border-forest-900/15 px-4 py-3">
+          <li><a href="#create" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">01</span><span class="flex-1 font-semibold">Build the event</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#sync" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">02</span><span class="flex-1 font-semibold">List everywhere, sync both ways</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#pages" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">03</span><span class="flex-1 font-semibold">Registration pages</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#emails" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">04</span><span class="flex-1 font-semibold">Email follow-ups</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#contacts" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">05</span><span class="flex-1 font-semibold">Contacts</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#day" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">06</span><span class="flex-1 font-semibold">Check-in &amp; analytics</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+          <li><a href="#team" class="group flex items-center gap-4 rounded-2xl px-3 py-2.5 transition hover:bg-white"><span class="font-display text-sm font-bold text-forest-900/30 group-hover:text-brand-500">07</span><span class="flex-1 font-semibold">Team, Ivy &amp; integrations</span><i class="fa-regular fa-arrow-down-right text-xs opacity-0 transition group-hover:opacity-100"></i></a></li>
+        </ol>
+      </div>
+    </nav>
+  </div>
+</section>
+
+<!-- ============================================================
+     <ChapterBar />  sticky, scroll-spied
+     ============================================================ -->
+<div class="sticky top-[88px] z-40 px-4">
+  <nav data-chapters aria-label="Jump to chapter" class="iv-noscroll relative mx-auto -mt-7 flex max-w-max gap-1 overflow-x-auto rounded-full bg-white p-1.5 text-sm font-semibold text-forest-900 shadow-lift ring-1 ring-forest-900/10">
+    <a href="#create" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Build</a>
+    <a href="#sync" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Sync</a>
+    <a href="#pages" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Pages</a>
+    <a href="#emails" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Emails</a>
+    <a href="#contacts" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Contacts</a>
+    <a href="#day" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">On the day</a>
+    <a href="#team" class="shrink-0 rounded-full px-4 py-2 transition hover:bg-paper aria-[current=true]:bg-forest-900 aria-[current=true]:text-white">Team &amp; Ivy</a>
+  </nav>
+</div>
+
+<!-- ============================================================
+     01 <ChapterCreate />
+     ============================================================ -->
+<section id="create" data-chapter class="scroll-mt-40 bg-white py-24 lg:py-32">
+  <div class="mx-auto grid max-w-site items-center gap-16 px-5 lg:grid-cols-2 lg:px-8">
+    <div class="iv-reveal">
+      <p class="font-display text-[120px] font-bold leading-none text-forest-900/[.06] sm:text-[160px]">01</p>
+      <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:-mt-16 sm:text-[56px]">Build it once, <span class="text-brand-500">properly</span></h2>
+      <p class="mt-6 max-w-lg text-lg leading-relaxed text-ink-500">One event form holds every field Eventbrite, Luma and Meetup ask for, so you never fill in the same details twice.</p>
+      <ul class="mt-9 grid gap-4 sm:grid-cols-2">
+        <li class="rounded-2xl bg-paper p-5"><i class="fa-regular fa-ticket text-xl text-brand-500"></i><b class="mt-3 block text-forest-900">Tickets &amp; capacity</b><span class="text-sm text-ink-500">Free, paid, early bird, VIP, group deals and promo codes.</span></li>
+        <li class="rounded-2xl bg-paper p-5"><i class="fa-regular fa-list-timeline text-xl text-brand-500"></i><b class="mt-3 block text-forest-900">Agenda &amp; speakers</b><span class="text-sm text-ink-500">Sessions, times, bios and photos in one place.</span></li>
+        <li class="rounded-2xl bg-paper p-5"><i class="fa-regular fa-location-dot text-xl text-brand-500"></i><b class="mt-3 block text-forest-900">In person, online, hybrid</b><span class="text-sm text-ink-500">Venue maps or a stream link, released at the right time.</span></li>
+        <li class="rounded-2xl bg-paper p-5"><i class="fa-solid fa-sparkles text-xl text-gold-500"></i><b class="mt-3 block text-forest-900">Ivy writes the copy</b><span class="text-sm text-ink-500">A description, a short summary and tags from a few notes.</span></li>
+      </ul>
+    </div>
+
+    <div class="iv-reveal relative pb-16 lg:pb-0">
+      <div class="iv-zoom relative h-[420px] overflow-hidden rounded-[36px] sm:h-[540px]">
+        <img src="assets/images/workshop-loft.jpg" alt="Organiser presenting to a small group in a loft" class="h-full w-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-forest-950/80 to-transparent"></div>
+      </div>
+      <!-- builder card -->
+      <div class="absolute -bottom-2 left-4 right-4 rounded-3xl bg-white p-5 shadow-poster ring-1 ring-ink-100 sm:left-auto sm:right-[-20px] sm:w-[360px] lg:bottom-8">
+        <div class="flex items-center justify-between">
+          <b class="font-display text-lg text-forest-900">Lagos Product Summit</b>
+          <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">86% ready</span>
+        </div>
+        <div class="mt-3 h-1.5 rounded-full bg-ink-100"><div class="h-full w-[86%] rounded-full bg-brand-500"></div></div>
+        <ul class="mt-4 space-y-2 text-sm">
+          <li class="flex items-center gap-3"><i class="fa-solid fa-circle-check text-brand-500"></i><span class="flex-1 text-forest-900">Basics &amp; cover image</span></li>
+          <li class="flex items-center gap-3"><i class="fa-solid fa-circle-check text-brand-500"></i><span class="flex-1 text-forest-900">3 ticket types</span></li>
+          <li class="flex items-center gap-3"><i class="fa-solid fa-circle-check text-brand-500"></i><span class="flex-1 text-forest-900">Agenda · 9 sessions</span></li>
+          <li class="flex items-center gap-3"><i class="fa-regular fa-circle text-ink-300"></i><span class="flex-1 text-ink-500">Refund policy</span><span class="text-xs font-semibold text-brand-600">Add</span></li>
+        </ul>
+        <div class="mt-4 flex gap-3 rounded-2xl bg-forest-900 p-3.5 text-sm text-white">
+          <i class="fa-solid fa-sparkles mt-0.5 text-gold-400"></i>
+          <span class="text-white/80"><b class="text-white">Ivy:</b> Eventbrite needs a refund policy. Want me to add your usual one?</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 <ChapterSync />  extension autofill + two-way ledger
+     ============================================================ -->
+<section id="sync" data-chapter class="relative scroll-mt-40 overflow-hidden bg-forest-900 py-24 text-white lg:py-32">
+  <div aria-hidden="true" class="absolute -right-40 top-10 h-[460px] w-[460px] rounded-full bg-brand-500/20 blur-[120px]"></div>
+  <div class="relative mx-auto max-w-site px-5 lg:px-8">
+    <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+      <div class="iv-reveal">
+        <p class="font-display text-[120px] font-bold leading-none text-white/[.06] sm:text-[160px]">02</p>
+        <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight sm:-mt-16 sm:text-[56px]">List everywhere.<br><span class="text-gold-400">Sync both ways.</span></h2>
+      </div>
+      <p class="iv-reveal max-w-lg text-lg leading-relaxed text-white/60">The Iventis browser extension fills in each platform's listing form from your event while you watch. Registrations flow back in. Iventis stays the single source of truth, and it tells you when something drifts.</p>
+    </div>
+
+    <div class="mt-16 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+      <!-- browser autofill mock -->
+      <div class="iv-reveal overflow-hidden rounded-[28px] bg-white text-forest-900 shadow-poster">
+        <div class="flex items-center gap-3 border-b border-ink-100 bg-paper px-5 py-3">
+          <span class="flex gap-1.5"><i class="h-3 w-3 rounded-full bg-[#FF5F57]"></i><i class="h-3 w-3 rounded-full bg-[#FEBC2E]"></i><i class="h-3 w-3 rounded-full bg-[#28C840]"></i></span>
+          <span class="flex flex-1 items-center gap-2 truncate rounded-lg bg-white px-3 py-1.5 text-xs text-ink-500"><i class="fa-solid fa-lock text-[10px] text-brand-500"></i>eventbrite.com/manage/events/create</span>
+          <span class="grid h-7 w-7 place-items-center rounded-full bg-gold-400 text-xs text-forest-950"><i class="fa-solid fa-ticket-simple -rotate-12"></i></span>
+        </div>
+        <div class="grid sm:grid-cols-[1fr_220px]">
+          <div class="space-y-3 p-6">
+            <p class="text-xs font-bold uppercase tracking-widest text-[#F05537]">Eventbrite · Create event</p>
+            <div class="rounded-xl border-2 border-brand-500 bg-brand-50/60 px-4 py-2.5"><span class="block text-[11px] font-semibold text-ink-500">Event title</span><span class="font-medium">Lagos Product Summit 2026</span></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl border-2 border-brand-500 bg-brand-50/60 px-4 py-2.5"><span class="block text-[11px] font-semibold text-ink-500">Date</span><span class="font-medium">Sat 28 Nov</span></div>
+              <div class="rounded-xl border-2 border-brand-500 bg-brand-50/60 px-4 py-2.5"><span class="block text-[11px] font-semibold text-ink-500">Starts</span><span class="font-medium">9:00 AM</span></div>
+            </div>
+            <div class="rounded-xl border-2 border-gold-400 bg-gold-100/60 px-4 py-2.5"><span class="block text-[11px] font-semibold text-ink-500">Venue</span><span class="font-medium">Landmark Centre, Victoria Island</span><span class="ml-1 inline-block h-4 w-0.5 translate-y-0.5 animate-pulse bg-forest-900"></span></div>
+            <div class="rounded-xl border border-dashed border-ink-300 px-4 py-2.5 text-ink-300"><span class="block text-[11px] font-semibold">Tickets</span>Waiting…</div>
+          </div>
+          <div class="border-t border-ink-100 bg-forest-950 p-5 text-white sm:border-l sm:border-t-0">
+            <p class="flex items-center gap-2 text-sm font-bold"><span class="iv-ping relative h-2 w-2 rounded-full bg-brand-300"></span>Iventis is filling in</p>
+            <ol class="mt-4 space-y-2.5 text-[13px]">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-300"></i>Title &amp; summary</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-300"></i>Date &amp; time</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-spinner-third animate-spin text-gold-400"></i>Venue</li>
+              <li class="flex items-center gap-2 text-white/40"><i class="fa-regular fa-circle"></i>3 ticket types</li>
+              <li class="flex items-center gap-2 text-white/40"><i class="fa-regular fa-circle"></i>Cover image</li>
+            </ol>
+            <p class="mt-5 rounded-xl bg-white/10 p-3 text-xs text-white/70">You review every field before it goes live.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- two-way ledger -->
+      <div class="iv-reveal flex flex-col gap-6">
+        <div class="rounded-[28px] bg-white/[.06] p-6 ring-1 ring-white/10 backdrop-blur">
+          <div class="flex items-center justify-between"><h3 class="font-display text-xl font-bold">Coming home</h3><span class="text-xs text-white/50">last 24 hours</span></div>
+          <ul class="mt-5 space-y-3 text-sm">
+            <li class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-[#F05537] text-xs font-bold">eb</span><span class="flex-1">Eventbrite</span><span class="font-semibold text-brand-300">+21</span></li>
+            <li class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-white text-xs font-bold text-forest-950">lu</span><span class="flex-1">Luma</span><span class="font-semibold text-brand-300">+9</span></li>
+            <li class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-[#ED1C40]"><i class="fa-brands fa-meetup"></i></span><span class="flex-1">Meetup</span><span class="font-semibold text-brand-300">+4</span></li>
+            <li class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-forest-950"><i class="fa-regular fa-globe"></i></span><span class="flex-1">Your page</span><span class="font-semibold text-brand-300">+38</span></li>
+          </ul>
+          <p class="mt-5 border-t border-white/10 pt-4 text-sm text-white/55"><i class="fa-regular fa-code-merge mr-2 text-gold-400"></i>6 duplicates merged automatically</p>
+        </div>
+        <div class="rounded-[28px] bg-gold-400 p-6 text-forest-950 shadow-gold">
+          <p class="flex items-center gap-2 text-sm font-bold"><i class="fa-regular fa-triangle-exclamation"></i>Change spotted on Luma</p>
+          <p class="mt-2 text-[15px]">Start time edited to <b>10:00 AM</b> on Luma. Iventis says <b>9:00 AM</b>.</p>
+          <div class="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+            <span class="rounded-full bg-forest-950 px-4 py-2 text-white">Keep Iventis</span>
+            <span class="rounded-full bg-white/50 px-4 py-2">Use Luma's</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="iv-reveal mt-12 flex flex-wrap items-center gap-x-8 gap-y-4 text-white/55">
+      <span class="text-sm font-semibold uppercase tracking-widest text-white/40">Works with</span>
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-full bg-[#F05537] text-[10px] font-bold text-white">eb</span>Eventbrite</span>
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-full bg-white text-[10px] font-bold text-forest-950">lu</span>Luma</span>
+      <span class="flex items-center gap-2"><i class="fa-brands fa-meetup text-xl text-[#ED1C40]"></i>Meetup</span>
+      <span class="flex items-center gap-2"><i class="fa-brands fa-facebook text-xl text-[#1877F2]"></i>Facebook Events</span>
+      <span class="flex items-center gap-2"><i class="fa-brands fa-linkedin text-xl text-[#0A66C2]"></i>LinkedIn Events</span>
+      <span class="flex items-center gap-2"><i class="fa-brands fa-chrome text-xl text-gold-400"></i>Chrome · Edge · Brave</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 <ChapterPages />  three domain tickets
+     ============================================================ -->
+<section id="pages" data-chapter class="scroll-mt-40 bg-paper py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal max-w-3xl">
+      <p class="font-display text-[120px] font-bold leading-none text-forest-900/[.06] sm:text-[160px]">03</p>
+      <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:-mt-16 sm:text-[56px]">A registration page at <span class="text-brand-500">your address</span></h2>
+      <p class="mt-6 max-w-xl text-lg text-ink-500">Fast, mobile-first and in your colours. Choose where it lives; switch any time without breaking links.</p>
+    </div>
+
+    <div class="mt-14 grid gap-8 md:grid-cols-3">
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(12,49,48,.15)]">
+        <div class="iv-ticket h-full overflow-hidden rounded-[28px] bg-white" style="--notch:220px">
+          <div class="iv-zoom relative h-[220px] overflow-hidden"><img src="assets/images/meetup-audience.jpg" alt="Meetup audience listening" class="h-full w-full object-cover"><span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-forest-900">All plans</span></div>
+          <div class="border-t-2 border-dashed border-ink-100 p-6">
+            <h3 class="font-display text-2xl font-bold text-forest-900">Iventis link</h3>
+            <p class="mt-3 truncate rounded-xl bg-paper px-3 py-2 font-mono text-sm text-forest-900">iventis.co/e/product-summit</p>
+            <p class="mt-3 text-sm text-ink-500">Live the second you publish. Nothing to set up.</p>
+          </div>
+        </div>
+      </article>
+      <article class="iv-reveal drop-shadow-[0_30px_40px_rgba(12,49,48,.35)] md:-translate-y-6">
+        <div class="iv-ticket h-full overflow-hidden rounded-[28px] bg-forest-900 text-white" style="--notch:220px">
+          <div class="iv-zoom relative h-[220px] overflow-hidden"><img src="assets/images/keynote-screen.jpg" alt="Keynote on a large stage screen" class="h-full w-full object-cover"><span class="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-forest-950">Organiser</span></div>
+          <div class="border-t-2 border-dashed border-white/15 p-6">
+            <h3 class="font-display text-2xl font-bold">Your subdomain</h3>
+            <p class="mt-3 truncate rounded-xl bg-white/10 px-3 py-2 font-mono text-sm">lagosfounders.iventis.co</p>
+            <p class="mt-3 text-sm text-white/60">A home for all your events, with your logo on top.</p>
+          </div>
+        </div>
+      </article>
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(12,49,48,.15)]">
+        <div class="iv-ticket h-full overflow-hidden rounded-[28px] bg-white" style="--notch:220px">
+          <div class="iv-zoom relative h-[220px] overflow-hidden"><img src="assets/images/ballroom-setup.jpg" alt="Ballroom set for a gala" class="h-full w-full object-cover"><span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-forest-900">Organiser · Agency</span></div>
+          <div class="border-t-2 border-dashed border-ink-100 p-6">
+            <h3 class="font-display text-2xl font-bold text-forest-900">Your own domain</h3>
+            <p class="mt-3 truncate rounded-xl bg-paper px-3 py-2 font-mono text-sm text-forest-900">events.yourbrand.com</p>
+            <p class="mt-3 text-sm text-ink-500">Add one DNS record. We issue SSL for you.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="iv-reveal mt-14 grid grid-cols-2 gap-x-6 gap-y-4 text-[15px] font-medium text-forest-900 md:grid-cols-4">
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-palette text-brand-500"></i>Your colours &amp; logo</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-list-check text-brand-500"></i>Custom questions</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-credit-card text-brand-500"></i>Paystack &amp; Stripe</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-qrcode text-brand-500"></i>QR ticket by email</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-hourglass-half text-brand-500"></i>Countdown &amp; tickets left</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-users text-brand-500"></i>Waitlist when full</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-tags text-brand-500"></i>Promo codes</span>
+      <span class="flex items-center gap-2.5"><i class="fa-regular fa-message-smile text-brand-500"></i>Ivy answers guests</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 <ChapterEmails />  templates + timeline
+     ============================================================ -->
+<section id="emails" data-chapter class="scroll-mt-40 bg-white py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="relative isolate overflow-hidden rounded-[40px] bg-forest-950 px-6 py-14 text-white sm:px-12 lg:px-16 lg:py-20">
+      <img src="assets/images/confetti.jpg" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover opacity-25">
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-br from-forest-950 via-forest-950/95 to-forest-900/60"></div>
+
+      <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+        <div class="iv-reveal">
+          <p class="font-display text-[120px] font-bold leading-none text-white/[.06] sm:text-[160px]">04</p>
+          <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight sm:-mt-16 sm:text-[56px]">Follow-ups that <span class="text-gold-400">send themselves</span></h2>
+        </div>
+        <p class="iv-reveal max-w-lg text-lg text-white/60">Pick a template for each step, change the words and the design, and switch it on. Before, during and after the event, every guest gets the right email on time.</p>
+      </div>
+
+      <!-- templates -->
+      <div class="mt-14 grid gap-5 sm:grid-cols-3">
+        <figure class="iv-reveal rounded-3xl bg-white p-3 text-forest-900">
+          <div class="overflow-hidden rounded-2xl bg-paper">
+            <div class="relative h-28"><img src="assets/images/festival-phones.jpg" alt="" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/90 to-transparent"></div><p class="absolute bottom-2 left-3 font-display font-bold text-white">You're in, Amara!</p></div>
+            <div class="space-y-1.5 p-3"><div class="h-2 w-4/5 rounded bg-ink-100"></div><div class="h-2 w-3/5 rounded bg-ink-100"></div><div class="mt-3 h-6 w-24 rounded-full bg-brand-500"></div></div>
+          </div>
+          <figcaption class="flex items-center justify-between px-2 pb-1 pt-3 text-sm"><b>Bold</b><span class="text-ink-500">photo header</span></figcaption>
+        </figure>
+        <figure class="iv-reveal rounded-3xl bg-white p-3 text-forest-900">
+          <div class="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-ink-100">
+            <p class="font-display text-sm font-bold">Lagos Founders</p>
+            <div class="h-px bg-ink-100"></div>
+            <p class="pt-1 text-sm font-semibold">One week to go</p>
+            <div class="h-2 w-full rounded bg-ink-100"></div><div class="h-2 w-5/6 rounded bg-ink-100"></div><div class="h-2 w-2/3 rounded bg-ink-100"></div>
+            <p class="pt-2 text-xs font-semibold text-brand-600 underline">See the agenda</p>
+          </div>
+          <figcaption class="flex items-center justify-between px-2 pb-1 pt-3 text-sm"><b>Minimal</b><span class="text-ink-500">reads like a letter</span></figcaption>
+        </figure>
+        <figure class="iv-reveal rounded-3xl bg-white p-3 text-forest-900">
+          <div class="rounded-2xl bg-forest-900 p-4">
+            <div class="iv-ticket rounded-xl bg-gold-400 p-3 text-forest-950" style="--notch:50%;--r:8px">
+              <p class="text-[10px] font-bold uppercase tracking-widest">Admit one · VIP</p>
+              <p class="font-display font-bold">Product Summit</p>
+              <div class="mt-2 flex items-center justify-between border-t border-dashed border-forest-950/30 pt-2 text-xs"><span>Sat 28 Nov · 9 AM</span><i class="fa-regular fa-qrcode text-2xl"></i></div>
+            </div>
+          </div>
+          <figcaption class="flex items-center justify-between px-2 pb-1 pt-3 text-sm"><b>Ticket</b><span class="text-ink-500">QR front and centre</span></figcaption>
+        </figure>
+      </div>
+
+      <!-- timeline -->
+      <ol class="iv-reveal mt-12 grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <li class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><span class="text-xs text-white/45">On sign-up</span><b class="mt-1 block">Confirmation</b></li>
+        <li class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><span class="text-xs text-white/45">7 days before</span><b class="mt-1 block">One week to go</b></li>
+        <li class="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10"><span class="text-xs text-white/45">1 day before</span><b class="mt-1 block">Directions</b></li>
+        <li class="rounded-2xl bg-gold-400 p-4 text-forest-950"><span class="text-xs text-forest-950/60">The day</span><b class="mt-1 block">Your QR ticket</b></li>
+        <li class="rounded-2xl bg-brand-500 p-4"><span class="text-xs text-white/70">After</span><b class="mt-1 block">Thanks + slides</b></li>
+        <li class="rounded-2xl bg-brand-500 p-4"><span class="text-xs text-white/70">After</span><b class="mt-1 block">Feedback survey</b></li>
+      </ol>
+      <p class="mt-5 text-sm text-white/45"><i class="fa-regular fa-user-xmark mr-2"></i>No-shows get their own “sorry we missed you” email, with the recording.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 <ChapterContacts />
+     ============================================================ -->
+<section id="contacts" data-chapter class="scroll-mt-40 bg-paper py-24 lg:py-32">
+  <div class="mx-auto grid max-w-site items-center gap-16 px-5 lg:grid-cols-[1fr_1.1fr] lg:px-8">
+    <div class="iv-reveal relative order-2 lg:order-1">
+      <div class="grid grid-cols-6 grid-rows-6 gap-3 sm:h-[520px]">
+        <div class="iv-zoom col-span-3 row-span-4 h-[260px] overflow-hidden rounded-3xl sm:h-auto"><img src="assets/images/dinner-social.jpg" alt="Guests chatting over dinner" class="h-full w-full object-cover"></div>
+        <div class="iv-zoom col-span-3 row-span-3 h-[200px] overflow-hidden rounded-3xl sm:h-auto"><img src="assets/images/people/p3.jpg" alt="Guest portrait" class="h-full w-full object-cover"></div>
+        <div class="col-span-3 row-span-3 hidden place-items-center rounded-3xl bg-forest-900 p-6 text-center text-white sm:grid">
+          <div><p class="font-display text-5xl font-bold text-gold-400">3,284</p><p class="mt-1 text-xs uppercase tracking-widest text-white/55">guests, one list</p></div>
+        </div>
+        <div class="iv-zoom col-span-3 row-span-2 hidden overflow-hidden rounded-3xl sm:block"><img src="assets/images/people/p6.jpg" alt="Guest portrait" class="h-full w-full object-cover"></div>
+      </div>
+    </div>
+
+    <div class="iv-reveal order-1 lg:order-2">
+      <p class="font-display text-[120px] font-bold leading-none text-forest-900/[.06] sm:text-[160px]">05</p>
+      <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:-mt-16 sm:text-[56px]">Your crowd, <span class="text-brand-500">kept for next time</span></h2>
+      <p class="mt-6 max-w-lg text-lg text-ink-500">Everyone who signs up, on any platform, lands in one contact list with their full history: what they bought, whether they came, how they found you.</p>
+      <div class="mt-9 overflow-hidden rounded-3xl bg-white ring-1 ring-forest-900/10">
+        <div class="flex items-center justify-between border-b border-ink-100 px-5 py-3.5"><b class="text-forest-900">Smart segments</b><span class="text-xs text-ink-500">update themselves</span></div>
+        <ul class="divide-y divide-ink-100 text-[15px]">
+          <li class="flex items-center gap-4 px-5 py-3.5"><i class="fa-regular fa-repeat w-5 text-brand-500"></i><span class="flex-1 text-forest-900">Came to 2+ events</span><b class="text-forest-900">912</b></li>
+          <li class="flex items-center gap-4 px-5 py-3.5"><i class="fa-regular fa-crown w-5 text-gold-500"></i><span class="flex-1 text-forest-900">VIP buyers</span><b class="text-forest-900">146</b></li>
+          <li class="flex items-center gap-4 px-5 py-3.5"><i class="fa-regular fa-user-clock w-5 text-ink-500"></i><span class="flex-1 text-forest-900">Registered, didn't come</span><b class="text-forest-900">403</b></li>
+          <li class="flex items-center gap-4 px-5 py-3.5"><i class="fa-regular fa-location-dot w-5 text-brand-500"></i><span class="flex-1 text-forest-900">Lives in Lagos · tech</span><b class="text-forest-900">1,870</b></li>
+        </ul>
+      </div>
+      <p class="mt-5 flex items-center gap-2 text-sm text-ink-500"><i class="fa-regular fa-shield-check text-brand-500"></i>Your list is yours. Export any time. We never email your guests ourselves.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 <ChapterDay />  full-bleed photo, scanner + analytics
+     ============================================================ -->
+<section id="day" data-chapter class="relative isolate scroll-mt-40 overflow-hidden py-24 text-white lg:py-32">
+  <img src="assets/images/hall-crowd.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/90 via-forest-950/80 to-forest-950"></div>
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal mx-auto max-w-3xl text-center">
+      <p class="font-display text-[120px] font-bold leading-none text-white/[.08] sm:text-[160px]">06</p>
+      <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight sm:-mt-16 sm:text-[56px]">On the day, <span class="text-gold-400">and the day after</span></h2>
+      <p class="mx-auto mt-6 max-w-xl text-lg text-white/65">Scan tickets at the door with any phone, watch arrivals live, then see which platform actually filled the room.</p>
+    </div>
+
+    <div class="mt-16 grid items-center gap-8 lg:grid-cols-[1fr_auto_1fr]">
+      <div class="iv-reveal space-y-4">
+        <div class="rounded-3xl bg-white/[.08] p-5 ring-1 ring-white/10 backdrop-blur"><i class="fa-regular fa-wifi-slash text-xl text-gold-400"></i><b class="mt-3 block">Works offline</b><span class="text-sm text-white/60">Weak signal at the venue? Scans save and sync later.</span></div>
+        <div class="rounded-3xl bg-white/[.08] p-5 ring-1 ring-white/10 backdrop-blur"><i class="fa-regular fa-user-plus text-xl text-gold-400"></i><b class="mt-3 block">Walk-ins welcome</b><span class="text-sm text-white/60">Register and check in someone at the door in seconds.</span></div>
+        <div class="rounded-3xl bg-white/[.08] p-5 ring-1 ring-white/10 backdrop-blur"><i class="fa-regular fa-users-gear text-xl text-gold-400"></i><b class="mt-3 block">Many doors, one count</b><span class="text-sm text-white/60">Every staff phone updates the same live total.</span></div>
+      </div>
+
+      <!-- phone scanner -->
+      <div class="iv-reveal mx-auto w-[270px] rounded-[44px] bg-forest-950 p-3 shadow-poster ring-1 ring-white/15">
+        <div class="overflow-hidden rounded-[34px] bg-forest-900">
+          <div class="relative h-[300px] overflow-hidden">
+            <img src="assets/images/meetup-audience.jpg" alt="" class="h-full w-full object-cover opacity-50">
+            <div class="absolute inset-10 rounded-3xl border-2 border-gold-400/80"></div>
+            <div class="iv-scanline absolute inset-x-12 h-0.5 rounded-full bg-gold-400 shadow-[0_0_20px_4px_rgba(232,176,75,.6)]"></div>
+          </div>
+          <div class="flex items-center gap-3 bg-brand-500 p-4">
+            <span class="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-600"><i class="fa-solid fa-check"></i></span>
+            <span><b class="block">Tunde Bakare</b><span class="text-xs text-white/75">Standard · checked in</span></span>
+          </div>
+          <div class="flex justify-between p-4 text-sm"><span class="text-white/60">Arrived</span><b>287 / 412</b></div>
+        </div>
+      </div>
+
+      <div class="iv-reveal rounded-[28px] bg-white p-6 text-forest-900 shadow-poster">
+        <div class="flex items-center justify-between"><b class="font-display text-lg">Who actually came</b><span class="text-xs text-ink-500">turnout by source</span></div>
+        <div class="mt-5 space-y-4 text-sm">
+          <div><div class="flex justify-between"><span>Your page</span><b>82%</b></div><div class="mt-1.5 h-2.5 rounded-full bg-ink-100"><div class="h-full w-[82%] rounded-full bg-brand-500"></div></div></div>
+          <div><div class="flex justify-between"><span>Eventbrite</span><b>71%</b></div><div class="mt-1.5 h-2.5 rounded-full bg-ink-100"><div class="h-full w-[71%] rounded-full bg-brand-500"></div></div></div>
+          <div><div class="flex justify-between"><span>Luma</span><b>68%</b></div><div class="mt-1.5 h-2.5 rounded-full bg-ink-100"><div class="h-full w-[68%] rounded-full bg-brand-500"></div></div></div>
+          <div><div class="flex justify-between"><span>Meetup</span><b>44%</b></div><div class="mt-1.5 h-2.5 rounded-full bg-ink-100"><div class="h-full w-[44%] rounded-full bg-brand-500"></div></div></div>
+        </div>
+        <p class="mt-5 rounded-2xl bg-paper p-3 text-sm text-ink-500"><i class="fa-solid fa-sparkles mr-1.5 text-gold-500"></i>Meetup sign-ups come less often. Try a reminder 2 hours before.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     07 <ChapterTeam />  bento: Ivy, roles, integrations
+     ============================================================ -->
+<section id="team" data-chapter class="scroll-mt-40 bg-white py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal max-w-3xl">
+      <p class="font-display text-[120px] font-bold leading-none text-forest-900/[.06] sm:text-[160px]">07</p>
+      <h2 class="-mt-12 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:-mt-16 sm:text-[56px]">Bring the team. <span class="text-brand-500">Bring Ivy.</span></h2>
+    </div>
+
+    <div class="mt-14 grid gap-5 md:grid-cols-6">
+      <article class="iv-reveal relative overflow-hidden rounded-[32px] bg-brand-500 p-7 text-white md:col-span-3 md:row-span-2">
+        <div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-full bg-gold-400 text-lg text-forest-950"><i class="fa-solid fa-sparkles"></i></span><div><h3 class="font-display text-2xl font-bold">Ivy, your co-organiser</h3><p class="text-sm text-white/75">Built into every screen</p></div></div>
+        <div class="mt-8 space-y-3 text-sm">
+          <div class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-forest-950 px-4 py-3">Which ticket sold best last time?</div>
+          <div class="w-fit max-w-[90%] rounded-2xl rounded-bl-md bg-white px-4 py-3 text-forest-900">Early bird sold out in 4 days. Standard sold steadily, mostly through Eventbrite. Want early bird back, with 50 more seats?</div>
+          <div class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-forest-950 px-4 py-3">Yes, and write the announcement email.</div>
+          <div class="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md bg-white px-4 py-3 text-forest-900"><i class="fa-regular fa-wand-magic-sparkles text-brand-500"></i>Done. Draft is in Emails, ready for you.</div>
+        </div>
+        <ul class="mt-8 grid grid-cols-2 gap-2 text-sm text-white/85">
+          <li><i class="fa-regular fa-check mr-2"></i>Writes descriptions</li>
+          <li><i class="fa-regular fa-check mr-2"></i>Drafts emails</li>
+          <li><i class="fa-regular fa-check mr-2"></i>Answers guests</li>
+          <li><i class="fa-regular fa-check mr-2"></i>Spots patterns</li>
+        </ul>
+      </article>
+
+      <article class="iv-reveal rounded-[32px] bg-paper p-7 md:col-span-3">
+        <div class="flex items-start justify-between"><div><h3 class="font-display text-2xl font-bold text-forest-900">Roles that fit the job</h3><p class="mt-1 text-sm text-ink-500">Everyone sees what they need, nothing more.</p></div><i class="fa-regular fa-user-shield text-2xl text-brand-500"></i></div>
+        <ul class="mt-6 space-y-3 text-sm">
+          <li class="flex items-center gap-3"><img src="assets/images/people/p1.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><span class="flex-1 font-medium text-forest-900">Amara · Owner</span><span class="rounded-full bg-forest-900 px-2.5 py-1 text-xs font-semibold text-white">Everything</span></li>
+          <li class="flex items-center gap-3"><img src="assets/images/people/p2.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><span class="flex-1 font-medium text-forest-900">Kola · Co-organiser</span><span class="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700">Events &amp; emails</span></li>
+          <li class="flex items-center gap-3"><img src="assets/images/people/p5.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><span class="flex-1 font-medium text-forest-900">Ife · Door staff</span><span class="rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700">Check-in only</span></li>
+        </ul>
+      </article>
+
+      <article class="iv-reveal rounded-[32px] bg-forest-900 p-7 text-white md:col-span-3">
+        <h3 class="font-display text-2xl font-bold">Plays well with your tools</h3>
+        <div class="mt-6 grid grid-cols-3 gap-3 text-center text-xs text-white/70 sm:grid-cols-6 md:grid-cols-3 xl:grid-cols-6">
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-regular fa-credit-card mb-2 block text-xl text-brand-300"></i>Paystack</span>
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-brands fa-stripe-s mb-2 block text-xl text-brand-300"></i>Stripe</span>
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-brands fa-google mb-2 block text-xl text-brand-300"></i>Calendar</span>
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-brands fa-whatsapp mb-2 block text-xl text-brand-300"></i>WhatsApp</span>
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-regular fa-video mb-2 block text-xl text-brand-300"></i>Zoom</span>
+          <span class="rounded-2xl bg-white/[.07] px-2 py-4"><i class="fa-regular fa-file-csv mb-2 block text-xl text-brand-300"></i>CSV</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <BeforeAfter />  the old way vs Iventis
+     ============================================================ -->
+<section class="bg-paper py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <h2 class="iv-reveal mx-auto max-w-3xl text-center text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:text-[56px]">Five tabs and a spreadsheet, <span class="text-brand-500">or one place</span></h2>
+    <div class="mt-14 grid gap-6 lg:grid-cols-2">
+      <div class="iv-reveal rounded-[32px] bg-white p-8 ring-1 ring-forest-900/10">
+        <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-ink-300">Without Iventis</p>
+        <ul class="mt-6 space-y-4 text-[15px] text-ink-500">
+          <li class="flex gap-3"><i class="fa-regular fa-xmark mt-1 text-ink-300"></i><span>Copy the same event into Eventbrite, Luma and Meetup, one field at a time.</span></li>
+          <li class="flex gap-3"><i class="fa-regular fa-xmark mt-1 text-ink-300"></i><span>Change the time and hope you remembered every listing.</span></li>
+          <li class="flex gap-3"><i class="fa-regular fa-xmark mt-1 text-ink-300"></i><span>Export four guest lists and merge them by hand.</span></li>
+          <li class="flex gap-3"><i class="fa-regular fa-xmark mt-1 text-ink-300"></i><span>Write reminders the night before, from memory.</span></li>
+          <li class="flex gap-3"><i class="fa-regular fa-xmark mt-1 text-ink-300"></i><span>Lose the guest list when the event is over.</span></li>
+        </ul>
+        <p class="mt-8 font-display text-4xl font-bold text-ink-300">≈ 8 hours</p>
+      </div>
+      <div class="iv-reveal rounded-[32px] bg-forest-900 p-8 text-white shadow-lift">
+        <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-gold-400">With Iventis</p>
+        <ul class="mt-6 space-y-4 text-[15px]">
+          <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-1 text-brand-300"></i><span>Build once, publish everywhere with the extension.</span></li>
+          <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-1 text-brand-300"></i><span>Change it in Iventis; every listing follows.</span></li>
+          <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-1 text-brand-300"></i><span>One guest list, duplicates already merged.</span></li>
+          <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-1 text-brand-300"></i><span>Follow-ups go out on schedule, from your templates.</span></li>
+          <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-1 text-brand-300"></i><span>Every guest stays in your contacts for next time.</span></li>
+        </ul>
+        <p class="mt-8 font-display text-4xl font-bold text-gold-400">≈ 2 hours</p>
+      </div>
+    </div>
+    <p class="mt-6 text-center text-xs text-ink-300">Illustrative figures for the design phase.</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     <FinalCta />
+     ============================================================ -->
+<section class="bg-white px-4 pb-4 pt-4">
+  <div class="relative isolate overflow-hidden rounded-[44px] bg-forest-950 px-6 py-24 text-center text-white sm:py-32">
+    <img src="assets/images/concert-hearts.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-50">
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/70 to-forest-950/40"></div>
+    <h2 class="iv-reveal mx-auto max-w-4xl font-display text-[38px] font-bold uppercase leading-[.95] tracking-tight sm:text-7xl">Seen enough? <span class="text-gold-400">Start organising.</span></h2>
+    <p class="iv-reveal mx-auto mt-6 max-w-xl text-lg text-white/70">Free for your first two events. No card needed.</p>
+    <div class="iv-reveal mt-10 flex flex-wrap justify-center gap-4">
+      <a href="signup.html" class="inline-flex items-center gap-2.5 rounded-full bg-gold-400 px-8 py-4 font-semibold text-forest-950 shadow-gold transition hover:-translate-y-0.5 hover:bg-gold-300">Start organising <i class="fa-regular fa-arrow-right"></i></a>
+      <a href="pricing.html" class="inline-flex items-center gap-2 rounded-full border border-white/30 px-8 py-4 font-medium backdrop-blur transition hover:bg-white/10">See pricing</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div data-site-footer></div>
+<div data-site-chat></div>
+
+<script src="assets/js/site-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+  /* <ChapterBar /> scrollspy: marks the chapter in view with aria-current */
+  (function () {
+    var links = document.querySelectorAll('[data-chapters] a');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) {
+          var on = a.getAttribute('href') === '#' + e.target.id;
+          a.setAttribute('aria-current', String(on));
+          if (on) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.clientWidth / 2 + a.offsetWidth / 2;
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('[data-chapter]').forEach(function (s) { io.observe(s); });
+  })();
+</script>
+</body>
+</html>

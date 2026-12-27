@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacts · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/contacts/page.tsx -->
+<body data-page="contacts" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <!-- header -->
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Contacts</h1>
+        <p class="mt-1 text-ink-500">Every guest from every platform, in one list you own. Use it to fill your next event.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30"><i class="fa-regular fa-file-import"></i>Import</button>
+        <button type="button" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30"><i class="fa-regular fa-user-plus"></i>Add contact</button>
+        <a href="emails.html" class="inline-flex items-center gap-2 rounded-full bg-gold-400 px-5 py-3 text-sm font-semibold text-forest-950 shadow-gold hover:bg-gold-300"><i class="fa-regular fa-paper-plane-top"></i>Invite to an event</a>
+      </div>
+    </div>
+
+    <!-- ============ stats ============ -->
+    <dl class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <div class="col-span-2 rounded-3xl bg-forest-900 p-5 text-white sm:p-6 lg:col-span-1"><dt class="text-sm text-white/60">Total contacts</dt><dd class="mt-3 font-display text-4xl font-bold">3,284</dd><dd class="mt-1 text-xs text-brand-300"><i class="fa-solid fa-arrow-up text-[10px]"></i> 212 this month</dd></div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6"><dt class="text-sm text-ink-500">Came back</dt><dd class="mt-3 font-display text-3xl font-bold text-forest-900 sm:text-4xl">37%</dd><dd class="mt-1 text-xs text-ink-500">attended 2+ events</dd></div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6"><dt class="text-sm text-ink-500">Avg. turnout</dt><dd class="mt-3 font-display text-3xl font-bold text-forest-900 sm:text-4xl">74%</dd><dd class="mt-1 text-xs text-ink-500">registered → came</dd></div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6"><dt class="text-sm text-ink-500">Email opens</dt><dd class="mt-3 font-display text-3xl font-bold text-forest-900 sm:text-4xl">66%</dd><dd class="mt-1 text-xs text-ink-500">last 90 days</dd></div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6"><dt class="text-sm text-ink-500">Unsubscribed</dt><dd class="mt-3 font-display text-3xl font-bold text-forest-900 sm:text-4xl">1.2%</dd><dd class="mt-1 text-xs text-ink-500">38 people</dd></div>
+    </dl>
+
+    <!-- ============ <Segments /> ============ -->
+    <section class="mt-8">
+      <div class="flex items-end justify-between"><h2 class="text-xl font-bold text-forest-900">Segments</h2><button type="button" class="text-sm font-semibold text-brand-600 hover:text-brand-700"><i class="fa-regular fa-plus mr-1"></i>New segment</button></div>
+      <div class="iv-noscroll -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <button type="button" aria-pressed="true" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-forest-900 p-5 text-left text-white">
+          <div class="flex -space-x-2"><img src="assets/images/people/p1.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-forest-900"><img src="assets/images/people/p2.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-forest-900"><img src="assets/images/people/p3.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-forest-900"></div>
+          <p class="mt-4 font-display text-lg font-bold">All contacts</p><p class="text-sm text-white/55">3,284 people</p>
+        </button>
+        <button type="button" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex -space-x-2"><img src="assets/images/people/p4.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"><img src="assets/images/people/p5.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"><span class="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 ring-2 ring-white">+1k</span></div>
+          <p class="mt-4 font-display text-lg font-bold text-forest-900">Regulars</p><p class="text-sm text-ink-500">Came to 2+ events · 1,212</p>
+        </button>
+        <button type="button" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex -space-x-2"><img src="assets/images/people/p1.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"><img src="assets/images/people/p4.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"></div>
+          <p class="mt-4 font-display text-lg font-bold text-forest-900">VIP buyers</p><p class="text-sm text-ink-500">Bought a VIP ticket · 186</p>
+        </button>
+        <button type="button" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex -space-x-2"><span class="grid h-8 w-8 place-items-center rounded-full bg-gold-100 text-xs font-bold text-gold-700 ring-2 ring-white">TB</span><img src="assets/images/people/p6.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"></div>
+          <p class="mt-4 font-display text-lg font-bold text-forest-900">No-shows</p><p class="text-sm text-ink-500">Registered, didn't come · 402</p>
+        </button>
+        <button type="button" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex -space-x-2"><span class="grid h-8 w-8 place-items-center rounded-full bg-[#F05537] text-[10px] font-bold text-white ring-2 ring-white">eb</span></div>
+          <p class="mt-4 font-display text-lg font-bold text-forest-900">Found us on Eventbrite</p><p class="text-sm text-ink-500">First source · 1,038</p>
+        </button>
+        <button type="button" class="w-[230px] shrink-0 snap-start rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex -space-x-2"><img src="assets/images/people/p4.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"><img src="assets/images/people/p2.jpg" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white"></div>
+          <p class="mt-4 font-display text-lg font-bold text-forest-900">Speakers &amp; hosts</p><p class="text-sm text-ink-500">Tagged speaker · 42</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ <ContactsTable /> ============ -->
+    <section class="mt-6 rounded-[28px] bg-white p-5 ring-1 ring-forest-900/10 sm:p-7">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <label class="relative lg:w-80">
+          <span class="sr-only">Search contacts</span>
+          <i class="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+          <input type="search" data-search placeholder="Search name, email or company" class="h-11 w-full rounded-full bg-paper pl-11 pr-4 text-sm text-forest-900 outline-none ring-1 ring-transparent transition placeholder:text-ink-300 focus:bg-white focus:ring-brand-500">
+        </label>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <select aria-label="Source" class="h-11 rounded-full bg-paper px-4 font-medium text-forest-900 outline-none"><option>Any source</option><option>Your page</option><option>Eventbrite</option><option>Luma</option><option>Meetup</option><option>LinkedIn</option><option>Imported</option></select>
+          <select aria-label="Attended" class="h-11 rounded-full bg-paper px-4 font-medium text-forest-900 outline-none"><option>Any event</option><option>Lagos Product Summit 2026</option><option>Lagos Tech Mixer</option><option>Community Awards Night</option></select>
+          <select aria-label="Sort" class="h-11 rounded-full bg-paper px-4 font-medium text-forest-900 outline-none"><option>Most events first</option><option>Newest first</option><option>Name A–Z</option></select>
+        </div>
+      </div>
+
+      <div class="iv-scroll -mx-5 mt-5 overflow-x-auto px-5 sm:-mx-7 sm:px-7">
+        <table class="w-full min-w-[880px] text-left text-sm">
+          <thead class="text-xs uppercase tracking-wider text-ink-500">
+            <tr class="border-b border-ink-100">
+              <th class="w-10 pb-3"><input type="checkbox" data-select-all aria-label="Select all" class="h-4 w-4 accent-brand-500"></th>
+              <th class="pb-3 font-medium">Contact</th><th class="pb-3 font-medium">Events</th><th class="pb-3 font-medium">First found via</th><th class="pb-3 font-medium">Tags</th><th class="pb-3 font-medium">Opens</th><th class="pb-3"><span class="sr-only">Open</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink-100">
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Amara Okafor" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p1.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Amara Okafor</b><span class="text-xs text-ink-500">amara@paystack.com · Paystack</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">4</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i></span></div></td>
+              <td class="py-3"><span class="rounded-md bg-[#F05537]/10 px-2 py-0.5 text-xs font-medium text-[#C2381E]">Eventbrite</span></td>
+              <td class="py-3"><span class="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-700">VIP</span> <span class="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-forest-900">fintech</span></td>
+              <td class="py-3 text-forest-900">92%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Amara Okafor" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Daniel Reyes" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p2.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Daniel Reyes</b><span class="text-xs text-ink-500">daniel@flutterwave.com · Flutterwave</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">3</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i></span></div></td>
+              <td class="py-3"><span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Your page</span></td>
+              <td class="py-3"><span class="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-forest-900">product</span></td>
+              <td class="py-3 text-forest-900">78%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Daniel Reyes" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Chloe Martin" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p3.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Chloe Martin</b><span class="text-xs text-ink-500">chloe@studio.ie · Studio Nine</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">2</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i></span></div></td>
+              <td class="py-3"><span class="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium text-forest-900">Luma</span></td>
+              <td class="py-3"><span class="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-forest-900">design</span></td>
+              <td class="py-3 text-forest-900">64%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Chloe Martin" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Marco Bianchi" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p4.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Marco Bianchi</b><span class="text-xs text-ink-500">marco@paystack.com · Paystack</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">5</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-brand-500"></i></span></div></td>
+              <td class="py-3"><span class="rounded-md bg-gold-100 px-2 py-0.5 text-xs font-medium text-gold-700">Added by you</span></td>
+              <td class="py-3"><span class="rounded-full bg-forest-900 px-2 py-0.5 text-xs font-semibold text-white">speaker</span> <span class="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-700">VIP</span></td>
+              <td class="py-3 text-forest-900">95%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Marco Bianchi" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Siobhan Kelly" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p5.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Siobhan Kelly</b><span class="text-xs text-ink-500">siobhan@company.co</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">1</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i></span></div></td>
+              <td class="py-3"><span class="rounded-md bg-[#0A66C2]/10 px-2 py-0.5 text-xs font-medium text-[#0A66C2]">LinkedIn</span></td>
+              <td class="py-3 text-xs text-ink-300">No tags</td>
+              <td class="py-3 text-forest-900">50%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Siobhan Kelly" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Tunde Bakare" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-100 text-xs font-bold text-gold-700">TB</span><span><b class="block text-forest-900 group-hover:text-brand-700">Tunde Bakare</b><span class="text-xs text-ink-500">tunde.b@mail.com</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">2</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i><i class="h-2 w-2 rounded-full bg-ink-100"></i></span><span class="text-[11px] text-ink-500">1 no-show</span></div></td>
+              <td class="py-3"><span class="rounded-md bg-[#ED1C40]/10 px-2 py-0.5 text-xs font-medium text-[#B9122F]">Meetup</span></td>
+              <td class="py-3"><span class="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-forest-900">door staff</span></td>
+              <td class="py-3 text-forest-900">41%</td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Tunde Bakare" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+            <tr data-search-item class="group hover:bg-paper/60">
+              <td class="py-3"><input type="checkbox" data-select-row aria-label="Select Kofi Mensah" class="h-4 w-4 accent-brand-500"></td>
+              <td class="py-3"><button type="button" data-drawer-open="contact-drawer" class="flex items-center gap-3 text-left"><img src="assets/images/people/p6.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><span><b class="block text-forest-900 group-hover:text-brand-700">Kofi Mensah</b><span class="text-xs text-ink-500">kofi.m@mail.com</span></span></button></td>
+              <td class="py-3"><div class="flex items-center gap-2"><b class="font-display text-lg text-forest-900">1</b><span class="flex gap-0.5"><i class="h-2 w-2 rounded-full bg-ink-100"></i></span><span class="text-[11px] text-ink-500">no-show</span></div></td>
+              <td class="py-3"><span class="rounded-md bg-[#ED1C40]/10 px-2 py-0.5 text-xs font-medium text-[#B9122F]">Meetup</span></td>
+              <td class="py-3 text-xs text-ink-300">No tags</td>
+              <td class="py-3 text-ink-500">12% · <span class="text-xs">unsubscribed</span></td>
+              <td class="py-3 text-right"><button type="button" data-drawer-open="contact-drawer" aria-label="Open Kofi Mensah" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-white"><i class="fa-regular fa-chevron-right text-xs"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-ink-500">Showing 7 of 3,284</span>
+        <div class="flex gap-1"><button type="button" class="grid h-9 w-9 place-items-center rounded-full text-ink-300" aria-label="Previous page" disabled><i class="fa-regular fa-chevron-left text-xs"></i></button><button type="button" class="h-9 w-9 rounded-full bg-forest-900 text-sm font-semibold text-white">1</button><button type="button" class="h-9 w-9 rounded-full text-sm font-semibold text-forest-900 hover:bg-paper">2</button><button type="button" class="h-9 w-9 rounded-full text-sm font-semibold text-forest-900 hover:bg-paper">3</button><button type="button" class="grid h-9 w-9 place-items-center rounded-full text-forest-900 hover:bg-paper" aria-label="Next page"><i class="fa-regular fa-chevron-right text-xs"></i></button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+
+<!-- ============ <BulkBar /> ============ -->
+<div data-bulk-bar hidden class="fixed inset-x-4 bottom-5 z-40 mx-auto flex max-w-2xl flex-wrap items-center gap-2 rounded-full bg-forest-900 py-2 pl-5 pr-2 text-sm text-white shadow-poster lg:left-[272px]">
+  <b class="mr-auto"><span data-bulk-count>0</span> selected</b>
+  <button type="button" class="rounded-full px-3 py-2 font-medium hover:bg-white/10"><i class="fa-regular fa-tag mr-1.5"></i>Tag</button>
+  <button type="button" class="hidden rounded-full px-3 py-2 font-medium hover:bg-white/10 sm:block"><i class="fa-regular fa-arrow-down-to-line mr-1.5"></i>Export</button>
+  <a href="emails.html" class="rounded-full bg-gold-400 px-4 py-2 font-semibold text-forest-950 hover:bg-gold-300"><i class="fa-regular fa-paper-plane-top mr-1.5"></i>Invite</a>
+  <button type="button" data-bulk-clear aria-label="Clear selection" class="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10"><i class="fa-regular fa-xmark"></i></button>
+</div>
+
+<!-- ============ <ContactDrawer /> ============ -->
+<div data-drawer-scrim class="fixed inset-0 z-[55] hidden bg-forest-950/50 backdrop-blur-sm"></div>
+<aside id="contact-drawer" data-open="false" aria-hidden="true" aria-label="Contact profile" class="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md translate-x-full flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-300 data-[open=true]:translate-x-0">
+  <div class="relative h-36 shrink-0">
+    <img src="assets/images/keynote-screen.jpg" alt="" class="h-full w-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-t from-forest-950/80 to-forest-950/20"></div>
+    <button type="button" data-drawer-close aria-label="Close" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25"><i class="fa-regular fa-xmark"></i></button>
+  </div>
+  <div class="-mt-12 px-6">
+    <img src="assets/images/people/p1.jpg" alt="" class="relative h-24 w-24 rounded-3xl object-cover ring-4 ring-white">
+    <div class="mt-3 flex items-start justify-between gap-3">
+      <div><h2 class="font-display text-2xl font-bold text-forest-900">Amara Okafor</h2><p class="text-sm text-ink-500">Head of Growth, Paystack</p></div>
+      <span class="rounded-full bg-gold-100 px-2.5 py-1 text-xs font-bold text-gold-700">VIP</span>
+    </div>
+    <div class="mt-4 space-y-1.5 text-sm">
+      <p class="flex items-center gap-2.5 text-forest-900"><i class="fa-regular fa-envelope w-4 text-ink-500"></i>amara@paystack.com</p>
+      <p class="flex items-center gap-2.5 text-forest-900"><i class="fa-regular fa-phone w-4 text-ink-500"></i>+234 803 555 0142</p>
+      <p class="flex items-center gap-2.5 text-forest-900"><i class="fa-regular fa-location-dot w-4 text-ink-500"></i>Lagos, Nigeria</p>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-1.5"><span class="rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700">VIP</span><span class="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-forest-900">fintech</span><button type="button" class="rounded-full border border-dashed border-ink-300 px-2.5 py-1 text-xs font-medium text-ink-500 hover:text-forest-900"><i class="fa-regular fa-plus mr-1"></i>Tag</button></div>
+
+    <dl class="mt-6 grid grid-cols-3 gap-2 text-center">
+      <div class="rounded-2xl bg-paper py-3"><dd class="font-display text-2xl font-bold text-forest-900">4</dd><dt class="text-[11px] text-ink-500">events</dt></div>
+      <div class="rounded-2xl bg-paper py-3"><dd class="font-display text-2xl font-bold text-forest-900">100%</dd><dt class="text-[11px] text-ink-500">turnout</dt></div>
+      <div class="rounded-2xl bg-paper py-3"><dd class="font-display text-2xl font-bold text-forest-900">92%</dd><dt class="text-[11px] text-ink-500">opens</dt></div>
+    </dl>
+
+    <h3 class="mt-7 font-display text-lg font-bold text-forest-900">Event history</h3>
+    <ol class="mt-3 space-y-3">
+      <li class="flex items-center gap-3"><img src="assets/images/keynote-screen.jpg" alt="" class="h-12 w-12 rounded-xl object-cover"><div class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Lagos Product Summit 2026</b><span class="text-xs text-ink-500">28 Nov · VIP · via Eventbrite</span></div><span class="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Registered</span></li>
+      <li class="flex items-center gap-3"><img src="assets/images/hall-crowd.jpg" alt="" class="h-12 w-12 rounded-xl object-cover"><div class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Lagos Tech Mixer</b><span class="text-xs text-ink-500">24 Oct · Standard · via your page</span></div><span class="rounded-full bg-forest-900 px-2 py-0.5 text-[11px] font-semibold text-white">Attended</span></li>
+      <li class="flex items-center gap-3"><img src="assets/images/confetti.jpg" alt="" class="h-12 w-12 rounded-xl object-cover"><div class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Community Awards Night</b><span class="text-xs text-ink-500">30 Sep · VIP · via Eventbrite</span></div><span class="rounded-full bg-forest-900 px-2 py-0.5 text-[11px] font-semibold text-white">Attended</span></li>
+      <li class="flex items-center gap-3"><img src="assets/images/meetup-audience.jpg" alt="" class="h-12 w-12 rounded-xl object-cover"><div class="min-w-0 flex-1"><b class="block truncate text-sm text-forest-900">Design Meetup #12</b><span class="text-xs text-ink-500">18 Jul · Free · via Eventbrite</span></div><span class="rounded-full bg-forest-900 px-2 py-0.5 text-[11px] font-semibold text-white">Attended</span></li>
+    </ol>
+
+    <h3 class="mt-7 font-display text-lg font-bold text-forest-900">Notes</h3>
+    <textarea rows="3" aria-label="Notes" placeholder="Add a private note…" class="mt-2 w-full resize-none rounded-xl border border-ink-100 px-3.5 py-3 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">Happy to speak at a future summit. Prefers WhatsApp.</textarea>
+  </div>
+  <div class="sticky bottom-0 mt-auto flex gap-2 border-t border-ink-100 bg-white p-4">
+    <button type="button" class="flex-1 rounded-full py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/40"><i class="fa-regular fa-envelope mr-1.5"></i>Email</button>
+    <a href="emails.html" class="flex-1 rounded-full bg-forest-900 py-3 text-center text-sm font-semibold text-white hover:bg-forest-800"><i class="fa-regular fa-paper-plane-top mr-1.5 text-gold-400"></i>Invite to event</a>
+  </div>
+</aside>
+
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

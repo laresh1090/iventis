@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registration pages · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16?plugins=container-queries"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/pages/page.tsx -->
+<body data-page="pages" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Registration pages</h1>
+        <p class="mt-1 text-ink-500">Your own sign-up pages, on your own address. Every registration lands straight in Iventis.</p>
+      </div>
+      <a href="#" class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30"><i class="fa-regular fa-arrow-up-right-from-square text-xs"></i>View your organiser page</a>
+    </div>
+
+    <!-- ============ <DomainSettings /> ============ -->
+    <section class="mt-8 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+      <h2 class="text-xl font-bold text-forest-900">Where your pages live</h2>
+      <p class="text-sm text-ink-500">Pick one. You can switch any time and old links keep working.</p>
+
+      <div data-single data-domain-pick role="radiogroup" aria-label="Page address" class="mt-6 grid gap-3 md:grid-cols-3">
+        <button type="button" role="radio" aria-checked="false" data-value="path" class="group rounded-2xl p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white aria-checked:ring-forest-900">
+          <div class="flex items-center justify-between"><i class="fa-regular fa-link-simple text-xl text-brand-500 group-aria-checked:text-gold-400"></i><span class="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 group-aria-checked:border-gold-400"><span class="h-2 w-2 rounded-full bg-gold-400 opacity-0 group-aria-checked:opacity-100"></span></span></div>
+          <p class="mt-4 font-display text-lg font-bold">Iventis link</p>
+          <p class="mt-1 truncate font-mono text-xs opacity-70">iventis.co/e/product-summit</p>
+          <p class="mt-3 text-xs opacity-60">Free · live instantly</p>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-value="sub" class="group rounded-2xl p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white aria-checked:ring-forest-900">
+          <div class="flex items-center justify-between"><i class="fa-regular fa-sitemap text-xl text-brand-500 group-aria-checked:text-gold-400"></i><span class="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 group-aria-checked:border-gold-400"><span class="h-2 w-2 rounded-full bg-gold-400 opacity-0 group-aria-checked:opacity-100"></span></span></div>
+          <p class="mt-4 font-display text-lg font-bold">Subdomain</p>
+          <p class="mt-1 truncate font-mono text-xs opacity-70">lagosfounders.iventis.co</p>
+          <p class="mt-3 text-xs opacity-60">Free · all events on one page</p>
+        </button>
+        <button type="button" role="radio" aria-checked="true" data-value="custom" class="group rounded-2xl p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white aria-checked:ring-forest-900">
+          <div class="flex items-center justify-between"><i class="fa-regular fa-globe text-xl text-brand-500 group-aria-checked:text-gold-400"></i><span class="grid h-5 w-5 place-items-center rounded-full border-2 border-ink-300 group-aria-checked:border-gold-400"><span class="h-2 w-2 rounded-full bg-gold-400 opacity-0 group-aria-checked:opacity-100"></span></span></div>
+          <p class="mt-4 font-display text-lg font-bold">Your own domain</p>
+          <p class="mt-1 truncate font-mono text-xs opacity-70">events.lagosfounders.com</p>
+          <p class="mt-3 text-xs opacity-60">Organiser plan · SSL included</p>
+        </button>
+      </div>
+
+      <!-- custom domain setup -->
+      <div data-domain-panel="custom" class="mt-6 grid gap-6 rounded-2xl bg-paper p-5 sm:p-6 lg:grid-cols-[1fr_300px]">
+        <div class="min-w-0">
+          <label for="domain" class="mb-1.5 block text-sm font-medium text-forest-900">Your domain</label>
+          <div class="flex gap-2">
+            <input id="domain" value="events.lagosfounders.com" class="h-11 min-w-0 flex-1 rounded-xl border border-ink-100 bg-white px-3.5 font-mono text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+            <button type="button" data-verify class="shrink-0 rounded-xl bg-forest-900 px-4 text-sm font-semibold text-white hover:bg-forest-800">Check now</button>
+          </div>
+          <p class="mt-5 text-sm font-medium text-forest-900">Add this record where you bought your domain</p>
+          <div class="iv-scroll mt-2 overflow-x-auto rounded-xl bg-white ring-1 ring-ink-100">
+            <table class="w-full min-w-[440px] text-left text-sm">
+              <thead class="text-xs uppercase tracking-wider text-ink-500"><tr class="border-b border-ink-100"><th class="px-4 py-2.5 font-medium">Type</th><th class="px-4 py-2.5 font-medium">Name</th><th class="px-4 py-2.5 font-medium">Value</th><th class="px-4 py-2.5"><span class="sr-only">Copy</span></th></tr></thead>
+              <tbody><tr><td class="px-4 py-3 font-mono font-semibold text-forest-900">CNAME</td><td class="px-4 py-3 font-mono text-forest-900">events</td><td class="px-4 py-3 font-mono text-forest-900">pages.iventis.co</td><td class="px-4 py-3 text-right"><button type="button" data-copy="pages.iventis.co" class="rounded-lg bg-paper px-2.5 py-1 text-xs font-semibold text-forest-900 hover:bg-paper-200"><i class="fa-regular fa-copy mr-1"></i>Copy</button></td></tr></tbody>
+            </table>
+          </div>
+          <p class="mt-3 text-xs text-ink-500">Using GoDaddy, Namecheap, Cloudflare or Whogohost? <a href="#" class="font-semibold text-brand-600">See step-by-step guides</a></p>
+        </div>
+        <ol class="space-y-3">
+          <li class="flex items-center gap-3 rounded-xl bg-white p-3.5 text-sm ring-1 ring-ink-100"><span class="grid h-8 w-8 place-items-center rounded-full bg-brand-500 text-xs text-white"><i class="fa-solid fa-check"></i></span><span class="flex-1"><b class="block text-forest-900">Domain added</b><span class="text-xs text-ink-500">events.lagosfounders.com</span></span></li>
+          <li class="flex items-center gap-3 rounded-xl bg-white p-3.5 text-sm ring-1 ring-ink-100"><span class="grid h-8 w-8 place-items-center rounded-full bg-brand-500 text-xs text-white"><i class="fa-solid fa-check"></i></span><span class="flex-1"><b class="block text-forest-900">DNS record found</b><span class="text-xs text-ink-500">Checked 3 min ago</span></span></li>
+          <li data-ssl-step class="flex items-center gap-3 rounded-xl bg-white p-3.5 text-sm ring-1 ring-gold-300"><span data-ssl-icon class="grid h-8 w-8 place-items-center rounded-full bg-gold-100 text-xs text-gold-700"><i class="fa-regular fa-rotate fa-spin"></i></span><span class="flex-1"><b class="block text-forest-900">SSL certificate</b><span data-ssl-text class="text-xs text-ink-500">Issuing, usually under 10 minutes</span></span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ <PageStyle /> editor + phone preview ============ -->
+    <section class="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div class="rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+        <h2 class="text-xl font-bold text-forest-900">Page style</h2>
+        <p class="text-sm text-ink-500">Applies to every registration page. Override per event when you need to.</p>
+
+        <div class="mt-6 grid gap-6 @container">
+          <fieldset>
+            <legend class="mb-2 text-sm font-medium text-forest-900">Look</legend>
+            <div data-single data-theme-pick role="radiogroup" aria-label="Look" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <button type="button" role="radio" aria-checked="true" data-value="photo" class="rounded-2xl p-2 text-left ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block h-20 overflow-hidden rounded-xl"><img src="assets/images/keynote-screen.jpg" alt="" class="h-full w-full object-cover"></span><span class="mt-2 block text-sm font-semibold text-forest-900">Photo hero</span></button>
+              <button type="button" role="radio" aria-checked="false" data-value="dark" class="rounded-2xl p-2 text-left ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block h-20 rounded-xl bg-forest-950 p-3"><span class="block h-2 w-2/3 rounded bg-white/80"></span><span class="mt-2 block h-1.5 w-1/2 rounded bg-white/30"></span><span class="mt-3 block h-3 w-1/3 rounded bg-gold-400"></span></span><span class="mt-2 block text-sm font-semibold text-forest-900">Night</span></button>
+              <button type="button" role="radio" aria-checked="false" data-value="light" class="rounded-2xl p-2 text-left ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block h-20 rounded-xl bg-paper p-3 ring-1 ring-ink-100"><span class="block h-2 w-2/3 rounded bg-forest-900"></span><span class="mt-2 block h-1.5 w-1/2 rounded bg-ink-300"></span><span class="mt-3 block h-3 w-1/3 rounded bg-brand-500"></span></span><span class="mt-2 block text-sm font-semibold text-forest-900">Clean</span></button>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="mb-2 text-sm font-medium text-forest-900">Button colour</legend>
+            <div class="flex flex-wrap gap-2.5">
+              <label class="cursor-pointer"><input type="radio" name="page-accent" value="#0E8F62" data-page-accent checked class="peer sr-only"><span class="block h-10 w-10 rounded-full bg-[#0E8F62] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+              <label class="cursor-pointer"><input type="radio" name="page-accent" value="#E8B04B" data-page-accent class="peer sr-only"><span class="block h-10 w-10 rounded-full bg-[#E8B04B] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+              <label class="cursor-pointer"><input type="radio" name="page-accent" value="#C2255C" data-page-accent class="peer sr-only"><span class="block h-10 w-10 rounded-full bg-[#C2255C] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+              <label class="cursor-pointer"><input type="radio" name="page-accent" value="#5F3DC4" data-page-accent class="peer sr-only"><span class="block h-10 w-10 rounded-full bg-[#5F3DC4] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+              <label class="cursor-pointer"><input type="radio" name="page-accent" value="#1864AB" data-page-accent class="peer sr-only"><span class="block h-10 w-10 rounded-full bg-[#1864AB] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+            </div>
+          </fieldset>
+
+          <div>
+            <p class="mb-2 text-sm font-medium text-forest-900">Show on the page</p>
+            <div class="grid gap-2 @lg:grid-cols-2">
+              <button type="button" data-show="countdown" aria-pressed="true" class="group flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500"><span class="font-medium text-forest-900"><i class="fa-regular fa-hourglass-half mr-2 w-4 text-ink-500"></i>Countdown</span><span class="relative h-6 w-11 shrink-0 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+              <button type="button" data-show="going" aria-pressed="true" class="group flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500"><span class="font-medium text-forest-900"><i class="fa-regular fa-users mr-2 w-4 text-ink-500"></i>Who's going</span><span class="relative h-6 w-11 shrink-0 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+              <button type="button" data-show="left" aria-pressed="true" class="group flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500"><span class="font-medium text-forest-900"><i class="fa-regular fa-fire mr-2 w-4 text-ink-500"></i>Tickets left</span><span class="relative h-6 w-11 shrink-0 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+              <button type="button" data-show="ivy" aria-pressed="false" class="group flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-4 py-3 text-left text-sm transition aria-pressed:border-brand-500"><span class="font-medium text-forest-900"><i class="fa-solid fa-sparkles mr-2 w-4 text-ink-500"></i>Ivy answers questions</span><span class="relative h-6 w-11 shrink-0 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span></button>
+            </div>
+          </div>
+
+          <div class="grid gap-4 @lg:grid-cols-2">
+            <div><label for="meta" class="mb-1.5 block text-sm font-medium text-forest-900">Tracking pixel</label><input id="meta" placeholder="Meta / Google tag ID" class="h-11 w-full rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"></div>
+            <div><label for="lang" class="mb-1.5 block text-sm font-medium text-forest-900">Page language</label><select id="lang" class="h-11 w-full rounded-xl border border-ink-100 bg-white px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500"><option>English</option><option>French</option><option>Portuguese</option></select></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- phone preview -->
+      <div class="lg:sticky lg:top-24 lg:self-start">
+        <p class="mb-3 text-center text-xs font-bold uppercase tracking-widest text-ink-500">Live preview</p>
+        <div class="mx-auto w-[300px] rounded-[44px] bg-forest-950 p-3 shadow-poster">
+          <div data-page-preview data-theme="photo" style="--accent:#0E8F62" class="group/p h-[580px] overflow-hidden rounded-[34px] bg-white data-[theme=dark]:bg-forest-950 data-[theme=light]:bg-paper">
+            <div class="flex items-center justify-between px-6 pb-1 pt-3 text-[11px] font-semibold text-forest-900 group-data-[theme=dark]/p:text-white"><span>9:41</span><span class="flex gap-1"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+            <div class="relative h-44 group-data-[theme=dark]/p:hidden group-data-[theme=light]/p:hidden">
+              <img src="assets/images/keynote-screen.jpg" alt="" class="h-full w-full object-cover">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+              <p class="absolute bottom-3 left-4 right-4 font-display text-xl font-bold leading-tight text-white">Lagos Product Summit 2026</p>
+            </div>
+            <div class="hidden px-5 pb-2 pt-5 group-data-[theme=dark]/p:block group-data-[theme=light]/p:block">
+              <span class="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)] font-display text-sm font-bold text-white">LF</span>
+              <p class="mt-4 font-display text-2xl font-bold leading-tight text-forest-900 group-data-[theme=dark]/p:text-white">Lagos Product Summit 2026</p>
+            </div>
+            <div class="space-y-3 p-5 text-sm">
+              <p class="text-ink-500 group-data-[theme=dark]/p:text-white/60"><i class="fa-regular fa-calendar mr-1.5 text-[var(--accent)]"></i>Sat 28 Nov · 9:00 AM</p>
+              <p class="text-ink-500 group-data-[theme=dark]/p:text-white/60"><i class="fa-regular fa-location-dot mr-1.5 text-[var(--accent)]"></i>Landmark Centre, Lagos</p>
+              <div data-show-out="countdown" class="grid grid-cols-3 gap-1.5 text-center">
+                <span class="rounded-lg bg-paper py-1.5 group-data-[theme=dark]/p:bg-white/10 group-data-[theme=light]/p:bg-white"><b class="block font-display text-forest-900 group-data-[theme=dark]/p:text-white">17</b><span class="text-[10px] text-ink-500">days</span></span>
+                <span class="rounded-lg bg-paper py-1.5 group-data-[theme=dark]/p:bg-white/10 group-data-[theme=light]/p:bg-white"><b class="block font-display text-forest-900 group-data-[theme=dark]/p:text-white">06</b><span class="text-[10px] text-ink-500">hrs</span></span>
+                <span class="rounded-lg bg-paper py-1.5 group-data-[theme=dark]/p:bg-white/10 group-data-[theme=light]/p:bg-white"><b class="block font-display text-forest-900 group-data-[theme=dark]/p:text-white">42</b><span class="text-[10px] text-ink-500">mins</span></span>
+              </div>
+              <div data-show-out="going" class="flex items-center gap-2"><span class="flex -space-x-2"><img src="assets/images/people/p1.jpg" alt="" class="h-7 w-7 rounded-full object-cover ring-2 ring-white"><img src="assets/images/people/p2.jpg" alt="" class="h-7 w-7 rounded-full object-cover ring-2 ring-white"><img src="assets/images/people/p3.jpg" alt="" class="h-7 w-7 rounded-full object-cover ring-2 ring-white"></span><span class="text-xs text-ink-500 group-data-[theme=dark]/p:text-white/60">412 going</span></div>
+              <div class="rounded-xl border border-ink-100 p-3 group-data-[theme=dark]/p:border-white/15">
+                <div class="flex items-center justify-between"><b class="text-forest-900 group-data-[theme=dark]/p:text-white">Standard</b><b class="text-forest-900 group-data-[theme=dark]/p:text-white">₦25,000</b></div>
+                <p data-show-out="left" class="mt-1 text-xs font-semibold text-[#C2255C]"><i class="fa-regular fa-fire mr-1"></i>Only 90 left</p>
+              </div>
+              <div class="rounded-xl bg-[var(--accent)] py-3 text-center text-sm font-bold text-white">Register</div>
+              <div data-show-out="ivy" hidden class="flex items-center gap-2 rounded-xl bg-paper p-2.5 text-xs text-ink-700 group-data-[theme=dark]/p:bg-white/10 group-data-[theme=dark]/p:text-white/80"><i class="fa-solid fa-sparkles text-gold-500"></i>Questions? Ask Ivy about parking, schedule…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ <PagesList /> ============ -->
+    <section class="mt-6 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-8">
+      <h2 class="text-xl font-bold text-forest-900">Your pages</h2>
+      <ul class="mt-5 divide-y divide-ink-100">
+        <li class="flex flex-wrap items-center gap-4 py-4">
+          <img src="assets/images/keynote-screen.jpg" alt="" class="h-14 w-20 rounded-xl object-cover">
+          <div class="min-w-0 flex-1"><b class="block truncate text-forest-900">Lagos Product Summit 2026</b><span class="block truncate font-mono text-xs text-ink-500">events.lagosfounders.com/product-summit</span></div>
+          <div class="flex gap-6 text-sm"><span><b class="block font-display text-lg text-forest-900">5,840</b><span class="text-xs text-ink-500">visits</span></span><span><b class="block font-display text-lg text-forest-900">7.1%</b><span class="text-xs text-ink-500">signed up</span></span></div>
+          <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">Live</span>
+          <div class="flex gap-1"><button type="button" data-copy="events.lagosfounders.com/product-summit" aria-label="Copy link" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-copy"></i></button><a href="#" aria-label="Open page" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-sm"></i></a></div>
+        </li>
+        <li class="flex flex-wrap items-center gap-4 py-4">
+          <img src="assets/images/meetup-audience.jpg" alt="" class="h-14 w-20 rounded-xl object-cover">
+          <div class="min-w-0 flex-1"><b class="block truncate text-forest-900">Design Meetup #14</b><span class="block truncate font-mono text-xs text-ink-500">events.lagosfounders.com/design-meetup-14</span></div>
+          <div class="flex gap-6 text-sm"><span><b class="block font-display text-lg text-forest-900">1,120</b><span class="text-xs text-ink-500">visits</span></span><span><b class="block font-display text-lg text-forest-900">5.4%</b><span class="text-xs text-ink-500">signed up</span></span></div>
+          <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">Live</span>
+          <div class="flex gap-1"><button type="button" data-copy="events.lagosfounders.com/design-meetup-14" aria-label="Copy link" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-copy"></i></button><a href="#" aria-label="Open page" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-sm"></i></a></div>
+        </li>
+        <li class="flex flex-wrap items-center gap-4 py-4">
+          <img src="assets/images/dinner-social.jpg" alt="" class="h-14 w-20 rounded-xl object-cover">
+          <div class="min-w-0 flex-1"><b class="block truncate text-forest-900">Founders Supper Club</b><span class="block truncate font-mono text-xs text-ink-500">events.lagosfounders.com/supper-club</span></div>
+          <div class="flex gap-6 text-sm"><span><b class="block font-display text-lg text-forest-900">640</b><span class="text-xs text-ink-500">visits</span></span><span><b class="block font-display text-lg text-forest-900">6.6%</b><span class="text-xs text-ink-500">signed up</span></span></div>
+          <span class="rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700">Invite only</span>
+          <div class="flex gap-1"><button type="button" data-copy="events.lagosfounders.com/supper-club" aria-label="Copy link" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-copy"></i></button><a href="#" aria-label="Open page" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-sm"></i></a></div>
+        </li>
+        <li class="flex flex-wrap items-center gap-4 py-4">
+          <img src="assets/images/festival-phones.jpg" alt="" class="h-14 w-20 rounded-xl object-cover grayscale-[40%]">
+          <div class="min-w-0 flex-1"><b class="block truncate text-forest-900">Afro Nights Live</b><span class="block truncate font-mono text-xs text-ink-500">events.lagosfounders.com/afro-nights</span></div>
+          <span class="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">Draft</span>
+          <a href="create-event.html" class="rounded-full bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800">Finish event</a>
+        </li>
+      </ul>
+    </section>
+  </div>
+</main>
+</div>
+
+<div data-toast hidden role="status" class="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-forest-900 px-5 py-3 text-sm font-medium text-white shadow-poster"><i class="fa-solid fa-circle-check mr-2 text-brand-300"></i><span data-toast-text>Copied</span></div>
+
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  /* page demo behaviour → local state in <PagesSettings /> */
+  (function () {
+    var preview = document.querySelector('[data-page-preview]');
+    document.querySelector('[data-theme-pick]').addEventListener('iv:choose', function (e) { preview.setAttribute('data-theme', e.detail.getAttribute('data-value')); });
+    document.querySelectorAll('[data-page-accent]').forEach(function (r) { r.addEventListener('change', function () { preview.style.setProperty('--accent', r.value); }); });
+    document.querySelectorAll('[data-show]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        var out = document.querySelector('[data-show-out="' + b.getAttribute('data-show') + '"]');
+        if (out) out.hidden = !on;
+      });
+    });
+    document.querySelector('[data-domain-pick]').addEventListener('iv:choose', function (e) {
+      document.querySelector('[data-domain-panel]').hidden = e.detail.getAttribute('data-value') !== 'custom';
+    });
+    document.querySelector('[data-verify]').addEventListener('click', function () {
+      document.querySelector('[data-ssl-icon]').className = 'grid h-8 w-8 place-items-center rounded-full bg-brand-500 text-xs text-white';
+      document.querySelector('[data-ssl-icon]').innerHTML = '<i class="fa-solid fa-check"></i>';
+      document.querySelector('[data-ssl-text]').textContent = 'Active · your pages are secure';
+      document.querySelector('[data-ssl-step]').classList.replace('ring-gold-300', 'ring-ink-100');
+    });
+  })();
+</script>
+</body>
+</html>

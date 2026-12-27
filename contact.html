@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact · Iventis</title>
+  <meta name="description" content="Book a demo, talk to sales or get help from the Iventis team. We reply within a few hours on working days.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<body data-page="contact" class="overflow-x-hidden bg-paper font-sans text-ink-700">
+
+<div data-site-header></div>
+
+<main>
+
+<!-- ============================================================
+     <ContactHero />
+     ============================================================ -->
+<section class="relative isolate overflow-hidden bg-forest-950 pb-48 pt-32 text-white lg:pb-56 lg:pt-40">
+  <img src="assets/images/panel-gallery.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-950/90 to-forest-950/60"></div>
+  <div class="mx-auto flex max-w-site flex-col justify-between gap-10 px-5 lg:flex-row lg:items-end lg:px-8">
+    <div>
+      <p class="iv-reveal font-display text-sm font-bold uppercase tracking-[.2em] text-brand-300">Contact</p>
+      <h1 class="iv-reveal mt-5 font-display text-[52px] font-bold uppercase leading-[.9] tracking-tight sm:text-8xl lg:text-[104px]">Let's talk<br><span class="text-gold-400">shop.</span></h1>
+    </div>
+    <div class="iv-reveal flex items-center gap-4">
+      <div class="flex -space-x-3">
+        <img src="assets/images/people/p3.jpg" alt="" class="h-14 w-14 rounded-full object-cover ring-4 ring-forest-950">
+        <img src="assets/images/people/p1.jpg" alt="" class="h-14 w-14 rounded-full object-cover ring-4 ring-forest-950">
+        <img src="assets/images/people/p2.jpg" alt="" class="h-14 w-14 rounded-full object-cover ring-4 ring-forest-950">
+      </div>
+      <p class="text-white/70"><b class="block text-white">Real people, quick replies</b>Usually within 3 hours, Mon to Fri</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <ContactBody />  form card + side info
+     ============================================================ -->
+<section class="relative z-10 -mt-36 pb-24 lg:-mt-40 lg:pb-32">
+  <div class="mx-auto grid max-w-site gap-6 px-5 lg:grid-cols-[1.6fr_1fr] lg:px-8">
+
+    <!-- <ContactForm /> -->
+    <div class="iv-reveal rounded-[36px] bg-white p-6 shadow-poster ring-1 ring-forest-900/5 sm:p-10">
+      <h2 class="font-display text-2xl font-bold text-forest-900">What can we help with?</h2>
+      <div data-tabs="topic" role="tablist" aria-label="Topic" class="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
+        <button role="tab" type="button" aria-selected="true" data-topic="demo" data-panel="demo" class="rounded-2xl border border-ink-100 p-4 text-left text-forest-900 transition hover:border-brand-300 aria-selected:border-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">
+          <i class="fa-regular fa-calendar-clock text-lg text-brand-500"></i><span class="mt-2 block font-display font-bold">Book a demo</span><span class="block text-xs opacity-60">30 min, live</span>
+        </button>
+        <button role="tab" type="button" aria-selected="false" data-topic="sales" data-panel="sales" class="rounded-2xl border border-ink-100 p-4 text-left text-forest-900 transition hover:border-brand-300 aria-selected:border-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">
+          <i class="fa-regular fa-handshake text-lg text-brand-500"></i><span class="mt-2 block font-display font-bold">Sales</span><span class="block text-xs opacity-60">Agency &amp; big events</span>
+        </button>
+        <button role="tab" type="button" aria-selected="false" data-topic="support" data-panel="support" class="rounded-2xl border border-ink-100 p-4 text-left text-forest-900 transition hover:border-brand-300 aria-selected:border-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">
+          <i class="fa-regular fa-life-ring text-lg text-brand-500"></i><span class="mt-2 block font-display font-bold">Support</span><span class="block text-xs opacity-60">Help with your account</span>
+        </button>
+        <button role="tab" type="button" aria-selected="false" data-topic="other" data-panel="other" class="rounded-2xl border border-ink-100 p-4 text-left text-forest-900 transition hover:border-brand-300 aria-selected:border-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">
+          <i class="fa-regular fa-comments text-lg text-brand-500"></i><span class="mt-2 block font-display font-bold">Something else</span><span class="block text-xs opacity-60">Partners, press, jobs</span>
+        </button>
+      </div>
+
+      <form data-fake-form="contact" class="mt-8 space-y-5" novalidate>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <label class="block"><span class="text-sm font-semibold text-forest-900">Your name</span>
+            <input type="text" autocomplete="name" placeholder="Amara Okafor" class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
+          <label class="block"><span class="text-sm font-semibold text-forest-900">Work email</span>
+            <input type="email" autocomplete="email" placeholder="amara@lagosfounders.com" class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
+        </div>
+
+        <!-- demo -->
+        <div data-tab-panel="demo" class="space-y-5">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Organisation</span>
+              <input type="text" placeholder="Lagos Founders Meetup" class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Events a year</span>
+              <select class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"><option>1 to 5</option><option selected>6 to 20</option><option>21 to 50</option><option>More than 50</option></select></label>
+          </div>
+          <fieldset>
+            <legend class="text-sm font-semibold text-forest-900">Pick a day</legend>
+            <div data-single role="radiogroup" aria-label="Day" class="iv-noscroll -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+              <button type="button" role="radio" aria-checked="false" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Thu</span><b class="font-display text-xl">12</b></button>
+              <button type="button" role="radio" aria-checked="true" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Fri</span><b class="font-display text-xl">13</b></button>
+              <button type="button" role="radio" aria-checked="false" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Mon</span><b class="font-display text-xl">16</b></button>
+              <button type="button" role="radio" aria-checked="false" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Tue</span><b class="font-display text-xl">17</b></button>
+              <button type="button" role="radio" aria-checked="false" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Wed</span><b class="font-display text-xl">18</b></button>
+              <button type="button" role="radio" aria-checked="false" class="w-[72px] shrink-0 rounded-2xl border border-ink-100 py-3 text-center text-forest-900 transition hover:border-brand-300 aria-checked:border-brand-500 aria-checked:bg-brand-500 aria-checked:text-white"><span class="block text-xs opacity-70">Thu</span><b class="font-display text-xl">19</b></button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="text-sm font-semibold text-forest-900">Time <span class="font-normal text-ink-500">(West Africa Time)</span></legend>
+            <div data-single role="radiogroup" aria-label="Time" class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <button type="button" role="radio" aria-checked="false" class="rounded-xl border border-ink-100 py-2.5 text-sm font-medium text-forest-900 transition hover:border-brand-300 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">9:00</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-xl border border-ink-100 py-2.5 text-sm font-medium text-forest-900 transition hover:border-brand-300 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">10:30</button>
+              <button type="button" role="radio" aria-checked="true" class="rounded-xl border border-ink-100 py-2.5 text-sm font-medium text-forest-900 transition hover:border-brand-300 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">12:00</button>
+              <button type="button" role="radio" aria-checked="false" disabled class="rounded-xl border border-dashed border-ink-100 py-2.5 text-sm text-ink-300 line-through">13:30</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-xl border border-ink-100 py-2.5 text-sm font-medium text-forest-900 transition hover:border-brand-300 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">15:00</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-xl border border-ink-100 py-2.5 text-sm font-medium text-forest-900 transition hover:border-brand-300 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">16:30</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- sales -->
+        <div data-tab-panel="sales" class="hidden space-y-5">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Company</span>
+              <input type="text" placeholder="Your agency or brand" class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Team size</span>
+              <select class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"><option>Just me</option><option selected>2 to 10</option><option>11 to 50</option><option>More than 50</option></select></label>
+          </div>
+          <fieldset>
+            <legend class="text-sm font-semibold text-forest-900">Biggest event you run</legend>
+            <div data-single role="radiogroup" aria-label="Event size" class="mt-2 flex flex-wrap gap-2">
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">Under 100</button>
+              <button type="button" role="radio" aria-checked="true" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">100 to 1,000</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">1,000 to 10,000</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white">10,000+</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- support -->
+        <div data-tab-panel="support" class="hidden space-y-5">
+          <div class="flex gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-forest-900">
+            <i class="fa-regular fa-circle-info mt-0.5 text-brand-600"></i>
+            <span>Already signed in? Use <b>Help</b> in your workspace and we'll see your account details straight away. <a href="login.html" class="font-semibold text-brand-700 underline">Sign in</a></span>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Workspace</span>
+              <input type="text" placeholder="lagosfounders" class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></label>
+            <label class="block"><span class="text-sm font-semibold text-forest-900">Area</span>
+              <select class="mt-2 w-full rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"><option>Platform sync &amp; extension</option><option>Registration pages &amp; domains</option><option>Emails</option><option>Billing</option><option>Something else</option></select></label>
+          </div>
+        </div>
+
+        <!-- other -->
+        <div data-tab-panel="other" class="hidden">
+          <fieldset>
+            <legend class="text-sm font-semibold text-forest-900">It's about</legend>
+            <div data-single role="radiogroup" aria-label="Subject" class="mt-2 flex flex-wrap gap-2">
+              <button type="button" role="radio" aria-checked="true" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white"><i class="fa-regular fa-plug mr-1.5"></i>Platform partnership</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white"><i class="fa-regular fa-newspaper mr-1.5"></i>Press</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white"><i class="fa-regular fa-briefcase mr-1.5"></i>Careers</button>
+              <button type="button" role="radio" aria-checked="false" class="rounded-full border border-ink-100 px-4 py-2 text-sm font-medium text-forest-900 aria-checked:border-forest-900 aria-checked:bg-forest-900 aria-checked:text-white"><i class="fa-regular fa-hand-holding-heart mr-1.5"></i>Non-profit discount</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <label class="block"><span class="text-sm font-semibold text-forest-900">Anything we should know?</span>
+          <textarea rows="4" placeholder="Tell us about your events, the platforms you use, or what's not working." class="mt-2 w-full resize-none rounded-2xl border border-ink-100 bg-paper/50 px-4 py-3.5 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"></textarea></label>
+
+        <div class="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <p class="text-xs text-ink-500"><i class="fa-regular fa-lock mr-1"></i>We only use this to reply to you.</p>
+          <button type="submit" class="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-forest-900 px-8 py-4 font-semibold text-white transition hover:bg-forest-800 sm:w-auto"><span data-submit-label>Book my demo</span> <i class="fa-regular fa-arrow-right"></i></button>
+        </div>
+      </form>
+
+      <!-- <FormDone /> -->
+      <div data-form-done="contact" hidden class="mt-8 drop-shadow-[0_24px_30px_rgba(12,49,48,.2)]">
+        <div class="iv-ticket overflow-hidden rounded-[28px] bg-forest-900 text-white" style="--notch:150px">
+          <div class="relative h-[150px]">
+            <img src="assets/images/confetti.jpg" alt="" class="h-full w-full object-cover opacity-60">
+            <div class="absolute inset-0 grid place-items-center"><span class="grid h-16 w-16 place-items-center rounded-full bg-gold-400 text-2xl text-forest-950"><i class="fa-solid fa-check"></i></span></div>
+          </div>
+          <div class="border-t-2 border-dashed border-white/20 p-8 text-center">
+            <h3 class="font-display text-3xl font-bold">You're on the list</h3>
+            <p class="mx-auto mt-2 max-w-sm text-white/65">Thanks! We've sent a confirmation to your inbox, and someone from the team will be in touch soon.</p>
+            <a href="features.html" class="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-semibold text-forest-950 hover:bg-gold-300">Take the tour while you wait <i class="fa-regular fa-arrow-right text-sm"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- side -->
+    <aside class="space-y-6">
+      <div class="iv-reveal relative overflow-hidden rounded-[32px] bg-brand-500 p-7 text-white shadow-lift">
+        <span class="grid h-12 w-12 place-items-center rounded-full bg-gold-400 text-lg text-forest-950"><i class="fa-solid fa-sparkles"></i></span>
+        <h3 class="mt-5 font-display text-2xl font-bold">Need an answer now?</h3>
+        <p class="mt-1 text-white/80">Ivy knows the product inside out and replies instantly, day or night.</p>
+        <button data-chat-toggle class="mt-5 inline-flex items-center gap-2 rounded-full bg-forest-950 px-5 py-3 text-sm font-semibold hover:bg-forest-900">Ask Ivy <i class="fa-regular fa-arrow-right text-xs"></i></button>
+      </div>
+
+      <div class="iv-reveal overflow-hidden rounded-[32px] bg-white ring-1 ring-forest-900/10">
+        <div class="iv-zoom relative h-44 overflow-hidden">
+          <img src="assets/images/workshop-loft.jpg" alt="Iventis home base in Yaba, Lagos" class="h-full w-full object-cover">
+          <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-forest-900"><i class="fa-solid fa-location-dot mr-1 text-brand-500"></i>Yaba, Lagos</span>
+        </div>
+        <ul class="divide-y divide-ink-100 text-[15px]">
+          <li class="flex items-center gap-4 px-6 py-4"><i class="fa-regular fa-envelope w-5 text-brand-500"></i><span class="flex-1"><span class="block text-xs text-ink-500">General</span><b class="text-forest-900">hello@iventis.co</b></span></li>
+          <li class="flex items-center gap-4 px-6 py-4"><i class="fa-regular fa-life-ring w-5 text-brand-500"></i><span class="flex-1"><span class="block text-xs text-ink-500">Support</span><b class="text-forest-900">help@iventis.co</b></span></li>
+          <li class="flex items-center gap-4 px-6 py-4"><i class="fa-brands fa-whatsapp w-5 text-brand-500"></i><span class="flex-1"><span class="block text-xs text-ink-500">WhatsApp</span><b class="text-forest-900">+234 800 IVENTIS</b></span></li>
+        </ul>
+      </div>
+
+      <div class="iv-reveal rounded-[32px] bg-forest-900 p-7 text-white">
+        <h3 class="font-display text-lg font-bold">How fast we reply</h3>
+        <ul class="mt-4 space-y-3 text-sm">
+          <li class="flex items-center justify-between"><span class="text-white/65">Demo bookings</span><b>Instant</b></li>
+          <li class="flex items-center justify-between"><span class="text-white/65">Support</span><b>Under 3 hours</b></li>
+          <li class="flex items-center justify-between"><span class="text-white/65">Sales</span><b>Same day</b></li>
+        </ul>
+        <p class="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/50"><span class="iv-ping relative h-2 w-2 rounded-full bg-brand-300"></span>Team online now · Mon–Fri, 8:00–18:00 WAT</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<div data-site-footer></div>
+<div data-site-chat></div>
+
+<script src="assets/js/site-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+  /* <ContactForm /> topic: button label follows the topic; ?topic=x preselects it */
+  (function () {
+    var group = document.querySelector('[data-tabs="topic"]');
+    var label = document.querySelector('[data-submit-label]');
+    var LABELS = { demo: 'Book my demo', sales: 'Talk to sales', support: 'Send to support', other: 'Send message' };
+    group.addEventListener('iv:tab', function (e) { label.textContent = LABELS[e.detail.getAttribute('data-topic')]; });
+    var want = new URLSearchParams(location.search).get('topic');
+    if (want === 'careers') want = 'other';
+    var tab = want && group.querySelector('[data-topic="' + want + '"]');
+    if (tab) tab.click();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/events/page.tsx · cards = <EventCard event={...} view={view} /> -->
+<body data-page="events" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <!-- header -->
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Events</h1>
+        <p class="mt-1 text-ink-500">Everything you run, in one place. Iventis keeps every listing in sync.</p>
+      </div>
+      <a href="create-event.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-semibold text-forest-950 shadow-gold transition hover:bg-gold-300"><i class="fa-regular fa-plus"></i>Create event</a>
+    </div>
+
+    <!-- toolbar -->
+    <div class="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div data-tabs="status" role="tablist" aria-label="Filter events" class="iv-noscroll -mx-4 flex gap-1 overflow-x-auto px-4 text-sm font-semibold sm:mx-0 sm:px-0">
+        <button role="tab" aria-selected="true" data-status="all" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">All <span class="ml-1 opacity-60">8</span></button>
+        <button role="tab" aria-selected="false" data-status="live" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">Live <span class="ml-1 opacity-60">4</span></button>
+        <button role="tab" aria-selected="false" data-status="draft" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">Drafts <span class="ml-1 opacity-60">2</span></button>
+        <button role="tab" aria-selected="false" data-status="past" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">Past <span class="ml-1 opacity-60">2</span></button>
+      </div>
+      <div class="flex gap-2">
+        <label class="relative flex-1 lg:w-72 lg:flex-none">
+          <span class="sr-only">Search events</span>
+          <i class="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+          <input type="search" data-search placeholder="Search events" class="h-11 w-full rounded-full bg-white pl-11 pr-4 text-sm text-forest-900 outline-none ring-1 ring-forest-900/10 transition placeholder:text-ink-300 focus:ring-2 focus:ring-brand-500">
+        </label>
+        <div data-tabs="view" role="tablist" aria-label="View" class="flex rounded-full bg-white p-1 ring-1 ring-forest-900/10">
+          <button role="tab" aria-selected="true" data-view="grid" aria-label="Grid view" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white"><i class="fa-regular fa-grid-2"></i></button>
+          <button role="tab" aria-selected="false" data-view="list" aria-label="List view" class="grid h-9 w-9 place-items-center rounded-full text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white"><i class="fa-regular fa-list"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ <EventGrid /> ============ -->
+    <div data-view-root data-view="grid" class="group/v mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 data-[view=list]:!grid-cols-1 data-[view=list]:gap-3">
+
+      <!-- card: Design Meetup -->
+      <article data-event data-status="live" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/meetup-audience.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-brand-700 group-data-[view=list]/v:hidden"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Live</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">20</b><span class="text-[10px] font-bold uppercase text-ink-500">Nov</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Fri 20 Nov · 6:30 PM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">Design Meetup #14</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>CcHub, Yaba</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500"><b class="text-forest-900">96</b> / 150 registered</span><span class="text-ink-500">64%</span></div>
+            <div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[64%] rounded-full bg-brand-500"></div></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <div class="flex -space-x-1.5">
+              <span title="Eventbrite · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#F05537] text-[9px] font-bold text-white ring-2 ring-white">eb</span>
+              <span title="Luma · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-forest-950 text-[9px] font-bold text-white ring-2 ring-white">lu</span>
+              <span title="Meetup · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#ED1C40] text-[11px] text-white ring-2 ring-white"><i class="fa-brands fa-meetup"></i></span>
+            </div>
+            <button type="button" aria-label="More actions" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-ellipsis"></i></button>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Product Summit -->
+      <article data-event data-status="live" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/keynote-screen.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-brand-700 group-data-[view=list]/v:hidden"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Live</span>
+          <span class="absolute right-4 top-4 rounded-full bg-gold-400 px-2.5 py-1 text-xs font-bold text-forest-950 group-data-[view=list]/v:hidden">Next up</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">28</b><span class="text-[10px] font-bold uppercase text-ink-500">Nov</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Sat 28 Nov · 9:00 AM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">Lagos Product Summit 2026</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>Landmark Centre, Victoria Island</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500"><b class="text-forest-900">412</b> / 500 registered</span><span class="text-ink-500">82%</span></div>
+            <div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[82%] rounded-full bg-brand-500"></div></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <div class="flex -space-x-1.5">
+              <span title="Eventbrite · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#F05537] text-[9px] font-bold text-white ring-2 ring-white">eb</span>
+              <span title="Luma · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-forest-950 text-[9px] font-bold text-white ring-2 ring-white">lu</span>
+              <span title="Meetup · needs update" class="relative grid h-7 w-7 place-items-center rounded-full bg-[#ED1C40] text-[11px] text-white ring-2 ring-white"><i class="fa-brands fa-meetup"></i><span class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold-400 ring-2 ring-white"></span></span>
+              <span title="LinkedIn · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#0A66C2] text-[11px] text-white ring-2 ring-white"><i class="fa-brands fa-linkedin-in"></i></span>
+            </div>
+            <span class="flex items-center gap-1 text-xs font-semibold text-gold-700 md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-triangle-exclamation"></i>1 to push</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Supper Club -->
+      <article data-event data-status="live" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/dinner-social.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-brand-700 group-data-[view=list]/v:hidden"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Live</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">05</b><span class="text-[10px] font-bold uppercase text-ink-500">Dec</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Sat 5 Dec · 7:00 PM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">Founders Supper Club</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>The Wheatbaker, Ikoyi</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500"><b class="text-forest-900">42</b> / 48 seats</span><span class="font-semibold text-gold-700">6 left</span></div>
+            <div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[88%] rounded-full bg-gold-400"></div></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <div class="flex -space-x-1.5">
+              <span title="Luma · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-forest-950 text-[9px] font-bold text-white ring-2 ring-white">lu</span>
+            </div>
+            <button type="button" aria-label="More actions" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-ellipsis"></i></button>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: UX Workshop -->
+      <article data-event data-status="live" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/workshop-loft.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-brand-700 group-data-[view=list]/v:hidden"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Live</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">12</b><span class="text-[10px] font-bold uppercase text-ink-500">Dec</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Sat 12 Dec · 10:00 AM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">UX Workshop: Research Sprints</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-video mr-1"></i>Online · Zoom</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500"><b class="text-forest-900">18</b> / 30 registered</span><span class="text-ink-500">60%</span></div>
+            <div class="mt-1.5 h-2 rounded-full bg-paper"><div class="h-full w-[60%] rounded-full bg-brand-500"></div></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <div class="flex -space-x-1.5">
+              <span title="Eventbrite · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#F05537] text-[9px] font-bold text-white ring-2 ring-white">eb</span>
+              <span title="LinkedIn · in sync" class="grid h-7 w-7 place-items-center rounded-full bg-[#0A66C2] text-[11px] text-white ring-2 ring-white"><i class="fa-brands fa-linkedin-in"></i></span>
+            </div>
+            <button type="button" aria-label="More actions" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-ellipsis"></i></button>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Afro Nights (draft) -->
+      <article data-event data-status="draft" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="create-event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/festival-phones.jpg" alt="" class="h-full w-full object-cover grayscale-[40%] transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-forest-950/80 px-2.5 py-1 text-xs font-bold text-white backdrop-blur group-data-[view=list]/v:hidden"><i class="fa-regular fa-pen text-[10px]"></i>Draft</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">19</b><span class="text-[10px] font-bold uppercase text-ink-500">Dec</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink-500">Sat 19 Dec · 8:00 PM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="create-event.html" class="hover:text-brand-600">Afro Nights Live</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>Eko Convention Centre</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500">Listing ready</span><span class="font-semibold text-forest-900">72%</span></div>
+            <div class="mt-1.5 flex gap-1"><span class="h-2 flex-1 rounded-full bg-gold-400"></span><span class="h-2 flex-1 rounded-full bg-gold-400"></span><span class="h-2 flex-1 rounded-full bg-gold-400"></span><span class="h-2 flex-1 rounded-full bg-paper"></span></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <span class="text-xs text-ink-500">Missing: tickets, speakers</span>
+            <a href="create-event.html" class="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800 md:group-data-[view=list]/v:ml-4">Continue</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Leaders Panel (draft) -->
+      <article data-event data-status="draft" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="create-event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/panel-gallery.jpg" alt="" class="h-full w-full object-cover grayscale-[40%] transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-forest-950/80 px-2.5 py-1 text-xs font-bold text-white backdrop-blur group-data-[view=list]/v:hidden"><i class="fa-regular fa-pen text-[10px]"></i>Draft</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">15</b><span class="text-[10px] font-bold uppercase text-ink-500">Jan</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink-500">Fri 15 Jan · 5:00 PM</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="create-event.html" class="hover:text-brand-600">Product Leaders Panel</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>Venue not set</p>
+          </div>
+          <div class="mt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="flex justify-between text-xs"><span class="text-ink-500">Listing ready</span><span class="font-semibold text-forest-900">40%</span></div>
+            <div class="mt-1.5 flex gap-1"><span class="h-2 flex-1 rounded-full bg-gold-400"></span><span class="h-2 flex-1 rounded-full bg-gold-400/50"></span><span class="h-2 flex-1 rounded-full bg-paper"></span><span class="h-2 flex-1 rounded-full bg-paper"></span></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <span class="text-xs text-ink-500">Missing: venue, tickets, cover</span>
+            <a href="create-event.html" class="rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800 md:group-data-[view=list]/v:ml-4">Continue</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Tech Mixer (past) -->
+      <article data-event data-status="past" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/hall-crowd.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-bold text-ink-700 group-data-[view=list]/v:hidden">Ended</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">24</b><span class="text-[10px] font-bold uppercase text-ink-500">Oct</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink-500">Sat 24 Oct</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">Lagos Tech Mixer</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>Muson Centre</p>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="rounded-xl bg-paper px-3 py-2"><b class="block font-display text-lg text-forest-900">280</b><span class="text-[11px] text-ink-500">attended</span></div>
+            <div class="rounded-xl bg-paper px-3 py-2"><b class="block font-display text-lg text-forest-900">74%</b><span class="text-[11px] text-ink-500">turnout</span></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <span class="flex items-center gap-1.5 text-xs text-ink-500"><i class="fa-regular fa-envelope-open-text text-brand-500"></i>Thank-you sent</span>
+            <button type="button" class="rounded-full bg-paper px-3.5 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200 md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-copy mr-1"></i>Duplicate</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- card: Awards (past) -->
+      <article data-event data-status="past" data-search-item class="group/c flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift group-data-[view=list]/v:flex-row group-data-[view=list]/v:items-center group-data-[view=list]/v:rounded-3xl">
+        <a href="event.html" class="relative block h-48 shrink-0 overflow-hidden group-data-[view=list]/v:m-3 group-data-[view=list]/v:h-20 group-data-[view=list]/v:w-20 group-data-[view=list]/v:rounded-2xl sm:group-data-[view=list]/v:w-32">
+          <img src="assets/images/confetti.jpg" alt="" class="h-full w-full object-cover transition duration-700 group-hover/c:scale-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-forest-950/70 to-transparent group-data-[view=list]/v:hidden"></div>
+          <span class="absolute left-4 top-4 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-bold text-ink-700 group-data-[view=list]/v:hidden">Ended</span>
+          <span class="absolute bottom-4 left-4 rounded-2xl bg-white px-3 py-1.5 text-center leading-none group-data-[view=list]/v:hidden"><b class="block font-display text-xl text-forest-900">30</b><span class="text-[10px] font-bold uppercase text-ink-500">Sep</span></span>
+        </a>
+        <div class="flex flex-1 flex-col p-5 md:group-data-[view=list]/v:flex-row md:group-data-[view=list]/v:items-center md:group-data-[view=list]/v:gap-6 group-data-[view=list]/v:py-3 group-data-[view=list]/v:pl-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink-500">Wed 30 Sep</p>
+            <h2 class="mt-1 truncate font-display text-xl font-bold text-forest-900"><a href="event.html" class="hover:text-brand-600">Community Awards Night</a></h2>
+            <p class="mt-0.5 truncate text-sm text-ink-500"><i class="fa-regular fa-location-dot mr-1"></i>Eko Hotel</p>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:w-44">
+            <div class="rounded-xl bg-paper px-3 py-2"><b class="block font-display text-lg text-forest-900">520</b><span class="text-[11px] text-ink-500">attended</span></div>
+            <div class="rounded-xl bg-paper px-3 py-2"><b class="block font-display text-lg text-forest-900">81%</b><span class="text-[11px] text-ink-500">turnout</span></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-dashed border-ink-100 pt-4 md:group-data-[view=list]/v:mt-0 md:group-data-[view=list]/v:border-0 md:group-data-[view=list]/v:pt-0">
+            <span class="flex items-center gap-1.5 text-xs text-ink-500"><i class="fa-regular fa-envelope-open-text text-brand-500"></i>Survey: 4.7 ★</span>
+            <button type="button" class="rounded-full bg-paper px-3.5 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200 md:group-data-[view=list]/v:ml-4"><i class="fa-regular fa-copy mr-1"></i>Duplicate</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- create tile (grid only) -->
+      <a href="create-event.html" data-event data-status="all-only" class="group/n flex min-h-[320px] flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-forest-900/15 p-8 text-center transition hover:border-brand-400 hover:bg-white group-data-[view=list]/v:hidden">
+        <span class="grid h-16 w-16 place-items-center rounded-full bg-forest-900 text-2xl text-gold-400 transition group-hover/n:scale-110"><i class="fa-regular fa-plus"></i></span>
+        <b class="mt-5 font-display text-xl text-forest-900">Create an event</b>
+        <span class="mt-1 max-w-[220px] text-sm text-ink-500">Fill it in once and list it on every platform</span>
+      </a>
+    </div>
+
+    <!-- empty state -->
+    <div data-empty hidden class="mt-6 rounded-[28px] bg-white p-12 text-center ring-1 ring-forest-900/10">
+      <i class="fa-regular fa-calendar-xmark text-4xl text-ink-300"></i>
+      <p class="mt-4 font-display text-xl font-bold text-forest-900">Nothing here yet</p>
+      <p class="mt-1 text-ink-500">Events in this group will show up here.</p>
+    </div>
+  </div>
+</main>
+</div>
+
+<div data-tooltip role="tooltip" class="pointer-events-none fixed z-[70] hidden rounded-lg bg-forest-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lift"></div>
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

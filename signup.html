@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Layout: <AuthLayout image="hall-crowd"> -->
+<body class="min-h-screen bg-white font-sans text-ink-700">
+<div class="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
+
+  <!-- ============ form side ============ -->
+  <main class="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
+    <header class="flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5" aria-label="Iventis home">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-forest-950"><i class="fa-solid fa-ticket-simple -rotate-12"></i></span>
+        <span class="font-display text-2xl font-bold tracking-tight text-forest-900">iventis</span>
+      </a>
+      <p class="text-sm text-ink-500">Have an account? <a href="login.html" class="font-semibold text-brand-600 hover:text-brand-700">Log in</a></p>
+    </header>
+
+    <div class="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-12">
+      <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Free for your first events</p>
+      <h1 class="mt-3 text-[38px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Let's get you organised</h1>
+      <p class="mt-3 text-ink-500">One place for every event you run. Set up takes under a minute, no card needed.</p>
+
+      <!-- social -->
+      <div class="mt-8 grid gap-3 sm:grid-cols-2">
+        <button type="button" class="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-ink-100 font-medium text-forest-900 transition hover:border-forest-900/30 hover:bg-paper"><i class="fa-brands fa-google text-[#4285F4]"></i>Google</button>
+        <button type="button" class="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-ink-100 font-medium text-forest-900 transition hover:border-forest-900/30 hover:bg-paper"><i class="fa-brands fa-linkedin text-[#0A66C2]"></i>LinkedIn</button>
+      </div>
+
+      <div class="my-7 flex items-center gap-4 text-xs font-medium uppercase tracking-widest text-ink-300"><span class="h-px flex-1 bg-ink-100"></span>or with email<span class="h-px flex-1 bg-ink-100"></span></div>
+
+      <!-- <SignupForm /> UI only: submits to onboarding -->
+      <form class="space-y-5" onsubmit="location.href='onboarding.html';return false">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="first" class="mb-1.5 block text-sm font-medium text-forest-900">First name</label>
+            <input id="first" name="first" autocomplete="given-name" required placeholder="Amara" class="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+          </div>
+          <div>
+            <label for="last" class="mb-1.5 block text-sm font-medium text-forest-900">Last name</label>
+            <input id="last" name="last" autocomplete="family-name" required placeholder="Okafor" class="h-12 w-full rounded-xl border border-ink-100 px-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+          </div>
+        </div>
+        <div>
+          <label for="email" class="mb-1.5 block text-sm font-medium text-forest-900">Work email</label>
+          <div class="relative">
+            <i class="fa-regular fa-envelope pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+            <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@yourbrand.com" class="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-4 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+          </div>
+        </div>
+        <div>
+          <label for="password" class="mb-1.5 block text-sm font-medium text-forest-900">Password</label>
+          <div class="relative">
+            <i class="fa-regular fa-lock pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+            <input id="password" type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" data-password-meter class="h-12 w-full rounded-xl border border-ink-100 pl-11 pr-12 text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+            <button type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false" class="group absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-ink-500 hover:bg-paper">
+              <i class="fa-regular fa-eye group-aria-pressed:hidden"></i><i class="fa-regular fa-eye-slash hidden group-aria-pressed:inline"></i>
+            </button>
+          </div>
+          <!-- strength meter: data-strength 0-4 set by site.js -->
+          <div data-strength="0" class="group/s mt-2.5 flex items-center gap-3">
+            <div class="flex flex-1 gap-1.5">
+              <span class="h-1.5 flex-1 rounded-full bg-ink-100 group-data-[strength=1]/s:bg-[#E5484D] group-data-[strength=2]/s:bg-gold-400 group-data-[strength=3]/s:bg-brand-400 group-data-[strength=4]/s:bg-brand-500"></span>
+              <span class="h-1.5 flex-1 rounded-full bg-ink-100 group-data-[strength=2]/s:bg-gold-400 group-data-[strength=3]/s:bg-brand-400 group-data-[strength=4]/s:bg-brand-500"></span>
+              <span class="h-1.5 flex-1 rounded-full bg-ink-100 group-data-[strength=3]/s:bg-brand-400 group-data-[strength=4]/s:bg-brand-500"></span>
+              <span class="h-1.5 flex-1 rounded-full bg-ink-100 group-data-[strength=4]/s:bg-brand-500"></span>
+            </div>
+            <span data-strength-label class="w-16 text-right text-xs font-medium text-ink-500">&nbsp;</span>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-3 text-sm text-ink-500">
+          <input type="checkbox" required class="mt-0.5 h-4 w-4 rounded border-ink-300 accent-brand-500">
+          <span>I agree to the <a href="#" class="font-medium text-forest-900 underline decoration-ink-300 underline-offset-2 hover:decoration-forest-900">Terms</a> and <a href="#" class="font-medium text-forest-900 underline decoration-ink-300 underline-offset-2 hover:decoration-forest-900">Privacy Policy</a></span>
+        </label>
+
+        <button type="submit" class="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-forest-900 font-semibold text-white transition hover:bg-forest-800">Create account <i class="fa-regular fa-arrow-right text-sm"></i></button>
+      </form>
+    </div>
+
+    <p class="text-center text-xs text-ink-300 lg:text-left">© 2026 Iventis · <a href="#" class="hover:text-ink-500">Privacy</a> · <a href="#" class="hover:text-ink-500">Terms</a></p>
+  </main>
+
+  <!-- ============ visual side ============ -->
+  <aside class="relative isolate m-3 hidden overflow-hidden rounded-[36px] bg-forest-950 lg:block">
+    <img src="assets/images/hall-crowd.jpg" alt="A full hall of guests at a sold-out event" class="absolute inset-0 -z-20 h-full w-full object-cover">
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/40 to-forest-950/10"></div>
+
+    <!-- ticket floating top-right -->
+    <div class="iv-float absolute right-10 top-10 w-[300px] drop-shadow-[0_30px_40px_rgba(0,0,0,.45)]">
+      <div class="iv-ticket overflow-hidden rounded-3xl bg-paper" style="--notch:118px">
+        <div class="p-5">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-forest-900 px-2.5 py-1 text-[11px] font-bold uppercase text-gold-400">Sold out</span>
+            <span class="text-xs text-ink-500">Sat · 22 Feb</span>
+          </div>
+          <p class="mt-3 font-display text-xl font-bold leading-tight text-forest-900">Afro Nights Live</p>
+          <p class="text-sm text-ink-500">Eko Convention Centre</p>
+        </div>
+        <div class="flex items-center justify-between border-t-2 border-dashed border-forest-900/15 px-5 py-4">
+          <div><p class="font-display text-2xl font-bold text-forest-900">1,240</p><p class="text-xs text-ink-500">guests, 5 platforms</p></div>
+          <span class="grid h-12 w-12 place-items-center rounded-xl bg-white text-2xl text-forest-900 ring-1 ring-ink-100"><i class="fa-regular fa-qrcode"></i></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- quote -->
+    <figure class="absolute inset-x-10 bottom-10 text-white">
+      <div class="flex gap-1 text-gold-400"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+      <blockquote class="mt-4 max-w-lg font-display text-3xl font-bold leading-tight">“We listed on five platforms before lunch and sold out by Friday.”</blockquote>
+      <figcaption class="mt-6 flex items-center gap-3">
+        <img src="assets/images/people/p2.jpg" alt="" class="h-11 w-11 rounded-full object-cover ring-2 ring-white/30">
+        <span><b class="block">Daniel Reyes</b><span class="text-sm text-white/60">Promoter, Afro Nights Live</span></span>
+      </figcaption>
+    </figure>
+  </aside>
+</div>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

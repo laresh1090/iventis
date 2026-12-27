@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About · Iventis</title>
+  <meta name="description" content="Iventis was started by organisers who spent too many nights copying events between platforms and merging guest lists. We build the tools we wished we had.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<body data-page="about" class="overflow-x-hidden bg-white font-sans text-ink-700">
+
+<div data-site-header></div>
+
+<main>
+
+<!-- ============================================================
+     <AboutHero />  headline + taped photo collage
+     ============================================================ -->
+<section class="relative isolate overflow-hidden bg-forest-950 pb-24 pt-32 text-white lg:pb-32 lg:pt-40">
+  <div aria-hidden="true" class="absolute -right-40 top-0 -z-10 h-[520px] w-[520px] rounded-full bg-brand-500/20 blur-[130px]"></div>
+  <div aria-hidden="true" class="absolute -left-20 bottom-0 -z-10 h-[360px] w-[360px] rounded-full bg-gold-400/10 blur-[110px]"></div>
+
+  <div class="mx-auto grid max-w-site items-center gap-16 px-5 lg:grid-cols-[1.1fr_1fr] lg:px-8">
+    <div>
+      <p class="iv-reveal font-display text-sm font-bold uppercase tracking-[.2em] text-brand-300">About Iventis</p>
+      <h1 class="iv-reveal mt-5 font-display text-[52px] font-bold uppercase leading-[.9] tracking-tight sm:text-8xl lg:text-[104px]">We've worked<br>the <span class="text-gold-400">door</span> too.</h1>
+      <p class="iv-reveal mt-8 max-w-xl text-lg leading-relaxed text-white/65">Iventis was started by people who ran meetups, conferences and dinners, and spent more nights copying events between websites than planning them. So we built the tool we wished we'd had.</p>
+    </div>
+
+    <!-- collage -->
+    <div class="iv-reveal relative mx-auto h-[440px] w-full max-w-[520px] sm:h-[520px]">
+      <figure class="absolute left-0 top-6 w-[58%] rotate-[-6deg] bg-white p-3 pb-12 shadow-poster">
+        <img src="assets/images/meetup-audience.jpg" alt="Our first meetup, 2023" class="aspect-[4/5] w-full object-cover">
+        <figcaption class="absolute bottom-3 left-4 font-display text-sm font-bold text-forest-900">Meetup #1 · 2023</figcaption>
+        <span aria-hidden="true" class="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-3 bg-gold-300/80"></span>
+      </figure>
+      <figure class="absolute right-0 top-0 w-[50%] rotate-[5deg] bg-white p-3 pb-12 shadow-poster">
+        <img src="assets/images/dinner-social.jpg" alt="Founders dinner" class="aspect-square w-full object-cover">
+        <figcaption class="absolute bottom-3 left-4 font-display text-sm font-bold text-forest-900">Supper club</figcaption>
+        <span aria-hidden="true" class="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-2 bg-brand-300/80"></span>
+      </figure>
+      <figure class="absolute bottom-0 right-[8%] w-[56%] rotate-[-2deg] bg-white p-3 pb-12 shadow-poster">
+        <img src="assets/images/mic.jpg" alt="Microphone on stage" class="aspect-[4/3] w-full object-cover">
+        <figcaption class="absolute bottom-3 left-4 font-display text-sm font-bold text-forest-900">Summit stage · 2025</figcaption>
+        <span aria-hidden="true" class="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-2 bg-gold-300/80"></span>
+      </figure>
+      <div class="iv-float absolute bottom-16 left-0 z-10 rotate-[-8deg] rounded-full bg-gold-400 px-5 py-3 font-display text-sm font-bold uppercase text-forest-950 shadow-lift">Est. Lagos 2024</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <Manifesto />  headline with inline photo pills
+     ============================================================ -->
+<section class="bg-paper py-24 lg:py-36">
+  <div class="mx-auto max-w-5xl px-5 lg:px-8">
+    <p class="iv-reveal font-display text-[34px] font-bold leading-[1.15] tracking-tight text-forest-900 sm:text-5xl lg:text-[64px] lg:leading-[1.1]">
+      We build for the people
+      <span class="mx-1 inline-block h-[.8em] w-[1.9em] translate-y-[.08em] overflow-hidden rounded-full align-baseline"><img src="assets/images/people/p1.jpg" alt="" class="h-full w-full object-cover"></span>
+      who turn empty rooms
+      <span class="mx-1 inline-block h-[.8em] w-[1.9em] translate-y-[.08em] overflow-hidden rounded-full align-baseline"><img src="assets/images/ballroom-setup.jpg" alt="" class="h-full w-full object-cover"></span>
+      into <span class="text-brand-500">full ones</span>, and who deserve to spend their time on the
+      <span class="mx-1 inline-block h-[.8em] w-[1.9em] translate-y-[.08em] overflow-hidden rounded-full align-baseline"><img src="assets/images/concert-hearts.jpg" alt="" class="h-full w-full object-cover"></span>
+      <span class="text-gold-500">moment</span>, not the admin.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================
+     <Story />  timeline of ticket stubs
+     ============================================================ -->
+<section class="relative overflow-hidden bg-forest-900 py-24 text-white lg:py-32">
+  <div aria-hidden="true" class="absolute -left-40 top-20 h-[400px] w-[400px] rounded-full bg-brand-500/20 blur-[120px]"></div>
+  <div class="relative mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <h2 class="text-[38px] font-bold leading-[1.02] tracking-tight sm:text-6xl">How we got here</h2>
+      <p class="max-w-md text-lg text-white/60">From one tired spreadsheet to the place organisers run everything.</p>
+    </div>
+
+    <ol class="relative mt-16 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <li aria-hidden="true" class="absolute left-0 right-0 top-[38px] hidden border-t-2 border-dashed border-white/15 xl:block"></li>
+      <li class="iv-reveal relative">
+        <span class="relative z-10 grid h-[76px] w-[76px] place-items-center rounded-full bg-forest-800 font-display text-lg font-bold text-gold-400 ring-4 ring-forest-900">2023</span>
+        <h3 class="mt-6 font-display text-2xl font-bold">The spreadsheet</h3>
+        <p class="mt-2 text-white/60">Running Lagos Founders Meetup: four platforms, four guest lists and one very long Sunday every month.</p>
+      </li>
+      <li class="iv-reveal relative">
+        <span class="relative z-10 grid h-[76px] w-[76px] place-items-center rounded-full bg-forest-800 font-display text-lg font-bold text-gold-400 ring-4 ring-forest-900">2024</span>
+        <h3 class="mt-6 font-display text-2xl font-bold">Iventis is born</h3>
+        <p class="mt-2 text-white/60">One place to build the event and one guest list. Twelve organiser friends try it first.</p>
+      </li>
+      <li class="iv-reveal relative">
+        <span class="relative z-10 grid h-[76px] w-[76px] place-items-center rounded-full bg-forest-800 font-display text-lg font-bold text-gold-400 ring-4 ring-forest-900">2025</span>
+        <h3 class="mt-6 font-display text-2xl font-bold">The extension</h3>
+        <p class="mt-2 text-white/60">Listing on Eventbrite, Luma and Meetup goes from an hour each to a few seconds.</p>
+      </li>
+      <li class="iv-reveal relative">
+        <span class="relative z-10 grid h-[76px] w-[76px] place-items-center rounded-full bg-gold-400 font-display text-lg font-bold text-forest-950 ring-4 ring-forest-900">2026</span>
+        <h3 class="mt-6 font-display text-2xl font-bold">Two-way sync &amp; Ivy</h3>
+        <p class="mt-2 text-white/60">Changes flow both ways, and an AI co-organiser joins every team.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================
+     <Values />  four principles as tickets
+     ============================================================ -->
+<section class="bg-white py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal max-w-3xl">
+      <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">What we believe</p>
+      <h2 class="mt-4 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:text-[56px]">House rules</h2>
+    </div>
+    <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(12,49,48,.12)]">
+        <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-paper p-7" style="--notch:96px">
+          <span class="font-display text-5xl font-bold text-forest-900/15">01</span>
+          <h3 class="mt-6 border-t-2 border-dashed border-forest-900/15 pt-6 font-display text-xl font-bold text-forest-900">Your guests are yours</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-500">We never market to your contacts. Export everything, any time.</p>
+        </div>
+      </article>
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(12,49,48,.25)]">
+        <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-forest-900 p-7 text-white" style="--notch:96px">
+          <span class="font-display text-5xl font-bold text-white/15">02</span>
+          <h3 class="mt-6 border-t-2 border-dashed border-white/15 pt-6 font-display text-xl font-bold">Nothing goes live without you</h3>
+          <p class="mt-2 text-sm leading-relaxed text-white/60">Automation does the typing. You make the calls.</p>
+        </div>
+      </article>
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(232,176,75,.35)]">
+        <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-gold-400 p-7 text-forest-950" style="--notch:96px">
+          <span class="font-display text-5xl font-bold text-forest-950/20">03</span>
+          <h3 class="mt-6 border-t-2 border-dashed border-forest-950/20 pt-6 font-display text-xl font-bold">Built for the real venue</h3>
+          <p class="mt-2 text-sm leading-relaxed text-forest-950/70">Weak signal, cheap phones, Naira payments. We design for Lagos first.</p>
+        </div>
+      </article>
+      <article class="iv-reveal drop-shadow-[0_24px_30px_rgba(12,49,48,.12)]">
+        <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-paper p-7" style="--notch:96px">
+          <span class="font-display text-5xl font-bold text-forest-900/15">04</span>
+          <h3 class="mt-6 border-t-2 border-dashed border-forest-900/15 pt-6 font-display text-xl font-bold text-forest-900">Fewer tabs, more room</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-500">If a feature adds work instead of removing it, it doesn't ship.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <NumbersBand />
+     ============================================================ -->
+<section class="relative isolate overflow-hidden py-28 text-white">
+  <img src="assets/images/festival-phones.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-forest-950/85"></div>
+  <div class="mx-auto grid max-w-site grid-cols-2 gap-y-12 px-5 text-center lg:grid-cols-4 lg:px-8">
+    <div class="iv-reveal"><p class="font-display text-5xl font-bold text-gold-400 sm:text-7xl">2,400</p><p class="mt-2 text-white/60">organisers</p></div>
+    <div class="iv-reveal"><p class="font-display text-5xl font-bold text-brand-300 sm:text-7xl">18k</p><p class="mt-2 text-white/60">events run</p></div>
+    <div class="iv-reveal"><p class="font-display text-5xl font-bold text-gold-400 sm:text-7xl">1.1M</p><p class="mt-2 text-white/60">guests checked in</p></div>
+    <div class="iv-reveal"><p class="font-display text-5xl font-bold text-brand-300 sm:text-7xl">14</p><p class="mt-2 text-white/60">countries</p></div>
+  </div>
+  <p class="mt-12 text-center text-xs text-white/35">Illustrative figures for the design phase.</p>
+</section>
+
+<!-- ============================================================
+     <Team />  portraits
+     ============================================================ -->
+<section class="bg-paper py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div>
+        <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">The crew</p>
+        <h2 class="mt-4 text-[38px] font-bold leading-[1.02] tracking-tight text-forest-900 sm:text-[56px]">Small team, many events</h2>
+      </div>
+      <p class="max-w-md text-lg text-ink-500">Every one of us has run an event. Most of us still do.</p>
+    </div>
+
+    <ul class="mt-14 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+      <li class="iv-reveal group">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p1.jpg" alt="Ifeoma Okeke" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Ifeoma Okeke</p><p class="text-sm text-white/70">Co-founder &amp; CEO</p></div>
+          <span class="absolute right-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-forest-950">Ran 60+ meetups</span></div>
+      </li>
+      <li class="iv-reveal group lg:mt-12">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p6.jpg" alt="Tunde Adebayo" class="h-full w-full object-cover object-top"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Tunde Adebayo</p><p class="text-sm text-white/70">Co-founder &amp; CTO</p></div></div>
+      </li>
+      <li class="iv-reveal group">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p2.jpg" alt="Rafael Santos" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Rafael Santos</p><p class="text-sm text-white/70">Head of Design</p></div></div>
+      </li>
+      <li class="iv-reveal group lg:-mt-12">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p3.jpg" alt="Sofia Marin" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Sofia Marin</p><p class="text-sm text-white/70">Organiser Success</p></div></div>
+      </li>
+      <li class="iv-reveal group">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p4.jpg" alt="Daniel Weiss" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Daniel Weiss</p><p class="text-sm text-white/70">Sync &amp; Extension</p></div></div>
+      </li>
+      <li class="iv-reveal group lg:-mt-12">
+        <div class="iv-zoom relative aspect-[4/5] overflow-hidden rounded-[28px]"><img src="assets/images/people/p5.jpg" alt="Clara Byrne" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent"></div>
+          <div class="absolute inset-x-5 bottom-5 text-white"><p class="font-display text-xl font-bold sm:text-2xl">Clara Byrne</p><p class="text-sm text-white/70">Growth</p></div></div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================
+     <Careers />
+     ============================================================ -->
+<section class="bg-white px-4 py-4">
+  <div class="mx-auto grid max-w-site overflow-hidden rounded-[44px] bg-forest-900 text-white lg:grid-cols-2">
+    <div class="iv-zoom relative min-h-[320px] overflow-hidden">
+      <img src="assets/images/workshop-loft.jpg" alt="The Iventis team workshop in Lagos" class="absolute inset-0 h-full w-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-900/70 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-forest-900"></div>
+    </div>
+    <div class="p-8 sm:p-14">
+      <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-gold-400">Careers</p>
+      <h2 class="mt-4 text-[34px] font-bold leading-[1.05] tracking-tight sm:text-5xl">Join the crew</h2>
+      <p class="mt-5 max-w-md text-white/65">Remote across Africa and Europe, with a home base in Yaba, Lagos. We meet up four times a year, at events we help run.</p>
+      <ul class="mt-8 divide-y divide-white/10 border-y border-white/10">
+        <li><a href="contact.html?topic=careers" class="flex items-center justify-between gap-4 py-4 transition hover:text-gold-400"><span><b class="block">Senior frontend engineer</b><span class="text-sm text-white/50">Remote · Full time</span></span><i class="fa-regular fa-arrow-right"></i></a></li>
+        <li><a href="contact.html?topic=careers" class="flex items-center justify-between gap-4 py-4 transition hover:text-gold-400"><span><b class="block">Organiser success lead</b><span class="text-sm text-white/50">Lagos · Full time</span></span><i class="fa-regular fa-arrow-right"></i></a></li>
+        <li><a href="contact.html?topic=careers" class="flex items-center justify-between gap-4 py-4 transition hover:text-gold-400"><span><b class="block">Browser extension engineer</b><span class="text-sm text-white/50">Remote · Contract</span></span><i class="fa-regular fa-arrow-right"></i></a></li>
+      </ul>
+      <a href="signup.html" class="mt-10 inline-flex items-center gap-2.5 rounded-full bg-gold-400 px-7 py-4 font-semibold text-forest-950 shadow-gold transition hover:bg-gold-300">Or start organising <i class="fa-regular fa-arrow-right"></i></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div data-site-footer></div>
+<div data-site-chat></div>
+
+<script src="assets/js/site-shell.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

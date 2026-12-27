@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lagos Product Summit 2026 · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/events/[id]/page.tsx -->
+<body data-page="events" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <a href="events.html" class="inline-flex items-center gap-2 text-sm font-medium text-ink-500 hover:text-forest-900"><i class="fa-regular fa-arrow-left text-xs"></i>Events</a>
+
+    <!-- ============ <EventHero /> ============ -->
+    <section class="relative isolate mt-4 overflow-hidden rounded-[32px] bg-forest-950 text-white">
+      <img src="assets/images/keynote-screen.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover">
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/70 to-forest-950/20"></div>
+      <div class="flex min-h-[300px] flex-col justify-end p-6 sm:p-8 lg:min-h-[340px]">
+        <div class="flex flex-wrap gap-2">
+          <span class="flex items-center gap-1.5 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold"><span class="h-1.5 w-1.5 rounded-full bg-white"></span>Live</span>
+          <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">Conference · In person</span>
+          <span class="rounded-full bg-gold-400 px-3 py-1 text-xs font-bold text-forest-950">17 days to go</span>
+        </div>
+        <div class="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 class="max-w-2xl text-[34px] font-bold leading-[1.05] tracking-tight sm:text-5xl">Lagos Product Summit 2026</h1>
+            <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/70"><span><i class="fa-regular fa-calendar mr-1.5"></i>Sat 28 Nov · 9:00 AM – 5:00 PM</span><span><i class="fa-regular fa-location-dot mr-1.5"></i>Landmark Centre, Victoria Island</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">
+            <a href="create-event.html" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-forest-950 transition hover:bg-gold-300"><i class="fa-regular fa-pen"></i>Edit event</a>
+            <a href="#" class="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10"><i class="fa-regular fa-arrow-up-right-from-square text-xs"></i>Open page</a>
+            <button type="button" class="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10"><i class="fa-regular fa-link-simple"></i>Copy link</button>
+            <button type="button" aria-label="More actions" class="grid h-10 w-10 place-items-center rounded-full ring-1 ring-white/30 backdrop-blur transition hover:bg-white/10"><i class="fa-regular fa-ellipsis"></i></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- section tabs (anchors) -->
+    <nav aria-label="Event sections" class="iv-noscroll sticky top-[72px] z-20 -mx-4 mt-6 flex gap-1 overflow-x-auto bg-paper/90 px-4 py-2 text-sm font-semibold backdrop-blur sm:mx-0 sm:px-0">
+      <a href="#overview" class="shrink-0 rounded-full bg-forest-900 px-4 py-2 text-white">Overview</a>
+      <a href="#listings" class="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">Listings</a>
+      <a href="#guests" class="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">Guests <span class="opacity-60">412</span></a>
+      <a href="#tickets" class="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">Tickets</a>
+      <a href="#emails" class="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">Emails</a>
+      <a href="checkin.html" class="shrink-0 rounded-full px-4 py-2 text-ink-500 hover:text-forest-900">Check-in <i class="fa-regular fa-arrow-up-right text-[10px]"></i></a>
+    </nav>
+
+    <!-- ============ KPIs ============ -->
+    <div id="overview" class="mt-4 grid scroll-mt-40 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6">
+        <p class="text-sm text-ink-500">Registered</p>
+        <p class="mt-3 font-display text-4xl font-bold text-forest-900">412 <span class="text-lg font-medium text-ink-300">/ 500</span></p>
+        <div class="mt-3 h-2 rounded-full bg-paper"><div class="h-full w-[82%] rounded-full bg-brand-500"></div></div>
+      </div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6">
+        <p class="text-sm text-ink-500">Ticket revenue</p>
+        <p class="mt-3 font-display text-4xl font-bold text-forest-900">₦7.4m</p>
+        <p class="mt-2 text-xs text-ink-500">across all platforms</p>
+      </div>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-forest-900/10 sm:p-6">
+        <p class="text-sm text-ink-500">Page visits</p>
+        <p class="mt-3 font-display text-4xl font-bold text-forest-900">5,840</p>
+        <p class="mt-2 text-xs text-ink-500"><b class="text-forest-900">7.1%</b> signed up</p>
+      </div>
+      <div class="rounded-3xl bg-forest-900 p-5 text-white sm:p-6">
+        <p class="text-sm text-white/60">Email open rate</p>
+        <p class="mt-3 font-display text-4xl font-bold">68%</p>
+        <p class="mt-2 text-xs text-white/55">3 of 5 emails sent</p>
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <!-- ============ <EventListings /> one event, every platform ============ -->
+      <section id="listings" class="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 class="text-xl font-bold text-forest-900">Where it's listed</h2><p class="text-sm text-ink-500">One event in Iventis, five listings out there.</p></div>
+          <a href="sync.html" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Sync settings</a>
+        </div>
+        <div class="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
+          <table class="w-full min-w-[560px] text-left text-sm">
+            <thead class="text-xs uppercase tracking-wider text-ink-500"><tr class="border-b border-ink-100"><th class="pb-3 font-medium">Platform</th><th class="pb-3 font-medium">Sign-ups</th><th class="pb-3 font-medium">Status</th><th class="pb-3"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody class="divide-y divide-ink-100">
+              <tr>
+                <td class="py-3.5"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-500 text-white"><i class="fa-regular fa-globe"></i></span><div><b class="block text-forest-900">Your page</b><span class="text-xs text-ink-500">summit.lagosfounders.com</span></div></div></td>
+                <td class="py-3.5"><b class="font-display text-lg text-forest-900">103</b></td>
+                <td class="py-3.5"><span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600"><i class="fa-solid fa-circle-check"></i>Source</span></td>
+                <td class="py-3.5 text-right"><a href="#" aria-label="Open your page" class="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-xs"></i></a></td>
+              </tr>
+              <tr>
+                <td class="py-3.5"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#F05537] text-xs font-bold text-white">eb</span><div><b class="block text-forest-900">Eventbrite</b><span class="text-xs text-ink-500">Synced 2 min ago</span></div></div></td>
+                <td class="py-3.5"><b class="font-display text-lg text-forest-900">212</b></td>
+                <td class="py-3.5"><span class="inline-flex items-center gap-1 text-xs font-semibold text-gold-700"><i class="fa-regular fa-code-compare"></i>Price mismatch</span></td>
+                <td class="py-3.5 text-right"><a href="sync.html" class="rounded-full bg-gold-100 px-3 py-1.5 text-xs font-semibold text-gold-700 hover:bg-gold-200">Resolve</a></td>
+              </tr>
+              <tr>
+                <td class="py-3.5"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-forest-950 text-xs font-bold text-white">lu</span><div><b class="block text-forest-900">Luma</b><span class="text-xs text-ink-500">Synced 5 min ago</span></div></div></td>
+                <td class="py-3.5"><b class="font-display text-lg text-forest-900">56</b></td>
+                <td class="py-3.5"><span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600"><i class="fa-solid fa-circle-check"></i>In sync</span></td>
+                <td class="py-3.5 text-right"><a href="#" aria-label="Open on Luma" class="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-xs"></i></a></td>
+              </tr>
+              <tr>
+                <td class="py-3.5"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#ED1C40] text-white"><i class="fa-brands fa-meetup"></i></span><div><b class="block text-forest-900">Meetup</b><span class="text-xs text-ink-500">Synced 1 hour ago</span></div></div></td>
+                <td class="py-3.5"><b class="font-display text-lg text-forest-900">27</b></td>
+                <td class="py-3.5"><span class="inline-flex items-center gap-1 text-xs font-semibold text-gold-700"><i class="fa-regular fa-arrow-up-from-bracket"></i>Venue to push</span></td>
+                <td class="py-3.5 text-right"><a href="sync.html" class="rounded-full bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-800">Push</a></td>
+              </tr>
+              <tr>
+                <td class="py-3.5"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#0A66C2] text-white"><i class="fa-brands fa-linkedin-in"></i></span><div><b class="block text-forest-900">LinkedIn Events</b><span class="text-xs text-ink-500">Synced 12 min ago</span></div></div></td>
+                <td class="py-3.5"><b class="font-display text-lg text-forest-900">14</b></td>
+                <td class="py-3.5"><span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600"><i class="fa-solid fa-circle-check"></i>In sync</span></td>
+                <td class="py-3.5 text-right"><a href="#" aria-label="Open on LinkedIn" class="inline-grid h-8 w-8 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-arrow-up-right-from-square text-xs"></i></a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest-900/15 py-3 text-sm font-semibold text-forest-900 transition hover:border-brand-400"><i class="fa-regular fa-plus"></i>List on another platform</button>
+      </section>
+
+      <!-- ============ <EventChecklist /> ============ -->
+      <section class="rounded-[28px] bg-forest-900 p-6 xl:self-start text-white sm:p-7">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold">Before the day</h2>
+          <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">4 of 6</span>
+        </div>
+        <div class="mt-3 h-1.5 rounded-full bg-white/10"><div class="h-full w-[66%] rounded-full bg-gold-400"></div></div>
+        <ul class="mt-5 space-y-2">
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" checked class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Venue confirmed</span></label></li>
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" checked class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Listed on 4+ platforms</span></label></li>
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" checked class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Reminder emails scheduled</span></label></li>
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" checked class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Speakers' bios collected</span></label></li>
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Door staff invited to check-in</span><a href="settings.html" class="text-xs font-semibold text-gold-300">Invite</a></label></li>
+          <li><label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[.06] p-3 text-sm"><input type="checkbox" class="peer h-5 w-5 accent-brand-500"><span class="flex-1 peer-checked:text-white/45 peer-checked:line-through">Post-event survey ready</span><a href="emails.html" class="text-xs font-semibold text-gold-300">Set up</a></label></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ============ <GuestsTable /> ============ -->
+    <section id="guests" class="mt-6 scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div><h2 class="text-xl font-bold text-forest-900">Guests</h2><p class="text-sm text-ink-500">Everyone registered for this event, from every platform, in one list.</p></div>
+        <div class="flex flex-wrap gap-2">
+          <label class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <span class="sr-only">Search guests</span>
+            <i class="fa-regular fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-300"></i>
+            <input type="search" data-search placeholder="Search guests" class="h-10 w-full rounded-full bg-paper pl-11 pr-4 text-sm text-forest-900 outline-none ring-1 ring-transparent transition placeholder:text-ink-300 focus:bg-white focus:ring-brand-500">
+          </label>
+          <select aria-label="Filter by source" class="h-10 rounded-full bg-paper px-4 text-sm font-medium text-forest-900 outline-none"><option>All sources</option><option>Your page</option><option>Eventbrite</option><option>Luma</option><option>Meetup</option><option>LinkedIn</option></select>
+          <button type="button" class="inline-flex h-10 items-center gap-2 rounded-full bg-forest-900 px-4 text-sm font-semibold text-white hover:bg-forest-800"><i class="fa-regular fa-arrow-down-to-line"></i>Export</button>
+        </div>
+      </div>
+      <div class="iv-scroll -mx-6 mt-5 overflow-x-auto px-6 sm:-mx-7 sm:px-7">
+        <table class="w-full min-w-[760px] text-left text-sm">
+          <thead class="text-xs uppercase tracking-wider text-ink-500"><tr class="border-b border-ink-100"><th class="pb-3 font-medium">Guest</th><th class="pb-3 font-medium">Ticket</th><th class="pb-3 font-medium">Source</th><th class="pb-3 font-medium">Registered</th><th class="pb-3 font-medium">Emails</th><th class="pb-3 font-medium">Check-in</th></tr></thead>
+          <tbody class="divide-y divide-ink-100">
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><img src="assets/images/people/p1.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><div><b class="block text-forest-900">Amara Okafor</b><span class="text-xs text-ink-500">amara@paystack.com</span></div></div></td>
+              <td class="py-3 text-forest-900">VIP</td>
+              <td class="py-3"><span class="rounded-md bg-[#F05537]/10 px-2 py-0.5 text-xs font-medium text-[#C2381E]">Eventbrite</span></td>
+              <td class="py-3 text-ink-500">3 Nov</td>
+              <td class="py-3"><span class="text-xs text-brand-700"><i class="fa-regular fa-envelope-open mr-1"></i>Opened 3</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><img src="assets/images/people/p2.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><div><b class="block text-forest-900">Daniel Reyes</b><span class="text-xs text-ink-500">daniel@flutterwave.com</span></div></div></td>
+              <td class="py-3 text-forest-900">Standard</td>
+              <td class="py-3"><span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Your page</span></td>
+              <td class="py-3 text-ink-500">5 Nov</td>
+              <td class="py-3"><span class="text-xs text-brand-700"><i class="fa-regular fa-envelope-open mr-1"></i>Opened 2</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><img src="assets/images/people/p3.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><div><b class="block text-forest-900">Chloe Martin</b><span class="text-xs text-ink-500">chloe@studio.ie</span></div></div></td>
+              <td class="py-3 text-forest-900">Early bird</td>
+              <td class="py-3"><span class="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium text-forest-900">Luma</span></td>
+              <td class="py-3 text-ink-500">28 Oct</td>
+              <td class="py-3"><span class="text-xs text-ink-500"><i class="fa-regular fa-envelope mr-1"></i>Delivered</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-gold-100 text-xs font-bold text-gold-700">TB</span><div><b class="block text-forest-900">Tunde Bakare</b><span class="text-xs text-ink-500">tunde.b@mail.com</span></div></div></td>
+              <td class="py-3 text-forest-900">Standard</td>
+              <td class="py-3"><span class="rounded-md bg-[#ED1C40]/10 px-2 py-0.5 text-xs font-medium text-[#B9122F]">Meetup</span></td>
+              <td class="py-3 text-ink-500">9 Nov</td>
+              <td class="py-3"><span class="text-xs text-brand-700"><i class="fa-regular fa-envelope-open mr-1"></i>Opened 1</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><img src="assets/images/people/p4.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><div><b class="block text-forest-900">Marco Bianchi</b><span class="text-xs text-ink-500">marco@paystack.com</span></div></div></td>
+              <td class="py-3 text-forest-900">Speaker</td>
+              <td class="py-3"><span class="rounded-md bg-gold-100 px-2 py-0.5 text-xs font-medium text-gold-700">Added by you</span></td>
+              <td class="py-3 text-ink-500">20 Oct</td>
+              <td class="py-3"><span class="text-xs text-brand-700"><i class="fa-regular fa-envelope-open mr-1"></i>Opened 4</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+            <tr data-search-item>
+              <td class="py-3"><div class="flex items-center gap-3"><img src="assets/images/people/p5.jpg" alt="" class="h-9 w-9 rounded-full object-cover"><div><b class="block text-forest-900">Siobhan Kelly</b><span class="text-xs text-ink-500">siobhan@company.co</span></div></div></td>
+              <td class="py-3 text-forest-900">Standard</td>
+              <td class="py-3"><span class="rounded-md bg-[#0A66C2]/10 px-2 py-0.5 text-xs font-medium text-[#0A66C2]">LinkedIn</span></td>
+              <td class="py-3 text-ink-500">10 Nov</td>
+              <td class="py-3"><span class="text-xs text-ink-500"><i class="fa-regular fa-envelope mr-1"></i>Delivered</span></td>
+              <td class="py-3 text-xs text-ink-500">Not yet</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-ink-500">Showing 6 of 412</span>
+        <a href="contacts.html" class="font-semibold text-brand-600 hover:text-brand-700">Open in Contacts <i class="fa-regular fa-arrow-right ml-1 text-xs"></i></a>
+      </div>
+    </section>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <!-- ============ <TicketBreakdown /> ============ -->
+      <section id="tickets" class="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+        <h2 class="text-xl font-bold text-forest-900">Tickets</h2>
+        <p class="text-sm text-ink-500">Sold across every platform</p>
+        <ul class="mt-6 space-y-5">
+          <li>
+            <div class="flex items-center justify-between text-sm"><span class="font-medium text-forest-900">Early bird · ₦15,000</span><span class="text-ink-500"><b class="text-forest-900">100</b> / 100 <span class="ml-1 rounded-full bg-forest-900 px-2 py-0.5 text-[10px] font-bold uppercase text-gold-400">Sold out</span></span></div>
+            <div class="mt-2 h-3 rounded-full bg-paper"><div class="h-full w-full rounded-full bg-brand-500"></div></div>
+          </li>
+          <li>
+            <div class="flex items-center justify-between text-sm"><span class="font-medium text-forest-900">Standard · ₦25,000</span><span class="text-ink-500"><b class="text-forest-900">260</b> / 350</span></div>
+            <div class="mt-2 h-3 rounded-full bg-paper"><div class="h-full w-[74%] rounded-full bg-brand-500"></div></div>
+          </li>
+          <li>
+            <div class="flex items-center justify-between text-sm"><span class="font-medium text-forest-900">VIP · ₦60,000</span><span class="text-ink-500"><b class="text-forest-900">40</b> / 50</span></div>
+            <div class="mt-2 h-3 rounded-full bg-paper"><div class="h-full w-[80%] rounded-full bg-brand-500"></div></div>
+          </li>
+          <li>
+            <div class="flex items-center justify-between text-sm"><span class="font-medium text-forest-900">Speakers &amp; guests · Free</span><span class="text-ink-500"><b class="text-forest-900">12</b></span></div>
+            <div class="mt-2 h-3 rounded-full bg-paper"><div class="h-full w-[12%] rounded-full bg-brand-500"></div></div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ============ <EventEmails /> ============ -->
+      <section id="emails" class="scroll-mt-40 rounded-[28px] bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-xl font-bold text-forest-900">Emails for this event</h2><p class="text-sm text-ink-500">Sequence: Conference standard</p></div>
+          <a href="emails.html" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Edit</a>
+        </div>
+        <ol class="relative mt-5 space-y-3 before:absolute before:bottom-5 before:left-[17px] before:top-5 before:w-px before:bg-ink-100">
+          <li class="relative flex items-center gap-3"><span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white"><i class="fa-solid fa-check"></i></span><span class="flex-1 text-sm"><b class="block text-forest-900">You're in, here's your ticket</b><span class="text-xs text-ink-500">On sign-up · 412 sent · 81% opened</span></span></li>
+          <li class="relative flex items-center gap-3"><span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white"><i class="fa-solid fa-check"></i></span><span class="flex-1 text-sm"><b class="block text-forest-900">Meet the speakers</b><span class="text-xs text-ink-500">3 weeks before · 380 sent · 64% opened</span></span></li>
+          <li class="relative flex items-center gap-3"><span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-500 text-xs text-white"><i class="fa-solid fa-check"></i></span><span class="flex-1 text-sm"><b class="block text-forest-900">One week to go</b><span class="text-xs text-ink-500">Sent today · 412 sent · 58% opened so far</span></span></li>
+          <li class="relative flex items-center gap-3"><span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-400 text-xs text-forest-950"><i class="fa-regular fa-clock"></i></span><span class="flex-1 text-sm"><b class="block text-forest-900">See you tomorrow</b><span class="text-xs text-ink-500">Fri 27 Nov, 10:00 AM · directions &amp; parking</span></span></li>
+          <li class="relative flex items-center gap-3"><span class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-xs text-ink-500 ring-1 ring-ink-100"><i class="fa-regular fa-heart"></i></span><span class="flex-1 text-sm"><b class="block text-forest-900">Thank you + survey</b><span class="text-xs text-ink-500">Sun 29 Nov · attendees only</span></span></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</main>
+</div>
+
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

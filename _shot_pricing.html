@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pricing · Iventis</title>
+  <meta name="description" content="Simple plans for event organisers. Starter is free, Organiser is $29 a month, Agency is $99 a month. Every plan includes listing sync, registration pages and confirmation emails.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+<style>.iv-reveal{opacity:1!important;transform:none!important}</style></head>
+
+<body data-page="pricing" class="overflow-x-hidden bg-paper font-sans text-ink-700">
+
+<div data-site-header></div>
+
+<main>
+
+<!-- ============================================================
+     <PricingHero />  dark stage, tickets hang into the paper below
+     ============================================================ -->
+<section class="relative isolate overflow-hidden bg-forest-950 pb-56 pt-32 text-white lg:pb-64 lg:pt-40">
+  <img src="assets/images/audience-dark.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/80 via-forest-950/90 to-forest-950"></div>
+  <div aria-hidden="true" class="absolute left-1/2 top-10 -z-10 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-brand-500/20 blur-[120px]"></div>
+
+  <div class="mx-auto max-w-site px-5 text-center lg:px-8">
+    <p class="iv-reveal font-display text-sm font-bold uppercase tracking-[.2em] text-brand-300">Pricing</p>
+    <h1 class="iv-reveal mx-auto mt-5 max-w-4xl font-display text-[52px] font-bold uppercase leading-[.9] tracking-tight sm:text-8xl lg:text-[108px]">Pick your <span class="text-gold-400">pass</span></h1>
+    <p class="iv-reveal mx-auto mt-7 max-w-xl text-lg text-white/65">Start free. Upgrade when your events grow. Every plan lists on other platforms, takes registrations and sends confirmations.</p>
+
+    <!-- <BillingToggle /> -->
+    <div data-tabs="billing" role="tablist" aria-label="Billing period" class="iv-reveal mt-10 inline-flex rounded-full bg-white/10 p-1.5 text-sm font-semibold ring-1 ring-white/15 backdrop-blur">
+      <button role="tab" aria-selected="true" data-billing="monthly" class="rounded-full px-5 py-2.5 text-white/70 transition aria-selected:bg-white aria-selected:text-forest-950">Monthly</button>
+      <button role="tab" aria-selected="false" data-billing="yearly" class="rounded-full px-5 py-2.5 text-white/70 transition aria-selected:bg-white aria-selected:text-forest-950">Yearly <span class="ml-1 rounded-full bg-gold-400 px-2 py-0.5 text-[11px] text-forest-950">2 months free</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <PlanTickets />
+     ============================================================ -->
+<section class="relative z-10 -mt-44 pb-20 lg:-mt-52">
+  <div class="mx-auto grid max-w-site gap-8 px-5 lg:grid-cols-3 lg:px-8">
+    <div class="iv-reveal drop-shadow-[0_30px_40px_rgba(6,32,31,.25)]">
+      <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-white" style="--notch:calc(100% - 110px)">
+        <div class="flex-1 p-8">
+          <div class="flex items-center justify-between"><h2 class="text-2xl font-bold text-forest-900">Starter</h2><span class="rounded-full bg-paper px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink-500">General</span></div>
+          <p class="mt-1 text-ink-500">For your first events</p>
+          <p class="mt-7 font-display text-6xl font-bold text-forest-900">$0<span class="font-sans text-lg font-normal text-ink-500"> forever</span></p>
+          <ul class="mt-8 space-y-3 text-[15px] text-ink-700">
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>2 active events</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Sync to 2 platforms</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>iventis.co/e/ registration page</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Confirmation emails</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>250 contacts</li>
+          </ul>
+        </div>
+        <div class="flex h-[110px] items-center border-t-2 border-dashed border-ink-100 px-8">
+          <a href="signup.html" class="block w-full rounded-full border-2 border-forest-900 py-3.5 text-center font-semibold text-forest-900 transition hover:bg-forest-900 hover:text-white">Start free</a>
+        </div>
+      </div>
+    </div>
+    <div class="iv-reveal drop-shadow-[0_40px_50px_rgba(6,32,31,.45)] lg:-translate-y-6">
+      <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-forest-900 text-white ring-2 ring-gold-400" style="--notch:calc(100% - 110px)">
+        <div class="flex-1 p-8">
+          <div class="flex items-center justify-between"><h2 class="text-2xl font-bold">Organiser</h2><span class="rounded-full bg-gold-400 px-3 py-1 text-xs font-bold uppercase tracking-wider text-forest-950">VIP · Popular</span></div>
+          <p class="mt-1 text-white/60">For regular events and communities</p>
+          <p class="mt-7 font-display text-6xl font-bold"><span data-price-monthly="$29" data-price-yearly="$24">$29</span><span class="font-sans text-lg font-normal text-white/50"> /mo</span></p>
+          <ul class="mt-8 space-y-3 text-[15px]">
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>Unlimited events</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>Sync to every platform</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>Subdomain or your own domain</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>Full email sequences &amp; templates</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>10,000 contacts &amp; segments</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-gold-400"></i>Check-in app &amp; analytics</li>
+          </ul>
+        </div>
+        <div class="flex h-[110px] items-center border-t-2 border-dashed border-white/15 px-8">
+          <a href="signup.html" class="block w-full rounded-full bg-gold-400 py-3.5 text-center font-semibold text-forest-950 transition hover:bg-gold-300">Start 14-day trial</a>
+        </div>
+      </div>
+    </div>
+    <div class="iv-reveal drop-shadow-[0_30px_40px_rgba(6,32,31,.25)]">
+      <div class="iv-ticket flex h-full flex-col rounded-[28px] bg-white" style="--notch:calc(100% - 110px)">
+        <div class="flex-1 p-8">
+          <div class="flex items-center justify-between"><h2 class="text-2xl font-bold text-forest-900">Agency</h2><span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-700">Backstage</span></div>
+          <p class="mt-1 text-ink-500">For teams running events for clients</p>
+          <p class="mt-7 font-display text-6xl font-bold text-forest-900"><span data-price-monthly="$99" data-price-yearly="$82">$99</span><span class="font-sans text-lg font-normal text-ink-500"> /mo</span></p>
+          <ul class="mt-8 space-y-3 text-[15px] text-ink-700">
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Everything in Organiser</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Multiple brands &amp; domains</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Team roles, 10 seats</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Unlimited contacts</li>
+            <li class="flex gap-3"><i class="fa-solid fa-circle-check mt-0.5 text-brand-500"></i>Priority support &amp; onboarding call</li>
+          </ul>
+        </div>
+        <div class="flex h-[110px] items-center border-t-2 border-dashed border-ink-100 px-8">
+          <a href="contact.html?topic=sales" class="block w-full rounded-full border-2 border-forest-900 py-3.5 text-center font-semibold text-forest-900 transition hover:bg-forest-900 hover:text-white">Talk to us</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 text-sm text-ink-500">
+    <span><i class="fa-regular fa-credit-card mr-1.5 text-brand-500"></i>Pay by card, Paystack or bank transfer</span>
+    <span><i class="fa-regular fa-arrow-rotate-left mr-1.5 text-brand-500"></i>Cancel any time</span>
+    <span><i class="fa-regular fa-percent mr-1.5 text-brand-500"></i>No fee on your ticket sales</span>
+  </p>
+</section>
+
+<!-- ============================================================
+     <TimeSaved />  interactive estimate
+     ============================================================ -->
+<section class="pb-24 lg:pb-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div data-calc class="iv-reveal grid overflow-hidden rounded-[40px] bg-white ring-1 ring-forest-900/10 lg:grid-cols-[1.1fr_1fr]">
+      <div class="p-8 sm:p-12">
+        <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Is it worth it?</p>
+        <h2 class="mt-4 text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Count the hours you get back</h2>
+        <div class="mt-10 space-y-9">
+          <div>
+            <div class="flex items-baseline justify-between"><label for="calc-events" class="font-semibold text-forest-900">Events a month</label><output data-out="events" class="font-display text-3xl font-bold text-forest-900">3</output></div>
+            <input id="calc-events" data-in="events" type="range" min="1" max="20" value="3" class="mt-3 w-full accent-brand-500">
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between"><label for="calc-platforms" class="font-semibold text-forest-900">Platforms you list on</label><output data-out="platforms" class="font-display text-3xl font-bold text-forest-900">3</output></div>
+            <input id="calc-platforms" data-in="platforms" type="range" min="1" max="6" value="3" class="mt-3 w-full accent-brand-500">
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between"><label for="calc-rate" class="font-semibold text-forest-900">Your time is worth (per hour)</label><output data-out="rate" class="font-display text-3xl font-bold text-forest-900">$20</output></div>
+            <input id="calc-rate" data-in="rate" type="range" min="5" max="100" step="5" value="20" class="mt-3 w-full accent-brand-500">
+          </div>
+        </div>
+      </div>
+      <div class="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-forest-900 p-8 text-white sm:p-12">
+        <img src="assets/images/mic.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-20">
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-br from-forest-900 via-forest-900/90 to-brand-700/70"></div>
+        <div>
+          <p class="text-sm uppercase tracking-widest text-white/55">Every month you save about</p>
+          <p class="mt-2 font-display text-7xl font-bold text-gold-400 sm:text-8xl"><span data-out="hours">17</span><span class="text-4xl text-white/70">h</span></p>
+          <p class="mt-2 text-lg text-white/70">worth <b data-out="value" class="text-white">$340</b> of your time</p>
+        </div>
+        <div class="rounded-3xl bg-white/10 p-5 backdrop-blur">
+          <p class="text-sm text-white/60">Best fit</p>
+          <p class="mt-1 flex items-center justify-between font-display text-2xl font-bold"><span data-out="plan">Organiser</span><span data-out="price" class="text-gold-400">$29/mo</span></p>
+          <a href="signup.html" class="mt-4 flex items-center justify-center gap-2 rounded-full bg-gold-400 py-3 font-semibold text-forest-950 hover:bg-gold-300">Start organising <i class="fa-regular fa-arrow-right text-sm"></i></a>
+        </div>
+        <p class="text-xs text-white/40">A rough estimate: about 1.5 h per platform listing and 2 h of list-merging and emails per event.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <CompareTable />
+     ============================================================ -->
+<section class="bg-white py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <h2 class="iv-reveal text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Compare every detail</h2>
+
+    <div class="iv-reveal iv-scroll -mx-5 mt-12 overflow-x-auto px-5">
+      <table class="w-full min-w-[720px] text-left text-[15px]">
+        <caption class="sr-only">Plan comparison</caption>
+        <thead>
+          <tr class="border-b-2 border-forest-900">
+            <th scope="col" class="w-[40%] py-5 font-display text-sm font-bold uppercase tracking-widest text-ink-500">Feature</th>
+            <th scope="col" class="py-5 text-center font-display text-lg font-bold text-forest-900">Starter</th>
+            <th scope="col" class="rounded-t-2xl bg-forest-900 py-5 text-center font-display text-lg font-bold text-gold-400">Organiser</th>
+            <th scope="col" class="py-5 text-center font-display text-lg font-bold text-forest-900">Agency</th>
+          </tr>
+        </thead>
+        <tbody class="text-forest-900 [&_td]:py-4 [&_td]:text-center [&_th]:py-4 [&_th]:font-normal [&_tr]:border-b [&_tr]:border-ink-100">
+          <tr class="!border-0"><td colspan="4" class="!pb-2 !pt-8 !text-left font-display text-sm font-bold uppercase tracking-widest text-brand-600"><i class="fa-regular fa-calendar-star mr-2"></i>Events &amp; sync</td></tr>
+          <tr><th scope="row">Active events</th><td>2</td><td class="bg-forest-900/[.04] font-semibold">Unlimited</td><td>Unlimited</td></tr>
+          <tr><th scope="row">Platforms to list on</th><td>2</td><td class="bg-forest-900/[.04] font-semibold">All</td><td>All</td></tr>
+          <tr><th scope="row">Two-way registration sync</th><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Change alerts &amp; one-click fixes</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+
+          <tr class="!border-0"><td colspan="4" class="!pb-2 !pt-8 !text-left font-display text-sm font-bold uppercase tracking-widest text-brand-600"><i class="fa-regular fa-browser mr-2"></i>Registration pages</td></tr>
+          <tr><th scope="row">iventis.co/e/ link</th><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Your subdomain</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Custom domains</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04] font-semibold">1</td><td>Unlimited</td></tr>
+          <tr><th scope="row">Remove Iventis branding</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+
+          <tr class="!border-0"><td colspan="4" class="!pb-2 !pt-8 !text-left font-display text-sm font-bold uppercase tracking-widest text-brand-600"><i class="fa-regular fa-envelope mr-2"></i>Emails &amp; contacts</td></tr>
+          <tr><th scope="row">Confirmation email</th><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Reminder &amp; after-event sequences</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Emails a month</th><td>1,000</td><td class="bg-forest-900/[.04] font-semibold">25,000</td><td>100,000</td></tr>
+          <tr><th scope="row">Contacts</th><td>250</td><td class="bg-forest-900/[.04] font-semibold">10,000</td><td>Unlimited</td></tr>
+
+          <tr class="!border-0"><td colspan="4" class="!pb-2 !pt-8 !text-left font-display text-sm font-bold uppercase tracking-widest text-brand-600"><i class="fa-regular fa-users mr-2"></i>Team &amp; support</td></tr>
+          <tr><th scope="row">Team seats</th><td>1</td><td class="bg-forest-900/[.04] font-semibold">3</td><td>10</td></tr>
+          <tr><th scope="row">Check-in app &amp; door staff</th><td><i class="fa-regular fa-minus text-ink-300"></i><span class="sr-only">Not included</span></td><td class="bg-forest-900/[.04]"><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td><td><i class="fa-solid fa-check text-brand-500"></i><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Ivy AI assistant</th><td>Basic</td><td class="bg-forest-900/[.04] font-semibold">Full</td><td>Full</td></tr>
+          <tr class="!border-0"><th scope="row">Support</th><td>Help centre</td><td class="rounded-b-2xl bg-forest-900/[.04] font-semibold">Email &amp; chat</td><td>Priority + onboarding call</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <AddOns />
+     ============================================================ -->
+<section class="py-24 lg:py-32">
+  <div class="mx-auto max-w-site px-5 lg:px-8">
+    <div class="iv-reveal flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      <h2 class="text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Need a little more?</h2>
+      <p class="max-w-md text-ink-500">Add only what you use, on any paid plan. Change or remove at any time.</p>
+    </div>
+    <div class="mt-12 grid gap-5 md:grid-cols-3">
+      <article class="iv-reveal iv-zoom relative min-h-[300px] overflow-hidden rounded-[32px] text-white">
+        <img src="assets/images/panel-gallery.jpg" alt="" class="absolute inset-0 h-full w-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/60 to-transparent"></div>
+        <div class="absolute inset-x-7 bottom-7">
+          <i class="fa-regular fa-user-plus text-2xl text-gold-400"></i>
+          <h3 class="mt-3 font-display text-2xl font-bold">Extra seats</h3>
+          <p class="mt-1 text-white/70">For volunteers and co-hosts.</p>
+          <p class="mt-4 font-display text-3xl font-bold">$6 <span class="font-sans text-sm font-normal text-white/60">per seat / mo</span></p>
+        </div>
+      </article>
+      <article class="iv-reveal flex min-h-[300px] flex-col rounded-[32px] bg-gold-400 p-7 text-forest-950">
+        <i class="fa-brands fa-whatsapp text-3xl"></i>
+        <h3 class="mt-auto font-display text-2xl font-bold">WhatsApp reminders</h3>
+        <p class="mt-1 text-forest-950/70">Reach guests where they actually read messages.</p>
+        <p class="mt-4 font-display text-3xl font-bold">$10 <span class="font-sans text-sm font-normal text-forest-950/60">per 1,000 messages</span></p>
+      </article>
+      <article class="iv-reveal flex min-h-[300px] flex-col rounded-[32px] bg-forest-900 p-7 text-white">
+        <i class="fa-regular fa-address-book text-3xl text-brand-300"></i>
+        <h3 class="mt-auto font-display text-2xl font-bold">More contacts</h3>
+        <p class="mt-1 text-white/65">Grow past 10,000 on Organiser.</p>
+        <p class="mt-4 font-display text-3xl font-bold">$15 <span class="font-sans text-sm font-normal text-white/60">per 10,000 / mo</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <PricingFaq />
+     ============================================================ -->
+<section class="bg-white py-24 lg:py-32">
+  <div class="mx-auto grid max-w-site gap-14 px-5 lg:grid-cols-[1fr_1.5fr] lg:px-8">
+    <div class="iv-reveal">
+      <h2 class="text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Money questions</h2>
+      <div class="mt-8 flex items-center gap-4 rounded-3xl bg-paper p-5">
+        <img src="assets/images/people/p4.jpg" alt="" class="h-14 w-14 shrink-0 rounded-full object-cover">
+        <p class="flex-1 text-sm text-ink-500">Running something big? Our team builds a plan that fits.</p>
+        <a href="contact.html?topic=sales" class="shrink-0 rounded-full bg-forest-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-800">Talk to sales</a>
+      </div>
+    </div>
+    <div class="iv-reveal divide-y divide-ink-100 border-y border-ink-100">
+      <details class="group py-6" open>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl font-bold text-forest-900">Do you take a cut of my ticket sales?<span class="iv-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper transition group-open:bg-forest-900 group-open:text-white"><i class="fa-regular fa-plus"></i></span></summary>
+        <p class="mt-3 max-w-2xl leading-relaxed text-ink-500">No. Iventis charges a flat plan price. Your payment provider (Paystack or Stripe) charges its usual fee, and each listing platform keeps its own fees for sales made there.</p>
+      </details>
+      <details class="group py-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl font-bold text-forest-900">Can I pay in Naira?<span class="iv-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper transition group-open:bg-forest-900 group-open:text-white"><i class="fa-regular fa-plus"></i></span></summary>
+        <p class="mt-3 max-w-2xl leading-relaxed text-ink-500">Yes. Pay through Paystack in Naira, Cedis or Shillings, or by card in dollars. Yearly plans can also be paid by bank transfer.</p>
+      </details>
+      <details class="group py-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl font-bold text-forest-900">What happens after the 14-day trial?<span class="iv-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper transition group-open:bg-forest-900 group-open:text-white"><i class="fa-regular fa-plus"></i></span></summary>
+        <p class="mt-3 max-w-2xl leading-relaxed text-ink-500">You choose a plan, or drop to Starter. Nothing is deleted: your events, pages and contacts stay put, with Starter limits on new activity.</p>
+      </details>
+      <details class="group py-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl font-bold text-forest-900">Do you have discounts for non-profits and student groups?<span class="iv-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper transition group-open:bg-forest-900 group-open:text-white"><i class="fa-regular fa-plus"></i></span></summary>
+        <p class="mt-3 max-w-2xl leading-relaxed text-ink-500">50% off Organiser for registered non-profits, community groups and student associations. Get in touch and tell us about your events.</p>
+      </details>
+      <details class="group py-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl font-bold text-forest-900">Can I switch plans in the middle of a month?<span class="iv-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper transition group-open:bg-forest-900 group-open:text-white"><i class="fa-regular fa-plus"></i></span></summary>
+        <p class="mt-3 max-w-2xl leading-relaxed text-ink-500">Any time. Upgrades start right away and you pay the difference for the rest of the month. Downgrades start at your next bill.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     <FinalCta />
+     ============================================================ -->
+<section class="bg-white px-4 pb-4">
+  <div class="relative isolate overflow-hidden rounded-[44px] bg-forest-950 px-6 py-24 text-center text-white sm:py-32">
+    <img src="assets/images/confetti.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-55">
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/60 to-forest-950/30"></div>
+    <h2 class="iv-reveal mx-auto max-w-4xl font-display text-[38px] font-bold uppercase leading-[.95] tracking-tight sm:text-7xl">Your first two events <span class="text-gold-400">are on us</span></h2>
+    <div class="iv-reveal mt-10 flex flex-wrap justify-center gap-4">
+      <a href="signup.html" class="inline-flex items-center gap-2.5 rounded-full bg-gold-400 px-8 py-4 font-semibold text-forest-950 shadow-gold transition hover:-translate-y-0.5 hover:bg-gold-300">Start organising <i class="fa-regular fa-arrow-right"></i></a>
+      <a href="features.html" class="inline-flex items-center gap-2 rounded-full border border-white/30 px-8 py-4 font-medium backdrop-blur transition hover:bg-white/10">Take the tour</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div data-site-footer></div>
+<div data-site-chat></div>
+
+<script src="assets/js/site-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+  /* <TimeSaved /> estimate (UI only). Next.js: a small client component with useState. */
+  (function () {
+    var root = document.querySelector('[data-calc]');
+    if (!root) return;
+    var $ = function (k) { return root.querySelector('[data-in="' + k + '"]'); };
+    var out = function (k, v) { root.querySelector('[data-out="' + k + '"]').textContent = v; };
+    function paint() {
+      var ev = +$('events').value, pl = +$('platforms').value, rate = +$('rate').value;
+      var hours = Math.round(ev * (pl * 1.5 + 2) * 0.85);
+      out('events', ev); out('platforms', pl); out('rate', '$' + rate);
+      out('hours', hours); out('value', '$' + (hours * rate).toLocaleString());
+      var agency = ev > 10, starter = ev <= 1 && pl <= 2;
+      out('plan', agency ? 'Agency' : starter ? 'Starter' : 'Organiser');
+      out('price', agency ? '$99/mo' : starter ? 'Free' : '$29/mo');
+    }
+    root.querySelectorAll('input[type=range]').forEach(function (i) { i.addEventListener('input', paint); });
+    paint();
+  })();
+</script>
+</body>
+</html>

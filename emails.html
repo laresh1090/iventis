@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email follow-ups · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Route: app/(app)/emails/page.tsx -->
+<body data-page="emails" class="bg-paper font-sans text-ink-700">
+<div data-app-shell>
+<main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <div class="mx-auto max-w-[1320px]">
+
+    <!-- header -->
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-[32px] font-bold leading-tight tracking-tight text-forest-900 sm:text-4xl">Email follow-ups</h1>
+        <p class="mt-1 text-ink-500">Automatic emails before, during and after every event. Pick a template, make it yours.</p>
+      </div>
+      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-semibold text-forest-950 shadow-gold transition hover:bg-gold-300"><i class="fa-regular fa-plus"></i>New sequence</button>
+    </div>
+
+    <!-- tabs -->
+    <div data-tabs="emails" role="tablist" aria-label="Email sections" class="iv-noscroll -mx-4 mt-8 flex gap-1 overflow-x-auto px-4 text-sm font-semibold sm:mx-0 sm:px-0">
+      <button role="tab" aria-selected="true" data-panel="sequences" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">Sequences <span class="ml-1 opacity-60">4</span></button>
+      <button role="tab" aria-selected="false" data-panel="templates" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">Templates <span class="ml-1 opacity-60">24</span></button>
+      <button role="tab" aria-selected="false" data-panel="broadcasts" class="shrink-0 rounded-full px-4 py-2.5 text-ink-500 transition hover:text-forest-900 aria-selected:bg-forest-900 aria-selected:text-white">One-off emails</button>
+    </div>
+
+    <!-- ===================== SEQUENCES ===================== -->
+    <div data-tab-panel="sequences" class="mt-6 grid gap-6 xl:grid-cols-[340px_1fr]">
+
+      <!-- sequence list -->
+      <aside class="space-y-3">
+        <button type="button" aria-current="true" class="group block w-full rounded-[24px] bg-forest-900 p-5 text-left text-white ring-1 ring-forest-900">
+          <div class="flex items-center justify-between"><b class="font-display text-lg">Conference standard</b><span class="flex items-center gap-1.5 text-xs font-semibold text-brand-300"><span class="h-1.5 w-1.5 rounded-full bg-brand-300"></span>Running</span></div>
+          <p class="mt-1 text-sm text-white/55">8 emails · used by 2 events</p>
+          <div class="mt-4 flex items-center gap-1"><span class="h-1.5 flex-1 rounded-full bg-brand-400"></span><span class="h-1.5 flex-1 rounded-full bg-brand-400"></span><span class="h-1.5 flex-1 rounded-full bg-brand-400"></span><span class="h-1.5 flex-1 rounded-full bg-gold-400"></span><span class="h-1.5 flex-1 rounded-full bg-white/15"></span><span class="h-1.5 flex-1 rounded-full bg-white/15"></span><span class="h-1.5 flex-1 rounded-full bg-white/15"></span><span class="h-1.5 flex-1 rounded-full bg-white/15"></span></div>
+          <p class="mt-3 text-xs text-white/55"><b class="text-white">68%</b> avg. open rate</p>
+        </button>
+        <button type="button" class="block w-full rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex items-center justify-between"><b class="font-display text-lg text-forest-900">Meetup quick</b><span class="flex items-center gap-1.5 text-xs font-semibold text-brand-600"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Running</span></div>
+          <p class="mt-1 text-sm text-ink-500">4 emails · used by 1 event</p>
+          <p class="mt-3 text-xs text-ink-500"><b class="text-forest-900">72%</b> avg. open rate</p>
+        </button>
+        <button type="button" class="block w-full rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex items-center justify-between"><b class="font-display text-lg text-forest-900">Dinners &amp; socials</b><span class="flex items-center gap-1.5 text-xs font-semibold text-brand-600"><span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>Running</span></div>
+          <p class="mt-1 text-sm text-ink-500">5 emails · used by 1 event</p>
+          <p class="mt-3 text-xs text-ink-500"><b class="text-forest-900">81%</b> avg. open rate</p>
+        </button>
+        <button type="button" class="block w-full rounded-[24px] bg-white p-5 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30">
+          <div class="flex items-center justify-between"><b class="font-display text-lg text-forest-900">Workshop online</b><span class="rounded-full bg-paper px-2 py-0.5 text-xs font-semibold text-ink-500">Paused</span></div>
+          <p class="mt-1 text-sm text-ink-500">4 emails · not in use</p>
+        </button>
+        <div class="rounded-[24px] bg-gold-100 p-5 ring-1 ring-gold-300">
+          <p class="flex items-center gap-2 font-semibold text-forest-900"><i class="fa-solid fa-sparkles text-gold-600"></i>Ivy suggests</p>
+          <p class="mt-1 text-sm text-ink-700">Guests who get a “meet the speakers” email turn up 12% more. Add one to Meetup quick?</p>
+          <button type="button" class="mt-3 rounded-full bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800">Add it for me</button>
+        </div>
+      </aside>
+
+      <!-- sequence builder -->
+      <section class="min-w-0 rounded-[28px] bg-white p-5 ring-1 ring-forest-900/10 sm:p-8">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-forest-900">Conference standard</h2>
+            <p class="mt-1 text-sm text-ink-500">Used by <a href="event.html" class="font-medium text-forest-900 underline decoration-ink-300 underline-offset-2">Lagos Product Summit 2026</a> and <a href="#" class="font-medium text-forest-900 underline decoration-ink-300 underline-offset-2">Product Leaders Panel</a></p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="rounded-full px-4 py-2.5 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/40"><i class="fa-regular fa-pause mr-1.5"></i>Pause</button>
+            <button type="button" class="rounded-full bg-forest-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"><i class="fa-regular fa-paper-plane-top mr-1.5 text-gold-400"></i>Send test</button>
+          </div>
+        </div>
+
+        <!-- BEFORE -->
+        <p class="mt-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[.18em] text-brand-600"><span class="h-px w-6 bg-brand-300"></span>Before the event</p>
+        <ol class="relative mt-4 space-y-3 before:absolute before:bottom-6 before:left-[23px] before:top-6 before:w-px before:bg-brand-200">
+          <!-- step -->
+          <li class="relative flex gap-4">
+            <span class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-500 text-white"><i class="fa-regular fa-ticket"></i></span>
+            <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-paper p-4 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-brand-700">On registration</p>
+                <p class="truncate font-medium text-forest-900">You're in, {first_name}! Here's your ticket</p>
+                <p class="text-xs text-ink-500">Template: Ticket stub · 412 sent · <b class="text-forest-900">81%</b> opened</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle aria-pressed="true" aria-label="Email on" class="group relative h-6 w-11 rounded-full bg-ink-100 transition aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></button>
+                <button type="button" data-drawer-open="email-editor" data-template="ticket" data-subject="You're in, {first_name}! Here's your ticket" data-heading="You're in. See you there!" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">Edit</button>
+              </div>
+            </div>
+          </li>
+          <li class="relative flex gap-4">
+            <span class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-500 text-white"><i class="fa-regular fa-microphone-lines"></i></span>
+            <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-paper p-4 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-brand-700">21 days before</p>
+                <p class="truncate font-medium text-forest-900">Meet the speakers at {event_name}</p>
+                <p class="text-xs text-ink-500">Template: Bold photo · 380 sent · <b class="text-forest-900">64%</b> opened</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle aria-pressed="true" aria-label="Email on" class="group relative h-6 w-11 rounded-full bg-ink-100 transition aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></button>
+                <button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="Meet the speakers at {event_name}" data-heading="The line-up is here" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">Edit</button>
+              </div>
+            </div>
+          </li>
+          <li class="relative flex gap-4">
+            <span class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-500 text-white"><i class="fa-regular fa-calendar-week"></i></span>
+            <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-paper p-4 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-brand-700">7 days before</p>
+                <p class="truncate font-medium text-forest-900">One week to go, {first_name}</p>
+                <p class="text-xs text-ink-500">Template: Countdown · 412 sent today · <b class="text-forest-900">58%</b> opened</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle aria-pressed="true" aria-label="Email on" class="group relative h-6 w-11 rounded-full bg-ink-100 transition aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></button>
+                <button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="One week to go, {first_name}" data-heading="One week to go" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">Edit</button>
+              </div>
+            </div>
+          </li>
+          <li class="relative flex gap-4">
+            <span class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold-400 text-forest-950"><i class="fa-regular fa-location-dot"></i></span>
+            <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-white p-4 ring-2 ring-gold-300 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-gold-700">1 day before · next to send</p>
+                <p class="truncate font-medium text-forest-900">See you tomorrow, {first_name} 👋</p>
+                <p class="text-xs text-ink-500">Template: Bold photo · directions, parking, QR ticket</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle aria-pressed="true" aria-label="Email on" class="group relative h-6 w-11 rounded-full bg-ink-100 transition aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></button>
+                <button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="See you tomorrow, {first_name} 👋" data-heading="Tomorrow's the day" class="rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800">Edit</button>
+              </div>
+            </div>
+          </li>
+          <li class="relative flex gap-4">
+            <span class="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-ink-500 ring-1 ring-ink-100"><i class="fa-regular fa-sun-bright"></i></span>
+            <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-paper p-4 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-ink-500">Event day · 7:00 AM</p>
+                <p class="truncate font-medium text-forest-900">Doors open at 8:30. Your QR ticket inside</p>
+                <p class="text-xs text-ink-500">Template: Ticket stub · scheduled</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle aria-pressed="true" aria-label="Email on" class="group relative h-6 w-11 rounded-full bg-ink-100 transition aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></button>
+                <button type="button" data-drawer-open="email-editor" data-template="ticket" data-subject="Doors open at 8:30. Your QR ticket inside" data-heading="It's today!" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/10 hover:ring-forest-900/30">Edit</button>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <button type="button" class="ml-16 mt-3 inline-flex items-center gap-2 rounded-full border-2 border-dashed border-forest-900/15 px-4 py-2 text-sm font-semibold text-forest-900 hover:border-brand-400"><i class="fa-regular fa-plus"></i>Add email</button>
+
+        <!-- AFTER: split -->
+        <p class="mt-10 flex items-center gap-3 text-xs font-bold uppercase tracking-[.18em] text-brand-600"><span class="h-px w-6 bg-brand-300"></span>After the event</p>
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <div class="rounded-2xl ring-1 ring-forest-900/10">
+            <p class="flex items-center gap-2 border-b border-ink-100 px-4 py-3 text-sm font-semibold text-forest-900"><i class="fa-regular fa-circle-check text-brand-500"></i>Checked in <span class="ml-auto text-xs font-normal text-ink-500">attendees</span></p>
+            <ul class="space-y-2 p-3">
+              <li class="flex items-center gap-3 rounded-xl bg-paper p-3">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600"><i class="fa-regular fa-heart"></i></span>
+                <div class="min-w-0 flex-1"><p class="text-xs text-ink-500">1 day after</p><p class="truncate text-sm font-medium text-forest-900">Thank you! Slides, photos &amp; a 1-min survey</p></div>
+                <button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="Thank you for coming, {first_name}" data-heading="Thank you for coming" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Edit</button>
+              </li>
+              <li class="flex items-center gap-3 rounded-xl bg-paper p-3">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600"><i class="fa-regular fa-calendar-plus"></i></span>
+                <div class="min-w-0 flex-1"><p class="text-xs text-ink-500">30 days after</p><p class="truncate text-sm font-medium text-forest-900">First look at our next event</p></div>
+                <button type="button" data-drawer-open="email-editor" data-template="minimal" data-subject="You're first to hear about our next event" data-heading="Save the date" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Edit</button>
+              </li>
+            </ul>
+          </div>
+          <div class="rounded-2xl ring-1 ring-forest-900/10">
+            <p class="flex items-center gap-2 border-b border-ink-100 px-4 py-3 text-sm font-semibold text-forest-900"><i class="fa-regular fa-user-clock text-gold-600"></i>Didn't make it <span class="ml-auto text-xs font-normal text-ink-500">no-shows</span></p>
+            <ul class="space-y-2 p-3">
+              <li class="flex items-center gap-3 rounded-xl bg-paper p-3">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-gold-600"><i class="fa-regular fa-circle-play"></i></span>
+                <div class="min-w-0 flex-1"><p class="text-xs text-ink-500">1 day after</p><p class="truncate text-sm font-medium text-forest-900">Sorry we missed you. Here's the recording</p></div>
+                <button type="button" data-drawer-open="email-editor" data-template="minimal" data-subject="Sorry we missed you, {first_name}" data-heading="We saved you a seat (virtually)" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Edit</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== TEMPLATES ===================== -->
+    <div data-tab-panel="templates" class="mt-6 hidden">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- each card is a miniature email -->
+        <article class="group overflow-hidden rounded-[24px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <div class="h-56 overflow-hidden bg-paper p-5"><div class="mx-auto w-[78%] overflow-hidden rounded-lg bg-white shadow-sm transition duration-500 group-hover:-translate-y-2"><img src="assets/images/festival-phones.jpg" alt="" class="h-20 w-full object-cover"><div class="bg-forest-900 px-3 py-2"><div class="h-2 w-2/3 rounded bg-white/80"></div></div><div class="space-y-1.5 p-3"><div class="h-1.5 rounded bg-ink-100"></div><div class="h-1.5 w-4/5 rounded bg-ink-100"></div><div class="mt-2 h-4 w-1/2 rounded bg-brand-500"></div></div></div></div>
+          <div class="flex items-center justify-between p-4"><div><b class="font-display text-forest-900">Bold photo</b><p class="text-xs text-ink-500">Big cover image, strong headline</p></div><button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="Your subject line" data-heading="Big news" class="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200">Use</button></div>
+        </article>
+        <article class="group overflow-hidden rounded-[24px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <div class="h-56 overflow-hidden bg-paper p-5"><div class="mx-auto w-[78%] rounded-lg bg-white p-4 shadow-sm transition duration-500 group-hover:-translate-y-2"><div class="h-5 w-5 rounded bg-brand-500"></div><div class="mt-3 h-2.5 w-3/4 rounded bg-forest-900"></div><div class="mt-3 space-y-1.5"><div class="h-1.5 rounded bg-ink-100"></div><div class="h-1.5 rounded bg-ink-100"></div><div class="h-1.5 w-2/3 rounded bg-ink-100"></div><div class="h-1.5 rounded bg-ink-100"></div></div><div class="mt-3 h-1.5 w-1/3 rounded bg-brand-500"></div></div></div>
+          <div class="flex items-center justify-between p-4"><div><b class="font-display text-forest-900">Minimal letter</b><p class="text-xs text-ink-500">Personal, text-first, feels 1:1</p></div><button type="button" data-drawer-open="email-editor" data-template="minimal" data-subject="Your subject line" data-heading="A quick note" class="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200">Use</button></div>
+        </article>
+        <article class="group overflow-hidden rounded-[24px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <div class="h-56 overflow-hidden bg-forest-900 p-5"><div class="mx-auto w-[78%] transition duration-500 group-hover:-translate-y-2"><div class="iv-ticket rounded-xl bg-paper" style="--r:8px;--notch:62%"><div class="p-3"><div class="h-2 w-1/3 rounded bg-gold-400"></div><div class="mt-2 h-2.5 w-3/4 rounded bg-forest-900"></div><div class="mt-1.5 h-1.5 w-1/2 rounded bg-ink-300"></div></div><div class="flex items-center justify-between border-t-2 border-dashed border-forest-900/15 p-3"><div class="h-2 w-1/3 rounded bg-ink-300"></div><div class="grid h-8 w-8 place-items-center rounded bg-white text-forest-900"><i class="fa-regular fa-qrcode text-sm"></i></div></div></div></div></div>
+          <div class="flex items-center justify-between p-4"><div><b class="font-display text-forest-900">Ticket stub</b><p class="text-xs text-ink-500">QR ticket front and centre</p></div><button type="button" data-drawer-open="email-editor" data-template="ticket" data-subject="Your ticket for {event_name}" data-heading="Your ticket" class="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200">Use</button></div>
+        </article>
+        <article class="group overflow-hidden rounded-[24px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <div class="h-56 overflow-hidden bg-gold-100 p-5"><div class="mx-auto w-[78%] rounded-lg bg-white p-3 shadow-sm transition duration-500 group-hover:-translate-y-2"><div class="h-2 w-1/2 rounded bg-forest-900"></div><div class="mt-3 grid grid-cols-4 gap-1.5"><div class="rounded bg-forest-900 py-2 text-center text-[10px] font-bold text-white">07</div><div class="rounded bg-forest-900 py-2 text-center text-[10px] font-bold text-white">12</div><div class="rounded bg-forest-900 py-2 text-center text-[10px] font-bold text-white">40</div><div class="rounded bg-forest-900 py-2 text-center text-[10px] font-bold text-white">05</div></div><div class="mt-3 space-y-1.5"><div class="h-1.5 rounded bg-ink-100"></div><div class="h-1.5 w-2/3 rounded bg-ink-100"></div></div><div class="mt-3 h-4 w-1/2 rounded bg-gold-400"></div></div></div>
+          <div class="flex items-center justify-between p-4"><div><b class="font-display text-forest-900">Countdown</b><p class="text-xs text-ink-500">Days-to-go timer for reminders</p></div><button type="button" class="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200">Use</button></div>
+        </article>
+        <article class="group overflow-hidden rounded-[24px] bg-white ring-1 ring-forest-900/10 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <div class="h-56 overflow-hidden bg-paper p-5"><div class="mx-auto w-[78%] rounded-lg bg-white p-3 shadow-sm transition duration-500 group-hover:-translate-y-2"><div class="h-2.5 w-2/3 rounded bg-forest-900"></div><div class="mt-3 grid grid-cols-3 gap-1"><img src="assets/images/dinner-social.jpg" alt="" class="h-12 w-full rounded object-cover"><img src="assets/images/hall-crowd.jpg" alt="" class="h-12 w-full rounded object-cover"><img src="assets/images/mic.jpg" alt="" class="h-12 w-full rounded object-cover"></div><div class="mt-3 space-y-1.5"><div class="h-1.5 rounded bg-ink-100"></div><div class="h-1.5 w-3/4 rounded bg-ink-100"></div></div></div></div>
+          <div class="flex items-center justify-between p-4"><div><b class="font-display text-forest-900">Photo recap</b><p class="text-xs text-ink-500">Thank-you with event photos</p></div><button type="button" class="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-paper-200">Use</button></div>
+        </article>
+        <article class="flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-forest-900/15 p-8 text-center">
+          <span class="grid h-14 w-14 place-items-center rounded-full bg-forest-900 text-xl text-gold-400"><i class="fa-regular fa-palette"></i></span>
+          <b class="mt-4 font-display text-lg text-forest-900">Start from scratch</b>
+          <p class="mt-1 text-sm text-ink-500">Drag in blocks and use your brand colours</p>
+        </article>
+      </div>
+    </div>
+
+    <!-- ===================== ONE-OFF ===================== -->
+    <div data-tab-panel="broadcasts" class="mt-6 hidden">
+      <div class="relative isolate overflow-hidden rounded-[28px] bg-forest-900 p-6 text-white sm:p-10">
+        <img src="assets/images/concert-hearts.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-25">
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-900/95 to-forest-900/50"></div>
+        <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-gold-400">Grow your next crowd</p>
+        <h2 class="mt-3 max-w-xl text-3xl font-bold leading-tight sm:text-4xl">Invite past guests to your next event</h2>
+        <p class="mt-3 max-w-lg text-white/65">Pick a segment from your contacts, choose an event, and we'll write the invite. 1,212 people came to 2 or more of your events.</p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="contacts.html" class="inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-semibold text-forest-950 hover:bg-gold-300"><i class="fa-regular fa-users"></i>Choose a segment</a>
+          <button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="You're invited: {event_name}" data-heading="You're invited" class="rounded-full px-6 py-3 font-medium ring-1 ring-white/30 hover:bg-white/10">Write an email</button>
+        </div>
+      </div>
+      <ul class="mt-6 divide-y divide-ink-100 rounded-[28px] bg-white px-6 ring-1 ring-forest-900/10">
+        <li class="flex flex-wrap items-center gap-4 py-4"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600"><i class="fa-regular fa-paper-plane-top"></i></span><div class="min-w-0 flex-1"><b class="block text-forest-900">Early access: Lagos Product Summit</b><span class="text-xs text-ink-500">Sent 14 Oct to “Came to 2+ events” · 1,212 people</span></div><span class="text-sm text-ink-500"><b class="text-forest-900">74%</b> opened · <b class="text-forest-900">96</b> registered</span></li>
+        <li class="flex flex-wrap items-center gap-4 py-4"><span class="grid h-10 w-10 place-items-center rounded-xl bg-paper text-ink-500"><i class="fa-regular fa-pen"></i></span><div class="min-w-0 flex-1"><b class="block text-forest-900">December line-up</b><span class="text-xs text-ink-500">Draft · All contacts · 3,284 people</span></div><button type="button" data-drawer-open="email-editor" data-template="bold" data-subject="Our December line-up" data-heading="December is busy" class="text-sm font-semibold text-brand-600 hover:text-brand-700">Continue</button></li>
+      </ul>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- ===================== <EmailEditor /> drawer ===================== -->
+<div data-drawer-scrim class="fixed inset-0 z-[55] hidden bg-forest-950/50 backdrop-blur-sm"></div>
+<aside id="email-editor" data-open="false" aria-hidden="true" aria-label="Edit email" class="fixed inset-y-0 right-0 z-[60] flex w-full max-w-6xl translate-x-full flex-col bg-paper shadow-2xl transition-transform duration-300 data-[open=true]:translate-x-0">
+  <header class="flex items-center justify-between gap-3 border-b border-forest-900/10 bg-white px-5 py-4 sm:px-6">
+    <div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wider text-ink-500">Edit email</p><p class="truncate font-display text-lg font-bold text-forest-900" data-editor-title>See you tomorrow</p></div>
+    <div class="flex shrink-0 items-center gap-2">
+      <button type="button" class="hidden rounded-full px-4 py-2.5 text-sm font-semibold text-forest-900 ring-1 ring-forest-900/15 hover:ring-forest-900/40 sm:block"><i class="fa-regular fa-paper-plane-top mr-1.5"></i>Send test</button>
+      <button type="button" data-drawer-close class="rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800">Save</button>
+      <button type="button" data-drawer-close aria-label="Close editor" class="grid h-10 w-10 place-items-center rounded-full text-ink-500 hover:bg-paper"><i class="fa-regular fa-xmark text-lg"></i></button>
+    </div>
+  </header>
+
+  <div class="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[400px_1fr] lg:overflow-hidden">
+    <!-- controls -->
+    <div class="space-y-7 border-forest-900/10 bg-white p-5 sm:p-6 lg:overflow-y-auto lg:border-r">
+      <div>
+        <label for="ed-subject" class="mb-1.5 block text-sm font-medium text-forest-900">Subject line</label>
+        <input id="ed-subject" data-ed="subject" value="See you tomorrow, {first_name} 👋" class="h-11 w-full rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" data-token="{first_name}" class="rounded-md bg-brand-50 px-2 py-1 font-mono text-[11px] text-brand-700 hover:bg-brand-100">{first_name}</button>
+          <button type="button" data-token="{event_name}" class="rounded-md bg-brand-50 px-2 py-1 font-mono text-[11px] text-brand-700 hover:bg-brand-100">{event_name}</button>
+          <button type="button" data-token="{ticket_type}" class="rounded-md bg-brand-50 px-2 py-1 font-mono text-[11px] text-brand-700 hover:bg-brand-100">{ticket_type}</button>
+          <button type="button" data-token="{event_date}" class="rounded-md bg-brand-50 px-2 py-1 font-mono text-[11px] text-brand-700 hover:bg-brand-100">{event_date}</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="mb-2 text-sm font-medium text-forest-900">Template</p>
+        <div data-single data-template-pick role="radiogroup" aria-label="Template" class="grid grid-cols-3 gap-2">
+          <button type="button" role="radio" aria-checked="true" data-value="bold" class="rounded-xl p-1.5 text-center ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block overflow-hidden rounded-lg bg-paper"><img src="assets/images/festival-phones.jpg" alt="" class="h-10 w-full object-cover"><span class="block h-3 bg-forest-900"></span><span class="block space-y-1 p-1.5"><span class="block h-1 rounded bg-ink-100"></span><span class="block h-1 w-2/3 rounded bg-ink-100"></span></span></span><span class="mt-1 block text-xs font-medium text-forest-900">Bold</span></button>
+          <button type="button" role="radio" aria-checked="false" data-value="minimal" class="rounded-xl p-1.5 text-center ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block rounded-lg bg-paper p-1.5"><span class="block h-2 w-2 rounded bg-brand-500"></span><span class="mt-1.5 block h-1.5 w-3/4 rounded bg-forest-900"></span><span class="mt-1.5 block space-y-1"><span class="block h-1 rounded bg-ink-100"></span><span class="block h-1 rounded bg-ink-100"></span><span class="block h-1 w-1/2 rounded bg-ink-100"></span></span></span><span class="mt-1 block text-xs font-medium text-forest-900">Minimal</span></button>
+          <button type="button" role="radio" aria-checked="false" data-value="ticket" class="rounded-xl p-1.5 text-center ring-2 ring-transparent transition aria-checked:ring-brand-500"><span class="block rounded-lg bg-forest-900 p-1.5"><span class="block rounded bg-paper p-1.5"><span class="block h-1.5 w-2/3 rounded bg-forest-900"></span><span class="mt-1.5 block border-t border-dashed border-forest-900/30 pt-1.5"><span class="ml-auto block h-3 w-3 rounded-sm bg-forest-900"></span></span></span></span><span class="mt-1 block text-xs font-medium text-forest-900">Ticket</span></button>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium text-forest-900">Accent colour</legend>
+        <div class="flex flex-wrap gap-2.5">
+          <label class="cursor-pointer"><input type="radio" name="accent" value="#0E8F62" data-accent checked class="peer sr-only"><span class="block h-9 w-9 rounded-full bg-[#0E8F62] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+          <label class="cursor-pointer"><input type="radio" name="accent" value="#103C3B" data-accent class="peer sr-only"><span class="block h-9 w-9 rounded-full bg-[#103C3B] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+          <label class="cursor-pointer"><input type="radio" name="accent" value="#E8B04B" data-accent class="peer sr-only"><span class="block h-9 w-9 rounded-full bg-[#E8B04B] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+          <label class="cursor-pointer"><input type="radio" name="accent" value="#C2255C" data-accent class="peer sr-only"><span class="block h-9 w-9 rounded-full bg-[#C2255C] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+          <label class="cursor-pointer"><input type="radio" name="accent" value="#1864AB" data-accent class="peer sr-only"><span class="block h-9 w-9 rounded-full bg-[#1864AB] ring-2 ring-transparent ring-offset-2 peer-checked:ring-forest-900"></span></label>
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="ed-heading" class="mb-1.5 block text-sm font-medium text-forest-900">Headline</label>
+        <input id="ed-heading" data-ed="heading" value="Tomorrow's the day" class="h-11 w-full rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+      </div>
+      <div>
+        <div class="mb-1.5 flex items-center justify-between">
+          <label for="ed-body" class="text-sm font-medium text-forest-900">Message</label>
+          <button type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest-900"><i class="fa-solid fa-sparkles text-gold-500"></i>Rewrite with Ivy</button>
+        </div>
+        <textarea id="ed-body" data-ed="body" rows="4" class="w-full resize-y rounded-xl border border-ink-100 px-3.5 py-3 text-sm text-forest-900 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">Hi {first_name}, we can't wait to see you at Lagos Product Summit tomorrow. Doors open at 8:30 AM. Bring the QR code below and you'll be straight in.</textarea>
+      </div>
+
+      <div>
+        <p class="mb-2 text-sm font-medium text-forest-900">Blocks</p>
+        <div class="space-y-2">
+          <button type="button" data-block="details" aria-pressed="true" class="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-3.5 py-2.5 text-left text-sm transition aria-pressed:border-brand-500"><i class="fa-regular fa-calendar w-4 text-ink-500"></i><span class="flex-1 font-medium text-forest-900">Event details</span><span class="relative h-5 w-9 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition group-aria-pressed:translate-x-4"></span></span></button>
+          <button type="button" data-block="qr" aria-pressed="true" class="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-3.5 py-2.5 text-left text-sm transition aria-pressed:border-brand-500"><i class="fa-regular fa-qrcode w-4 text-ink-500"></i><span class="flex-1 font-medium text-forest-900">QR ticket</span><span class="relative h-5 w-9 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition group-aria-pressed:translate-x-4"></span></span></button>
+          <button type="button" data-block="button" aria-pressed="true" class="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-3.5 py-2.5 text-left text-sm transition aria-pressed:border-brand-500"><i class="fa-regular fa-hand-pointer w-4 text-ink-500"></i><span class="flex-1 font-medium text-forest-900">Button: Get directions</span><span class="relative h-5 w-9 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition group-aria-pressed:translate-x-4"></span></span></button>
+          <button type="button" data-block="speakers" aria-pressed="false" class="group flex w-full items-center gap-3 rounded-xl border border-ink-100 px-3.5 py-2.5 text-left text-sm transition aria-pressed:border-brand-500"><i class="fa-regular fa-microphone-lines w-4 text-ink-500"></i><span class="flex-1 font-medium text-forest-900">Speakers</span><span class="relative h-5 w-9 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition group-aria-pressed:translate-x-4"></span></span></button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-paper p-4">
+        <p class="text-sm font-medium text-forest-900">When it sends</p>
+        <div class="mt-2 grid grid-cols-[80px_1fr] gap-2">
+          <input type="number" value="1" min="0" aria-label="Amount" class="h-10 rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500">
+          <select aria-label="Timing" class="h-10 rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500"><option>day before the event</option><option>hours before the event</option><option>day after the event</option><option>after registration</option></select>
+        </div>
+        <select aria-label="Who receives it" class="mt-2 h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500"><option>Everyone registered</option><option>Checked-in guests only</option><option>No-shows only</option><option>VIP ticket holders</option></select>
+      </div>
+    </div>
+
+    <!-- preview -->
+    <div class="flex min-h-[640px] flex-col bg-paper-200/60 p-4 sm:p-6 lg:min-h-0 lg:overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-bold uppercase tracking-widest text-ink-500">Preview · as Amara sees it</p>
+        <div data-tabs="device" role="tablist" aria-label="Device" class="flex rounded-full bg-white p-1 ring-1 ring-forest-900/10">
+          <button role="tab" aria-selected="true" data-device="desktop" aria-label="Desktop" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white"><i class="fa-regular fa-desktop"></i></button>
+          <button role="tab" aria-selected="false" data-device="mobile" aria-label="Mobile" class="grid h-8 w-8 place-items-center rounded-full text-ink-500 transition aria-selected:bg-forest-900 aria-selected:text-white"><i class="fa-regular fa-mobile"></i></button>
+        </div>
+      </div>
+
+      <!-- inbox line -->
+      <div data-email-frame class="mx-auto mt-4 w-full max-w-[600px] transition-all duration-300">
+        <div class="rounded-t-2xl bg-white px-4 py-3 ring-1 ring-forest-900/10">
+          <p class="text-xs text-ink-500">From <b class="text-forest-900">Lagos Founders Meetup</b> &lt;hello@lagosfounders.com&gt;</p>
+          <p class="mt-0.5 truncate text-sm font-semibold text-forest-900" data-out="subject">See you tomorrow, Amara 👋</p>
+        </div>
+
+        <!-- email body: data-template switches layouts via group variants -->
+        <div data-email-preview data-template="bold" style="--accent:#0E8F62" class="group/e overflow-hidden rounded-b-2xl bg-white ring-1 ring-forest-900/10">
+          <!-- bold: photo hero -->
+          <div class="relative hidden group-data-[template=bold]/e:block">
+            <img src="assets/images/keynote-screen.jpg" alt="" class="h-48 w-full object-cover">
+            <div class="bg-[var(--accent)] px-7 py-5 text-white">
+              <p class="font-display text-2xl font-bold leading-tight" data-out="heading">Tomorrow's the day</p>
+              <p class="mt-1 text-sm text-white/80">Lagos Product Summit 2026</p>
+            </div>
+          </div>
+          <!-- minimal: letter head -->
+          <div class="hidden px-7 pt-7 group-data-[template=minimal]/e:block">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)] font-display text-sm font-bold text-white">LF</span>
+            <p class="mt-5 font-display text-2xl font-bold leading-tight text-forest-900" data-out="heading">Tomorrow's the day</p>
+          </div>
+          <!-- ticket: stub header -->
+          <div class="hidden bg-forest-900 p-6 group-data-[template=ticket]/e:block">
+            <div class="iv-ticket rounded-2xl bg-paper" style="--notch:96px">
+              <div class="h-24 p-5"><p class="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">Admit one · VIP</p><p class="mt-1 font-display text-xl font-bold text-forest-900" data-out="heading">Tomorrow's the day</p></div>
+              <div class="flex items-center justify-between border-t-2 border-dashed border-forest-900/15 p-5"><div><p class="font-display font-bold text-forest-900">Lagos Product Summit</p><p class="text-xs text-ink-500">Sat 28 Nov · Row B</p></div><span class="grid h-16 w-16 place-items-center rounded-xl bg-white text-4xl text-forest-900 ring-1 ring-ink-100"><i class="fa-regular fa-qrcode"></i></span></div>
+            </div>
+          </div>
+
+          <div class="space-y-5 px-7 py-6 text-[15px] leading-relaxed text-ink-700">
+            <p data-out="body">Hi Amara, we can't wait to see you at Lagos Product Summit tomorrow. Doors open at 8:30 AM. Bring the QR code below and you'll be straight in.</p>
+            <div data-block-out="details" class="rounded-2xl bg-paper p-4 text-sm">
+              <p class="flex items-center gap-2 text-forest-900"><i class="fa-regular fa-calendar w-4 text-[var(--accent)]"></i>Sat 28 Nov · 9:00 AM – 5:00 PM</p>
+              <p class="mt-1.5 flex items-center gap-2 text-forest-900"><i class="fa-regular fa-location-dot w-4 text-[var(--accent)]"></i>Landmark Centre, Victoria Island</p>
+              <p class="mt-1.5 flex items-center gap-2 text-forest-900"><i class="fa-regular fa-car w-4 text-[var(--accent)]"></i>Free parking at Gate 2</p>
+            </div>
+            <div data-block-out="qr" class="flex items-center gap-4 rounded-2xl p-4 ring-1 ring-ink-100 group-data-[template=ticket]/e:hidden">
+              <span class="grid h-16 w-16 place-items-center rounded-xl bg-paper text-4xl text-forest-900"><i class="fa-regular fa-qrcode"></i></span>
+              <span class="text-sm"><b class="block text-forest-900">Your ticket · VIP</b>Show this at the door</span>
+            </div>
+            <div data-block-out="speakers" hidden class="flex items-center gap-3">
+              <img src="assets/images/people/p1.jpg" alt="" class="h-10 w-10 rounded-full object-cover"><img src="assets/images/people/p4.jpg" alt="" class="-ml-5 h-10 w-10 rounded-full object-cover ring-2 ring-white">
+              <span class="text-sm">With <b class="text-forest-900">Ngozi Eze</b>, <b class="text-forest-900">Marco Bianchi</b> and 6 more</span>
+            </div>
+            <p data-block-out="button"><span class="inline-block rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-bold text-white">Get directions</span></p>
+            <p class="text-sm">See you soon,<br><b class="text-forest-900">Ngozi &amp; the Lagos Founders team</b></p>
+          </div>
+          <div class="border-t border-ink-100 px-7 py-4 text-center text-[11px] text-ink-300">You're receiving this because you registered for Lagos Product Summit 2026. <u>Unsubscribe</u></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script src="assets/js/app-shell.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/emails.js"></script>
+</body>
+</html>

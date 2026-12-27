@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your workspace · Iventis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="assets/js/tailwind.config.js"></script>
+  <link rel="stylesheet" href="assets/fonts/fontawesome-pro/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/iventis.css">
+</head>
+
+<!-- Layout: <OnboardingLayout> (sidebar stepper + content + action bar) -->
+<body class="bg-paper font-sans text-ink-700">
+<div data-onboarding data-step="1" class="lg:grid lg:min-h-screen lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr]">
+
+  <!-- ===================== sidebar (desktop) ===================== -->
+  <aside class="relative isolate hidden overflow-hidden bg-forest-900 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:p-8 xl:p-10">
+    <div aria-hidden="true" class="absolute -left-24 top-1/3 -z-10 h-80 w-80 rounded-full bg-brand-500/25 blur-[100px]"></div>
+    <a href="index.html" class="flex items-center gap-2.5" aria-label="Iventis home">
+      <span class="grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-forest-950"><i class="fa-solid fa-ticket-simple -rotate-12"></i></span>
+      <span class="font-display text-2xl font-bold tracking-tight">iventis</span>
+    </a>
+
+    <p class="mt-12 font-display text-sm font-bold uppercase tracking-[.2em] text-brand-300">Workspace setup</p>
+    <p class="mt-2 font-display text-2xl font-bold leading-tight">Five quick steps and you're ready to go live.</p>
+
+    <!-- <Stepper /> state via aria-current + data-done -->
+    <ol data-stepper class="mt-10 space-y-1">
+      <li data-step-item="1" class="group relative flex gap-4 rounded-2xl p-3 transition aria-[current=step]:bg-white/[.07]">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-sm font-bold text-white/60 transition group-aria-[current=step]:border-gold-400 group-aria-[current=step]:bg-gold-400 group-aria-[current=step]:text-forest-950 group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500 group-data-[done=true]:text-white"><span class="group-data-[done=true]:hidden">1</span><i class="fa-solid fa-check hidden group-data-[done=true]:inline"></i></span>
+        <span><b class="block font-medium text-white/60 group-aria-[current=step]:text-white group-data-[done=true]:text-white">Your events</b><span class="text-sm text-white/40">What you run, how often</span></span>
+      </li>
+      <li data-step-item="2" class="group relative flex gap-4 rounded-2xl p-3 transition aria-[current=step]:bg-white/[.07]">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-sm font-bold text-white/60 transition group-aria-[current=step]:border-gold-400 group-aria-[current=step]:bg-gold-400 group-aria-[current=step]:text-forest-950 group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500 group-data-[done=true]:text-white"><span class="group-data-[done=true]:hidden">2</span><i class="fa-solid fa-check hidden group-data-[done=true]:inline"></i></span>
+        <span><b class="block font-medium text-white/60 group-aria-[current=step]:text-white group-data-[done=true]:text-white">Your brand</b><span class="text-sm text-white/40">Name, URL, logo, colour</span></span>
+      </li>
+      <li data-step-item="3" class="group relative flex gap-4 rounded-2xl p-3 transition aria-[current=step]:bg-white/[.07]">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-sm font-bold text-white/60 transition group-aria-[current=step]:border-gold-400 group-aria-[current=step]:bg-gold-400 group-aria-[current=step]:text-forest-950 group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500 group-data-[done=true]:text-white"><span class="group-data-[done=true]:hidden">3</span><i class="fa-solid fa-check hidden group-data-[done=true]:inline"></i></span>
+        <span><b class="block font-medium text-white/60 group-aria-[current=step]:text-white group-data-[done=true]:text-white">Your platforms</b><span class="text-sm text-white/40">Where you list today</span></span>
+      </li>
+      <li data-step-item="4" class="group relative flex gap-4 rounded-2xl p-3 transition aria-[current=step]:bg-white/[.07]">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-sm font-bold text-white/60 transition group-aria-[current=step]:border-gold-400 group-aria-[current=step]:bg-gold-400 group-aria-[current=step]:text-forest-950 group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500 group-data-[done=true]:text-white"><span class="group-data-[done=true]:hidden">4</span><i class="fa-solid fa-check hidden group-data-[done=true]:inline"></i></span>
+        <span><b class="block font-medium text-white/60 group-aria-[current=step]:text-white group-data-[done=true]:text-white">Your crowd &amp; team</b><span class="text-sm text-white/40">Contacts and co-organisers</span></span>
+      </li>
+      <li data-step-item="5" class="group relative flex gap-4 rounded-2xl p-3 transition aria-[current=step]:bg-white/[.07]">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-sm font-bold text-white/60 transition group-aria-[current=step]:border-gold-400 group-aria-[current=step]:bg-gold-400 group-aria-[current=step]:text-forest-950 group-data-[done=true]:border-brand-500 group-data-[done=true]:bg-brand-500 group-data-[done=true]:text-white"><span class="group-data-[done=true]:hidden">5</span><i class="fa-solid fa-check hidden group-data-[done=true]:inline"></i></span>
+        <span><b class="block font-medium text-white/60 group-aria-[current=step]:text-white group-data-[done=true]:text-white">You're live</b><span class="text-sm text-white/40">Create your first event</span></span>
+      </li>
+    </ol>
+
+    <!-- photo card -->
+    <figure class="relative mt-auto overflow-hidden rounded-3xl">
+      <img src="assets/images/meetup-audience.jpg" alt="" class="h-40 w-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-950 to-forest-950/10"></div>
+      <figcaption class="absolute inset-x-4 bottom-4 flex items-center gap-3">
+        <img src="assets/images/people/p5.jpg" alt="" class="h-9 w-9 rounded-full object-cover ring-2 ring-white/30">
+        <span class="text-sm leading-snug"><b class="block">“Set up took 6 minutes.”</b><span class="text-white/60">Chloe M., Dublin Design Meetup</span></span>
+      </figcaption>
+    </figure>
+  </aside>
+
+  <!-- ===================== content ===================== -->
+  <div class="flex min-h-screen flex-col">
+    <!-- top bar -->
+    <header class="sticky top-0 z-30 border-b border-forest-900/10 bg-paper/90 backdrop-blur">
+      <div class="flex h-16 items-center justify-between px-5 sm:px-8 lg:px-12">
+        <a href="index.html" class="flex items-center gap-2 lg:hidden" aria-label="Iventis home">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-gold-400 text-sm text-forest-950"><i class="fa-solid fa-ticket-simple -rotate-12"></i></span>
+          <span class="font-display text-xl font-bold text-forest-900">iventis</span>
+        </a>
+        <p class="hidden text-sm font-medium text-ink-500 lg:block">Step <span data-step-num>1</span> of 5</p>
+        <div class="flex items-center gap-4">
+          <p class="text-sm font-medium text-ink-500 lg:hidden"><span data-step-num>1</span>/5</p>
+          <a href="dashboard.html" class="text-sm font-medium text-ink-500 hover:text-forest-900">Save &amp; exit</a>
+        </div>
+      </div>
+      <div class="h-1 bg-forest-900/10"><div data-progress class="h-full bg-brand-500 transition-all duration-500" style="width:20%"></div></div>
+    </header>
+
+    <main class="flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+      <div class="mx-auto max-w-4xl">
+
+        <!-- ===================== STEP 1: events ===================== -->
+        <section data-step-panel="1">
+          <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Step 1 · Your events</p>
+          <h1 class="mt-3 text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">What kind of events do you run?</h1>
+          <p class="mt-3 text-lg text-ink-500">Pick all that apply. We'll tailor templates, emails and tips to match.</p>
+
+          <div class="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+            <button type="button" data-toggle aria-pressed="true" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/keynote-screen.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Conferences</b><span class="text-xs text-white/70">Summits, expos, keynotes</span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="true" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/meetup-audience.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Meetups</b><span class="text-xs text-white/70">Community &amp; networking</span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/festival-phones.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Concerts &amp; nightlife</b><span class="text-xs text-white/70">Gigs, parties, festivals</span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/workshop-loft.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Workshops</b><span class="text-xs text-white/70">Classes, bootcamps, training</span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/dinner-social.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Dinners &amp; socials</b><span class="text-xs text-white/70">Supper clubs, mixers</span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group relative h-40 overflow-hidden rounded-3xl text-left ring-2 ring-transparent transition aria-pressed:ring-brand-500 sm:h-48">
+              <img src="assets/images/panel-gallery.jpg" alt="" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+              <span class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/30 to-transparent group-aria-pressed:from-brand-800/95"></span>
+              <span class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full border-2 border-white/70 bg-forest-950/30 text-xs text-white transition group-aria-pressed:border-brand-500 group-aria-pressed:bg-brand-500"><i class="fa-solid fa-check opacity-0 group-aria-pressed:opacity-100"></i></span>
+              <span class="absolute inset-x-4 bottom-4 text-white"><b class="block font-display text-lg leading-tight">Panels &amp; talks</b><span class="text-xs text-white/70">Discussions, launches</span></span>
+            </button>
+          </div>
+
+          <h2 class="mt-12 text-xl font-bold text-forest-900">How many events do you run a year?</h2>
+          <div data-single role="radiogroup" aria-label="Events per year" class="mt-4 flex flex-wrap gap-2">
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">1 to 3</button>
+            <button type="button" role="radio" aria-checked="true" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">4 to 12</button>
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">13 to 50</button>
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">50+</button>
+          </div>
+
+          <h2 class="mt-10 text-xl font-bold text-forest-900">Typical crowd size</h2>
+          <div data-single role="radiogroup" aria-label="Typical crowd size" class="mt-4 flex flex-wrap gap-2">
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">Under 50</button>
+            <button type="button" role="radio" aria-checked="true" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">50 to 300</button>
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">300 to 2,000</button>
+            <button type="button" role="radio" aria-checked="false" class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-checked:bg-forest-900 aria-checked:text-white">2,000+</button>
+          </div>
+        </section>
+
+        <!-- ===================== STEP 2: brand ===================== -->
+        <section data-step-panel="2" hidden>
+          <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Step 2 · Your brand</p>
+          <h1 class="mt-3 text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Make it look like you</h1>
+          <p class="mt-3 text-lg text-ink-500">This is what guests see on your registration pages and emails. You can change it any time.</p>
+
+          <div class="mt-9 grid gap-8 lg:grid-cols-[1fr_340px]">
+            <div class="space-y-7">
+              <div>
+                <label for="ws-name" class="mb-1.5 block text-sm font-medium text-forest-900">Organiser or brand name</label>
+                <input id="ws-name" data-slug-source value="Lagos Founders Meetup" class="h-12 w-full rounded-xl border border-ink-100 bg-white px-4 text-forest-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+              </div>
+              <div>
+                <label for="ws-slug" class="mb-1.5 block text-sm font-medium text-forest-900">Your Iventis address</label>
+                <div class="flex h-12 overflow-hidden rounded-xl border border-ink-100 bg-white focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
+                  <input id="ws-slug" data-slug-out value="lagos-founders-meetup" class="min-w-0 flex-1 px-4 text-forest-900 outline-none">
+                  <span class="flex items-center border-l border-ink-100 bg-paper px-4 text-sm text-ink-500">.iventis.co</span>
+                </div>
+                <p class="mt-2 flex items-center gap-1.5 text-sm text-brand-600"><i class="fa-solid fa-circle-check"></i>Available. You can connect your own domain later.</p>
+              </div>
+              <div>
+                <span class="mb-1.5 block text-sm font-medium text-forest-900">Logo</span>
+                <label class="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-ink-100 bg-white p-5 transition hover:border-brand-400">
+                  <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-50 text-xl text-brand-600"><i class="fa-regular fa-cloud-arrow-up"></i></span>
+                  <span><b class="block text-forest-900">Drop your logo or browse</b><span class="text-sm text-ink-500">PNG or SVG, square works best</span></span>
+                  <input type="file" accept="image/*" class="sr-only">
+                </label>
+              </div>
+              <fieldset>
+                <legend class="mb-3 text-sm font-medium text-forest-900">Brand colour</legend>
+                <div class="flex flex-wrap gap-3">
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#0E8F62" data-swatch checked class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#0E8F62] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#103C3B" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#103C3B] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#E8B04B" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#E8B04B] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#D9480F" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#D9480F] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#C2255C" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#C2255C] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#5F3DC4" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#5F3DC4] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                  <label class="cursor-pointer"><input type="radio" name="brand" value="#1864AB" data-swatch class="peer sr-only"><span class="block h-11 w-11 rounded-full bg-[#1864AB] ring-2 ring-transparent ring-offset-2 ring-offset-paper transition peer-checked:ring-forest-900"></span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <!-- live preview -->
+            <div class="lg:sticky lg:top-28 lg:self-start">
+              <p class="mb-3 text-xs font-bold uppercase tracking-widest text-ink-500">Live preview</p>
+              <div data-brand-preview style="--accent:#0E8F62" class="overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-ink-100">
+                <div class="flex items-center gap-2 border-b border-ink-100 bg-paper px-3 py-2">
+                  <span class="flex gap-1"><i class="h-2 w-2 rounded-full bg-ink-300"></i><i class="h-2 w-2 rounded-full bg-ink-300"></i><i class="h-2 w-2 rounded-full bg-ink-300"></i></span>
+                  <span class="flex-1 truncate rounded bg-white px-2 py-0.5 text-[10px] text-ink-500"><i class="fa-solid fa-lock mr-1 text-[8px]"></i><span data-slug-preview>lagos-founders-meetup</span>.iventis.co</span>
+                </div>
+                <div class="relative h-32">
+                  <img src="assets/images/meetup-audience.jpg" alt="" class="h-full w-full object-cover">
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                  <span class="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent)] text-sm font-bold text-white shadow" data-brand-initials>LF</span>
+                  <p class="absolute bottom-2.5 left-3 right-3 font-display text-base font-bold text-white" data-brand-name>Lagos Founders Meetup</p>
+                </div>
+                <div class="space-y-2 p-4">
+                  <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">Next event · Thu 6 Mar</p>
+                  <div class="h-2 w-full rounded bg-ink-100"></div>
+                  <div class="h-2 w-4/5 rounded bg-ink-100"></div>
+                  <div class="mt-3 rounded-lg bg-[var(--accent)] py-2.5 text-center text-xs font-bold text-white">Register now</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== STEP 3: platforms ===================== -->
+        <section data-step-panel="3" hidden>
+          <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Step 3 · Your platforms</p>
+          <h1 class="mt-3 text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Where do you list events today?</h1>
+          <p class="mt-3 text-lg text-ink-500">Pick your platforms. Iventis will publish to them and bring every registration back into one list.</p>
+
+          <!-- extension banner -->
+          <div data-ext data-installed="false" class="group/ext relative isolate mt-9 overflow-hidden rounded-3xl bg-forest-900 p-6 text-white sm:p-8">
+            <img src="assets/images/keynote-screen.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-20">
+            <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-900/95 to-forest-900/60"></div>
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gold-400 text-2xl text-forest-950"><i class="fa-regular fa-puzzle-piece"></i></span>
+              <div class="flex-1">
+                <p class="font-display text-xl font-bold">Add the Iventis extension</p>
+                <p class="mt-1 text-sm text-white/65">It fills in listing forms on each platform for you. Takes 20 seconds.</p>
+              </div>
+              <button type="button" data-ext-install class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-forest-950 transition hover:bg-gold-300 group-data-[installed=true]/ext:pointer-events-none group-data-[installed=true]/ext:bg-brand-500 group-data-[installed=true]/ext:text-white">
+                <i class="fa-brands fa-chrome group-data-[installed=true]/ext:hidden"></i><i class="fa-solid fa-check hidden group-data-[installed=true]/ext:inline"></i>
+                <span class="group-data-[installed=true]/ext:hidden">Add to Chrome</span><span class="hidden group-data-[installed=true]/ext:inline">Installed</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-6 grid gap-3 sm:grid-cols-2">
+            <button type="button" data-toggle aria-pressed="true" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#F05537] font-bold text-white">eb</span>
+              <span class="flex-1"><b class="block text-forest-900">Eventbrite</b><span class="text-sm text-ink-500">Ticketing &amp; discovery</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="true" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-forest-950 font-bold text-white">lu</span>
+              <span class="flex-1"><b class="block text-forest-900">Luma</b><span class="text-sm text-ink-500">Community events</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#ED1C40] text-lg text-white"><i class="fa-brands fa-meetup"></i></span>
+              <span class="flex-1"><b class="block text-forest-900">Meetup</b><span class="text-sm text-ink-500">Groups &amp; recurring events</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#1877F2] text-lg text-white"><i class="fa-brands fa-facebook-f"></i></span>
+              <span class="flex-1"><b class="block text-forest-900">Facebook Events</b><span class="text-sm text-ink-500">Pages &amp; groups</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#0A66C2] text-lg text-white"><i class="fa-brands fa-linkedin-in"></i></span>
+              <span class="flex-1"><b class="block text-forest-900">LinkedIn Events</b><span class="text-sm text-ink-500">Professional audiences</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gold-400 font-bold text-forest-950">tx</span>
+              <span class="flex-1"><b class="block text-forest-900">Tix.Africa</b><span class="text-sm text-ink-500">African ticketing</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <button type="button" data-toggle aria-pressed="false" class="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-forest-900/10 transition hover:ring-forest-900/30 aria-pressed:ring-2 aria-pressed:ring-brand-500">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#2B2D42] font-bold text-white">ae</span>
+              <span class="flex-1"><b class="block text-forest-900">AllEvents</b><span class="text-sm text-ink-500">Local discovery</span></span>
+              <span class="relative h-6 w-11 rounded-full bg-ink-100 transition group-aria-pressed:bg-brand-500"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition group-aria-pressed:translate-x-5"></span></span>
+            </button>
+            <div class="flex items-center gap-4 rounded-2xl border-2 border-dashed border-forest-900/15 p-4">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-ink-500"><i class="fa-regular fa-plus"></i></span>
+              <span class="flex-1 text-sm text-ink-500">Using another platform? <a href="#" class="font-semibold text-forest-900 underline underline-offset-2">Tell us</a></span>
+            </div>
+          </div>
+          <p class="mt-5 flex items-start gap-2 text-sm text-ink-500"><i class="fa-regular fa-shield-check mt-0.5 text-brand-500"></i>You stay signed in to your own accounts. Iventis never stores platform passwords.</p>
+        </section>
+
+        <!-- ===================== STEP 4: crowd & team ===================== -->
+        <section data-step-panel="4" hidden>
+          <p class="font-display text-sm font-bold uppercase tracking-[.2em] text-brand-600">Step 4 · Your crowd &amp; team</p>
+          <h1 class="mt-3 text-[34px] font-bold leading-[1.05] tracking-tight text-forest-900 sm:text-5xl">Bring your people with you</h1>
+          <p class="mt-3 text-lg text-ink-500">Import past guests so your next event starts with an audience, and invite anyone who helps you run things.</p>
+
+          <div class="mt-9 grid gap-6 lg:grid-cols-2">
+            <!-- import -->
+            <div class="rounded-3xl bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+              <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><i class="fa-regular fa-address-book"></i></span>
+                <div><h2 class="text-lg font-bold text-forest-900">Import past guests</h2><p class="text-sm text-ink-500">Optional. You can do this later.</p></div>
+              </div>
+              <label class="mt-5 flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-ink-100 px-5 py-8 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
+                <i class="fa-regular fa-file-csv text-3xl text-brand-500"></i>
+                <b class="mt-3 text-forest-900">Drop a CSV file</b>
+                <span class="text-sm text-ink-500">or click to browse</span>
+                <input type="file" accept=".csv" class="sr-only">
+              </label>
+              <p class="mt-5 text-xs font-bold uppercase tracking-widest text-ink-500">Or import from</p>
+              <div class="mt-3 grid grid-cols-3 gap-2">
+                <button type="button" class="flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30"><span class="grid h-8 w-8 place-items-center rounded-lg bg-[#F05537] text-[11px] font-bold text-white">eb</span>Eventbrite</button>
+                <button type="button" class="flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30"><span class="grid h-8 w-8 place-items-center rounded-lg bg-[#FFE01B] text-forest-950"><i class="fa-brands fa-mailchimp"></i></span>Mailchimp</button>
+                <button type="button" class="flex flex-col items-center gap-1.5 rounded-xl p-3 text-xs font-medium text-forest-900 ring-1 ring-forest-900/10 transition hover:ring-forest-900/30"><span class="grid h-8 w-8 place-items-center rounded-lg bg-white text-[#4285F4] ring-1 ring-ink-100"><i class="fa-brands fa-google"></i></span>Google</button>
+              </div>
+            </div>
+
+            <!-- invite team -->
+            <div class="rounded-3xl bg-white p-6 ring-1 ring-forest-900/10 sm:p-7">
+              <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-gold-100 text-gold-700"><i class="fa-regular fa-users"></i></span>
+                <div><h2 class="text-lg font-bold text-forest-900">Invite your team</h2><p class="text-sm text-ink-500">Co-organisers, volunteers, door staff</p></div>
+              </div>
+              <div data-invites class="mt-5 space-y-3">
+                <div data-invite-row class="flex gap-2">
+                  <input type="email" placeholder="teammate@email.com" aria-label="Teammate email" class="h-11 min-w-0 flex-1 rounded-xl border border-ink-100 px-3.5 text-sm text-forest-900 outline-none transition placeholder:text-ink-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15">
+                  <select aria-label="Role" class="h-11 rounded-xl border border-ink-100 bg-white px-3 text-sm text-forest-900 outline-none focus:border-brand-500">
+                    <option>Organiser</option><option>Editor</option><option>Door staff</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" data-invite-add class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700"><i class="fa-regular fa-plus"></i>Add another</button>
+
+              <div class="mt-6 rounded-2xl bg-paper p-4">
+                <p class="text-xs font-bold uppercase tracking-widest text-ink-500">Who can do what</p>
+                <ul class="mt-3 space-y-2 text-sm">
+                  <li class="flex gap-2"><b class="w-24 shrink-0 text-forest-900">Organiser</b><span class="text-ink-500">Everything, including billing</span></li>
+                  <li class="flex gap-2"><b class="w-24 shrink-0 text-forest-900">Editor</b><span class="text-ink-500">Events, emails and contacts</span></li>
+                  <li class="flex gap-2"><b class="w-24 shrink-0 text-forest-900">Door staff</b><span class="text-ink-500">Check-in app only</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== STEP 5: done ===================== -->
+        <section data-step-panel="5" hidden>
+          <div class="relative isolate overflow-hidden rounded-[36px] bg-forest-950 px-6 py-14 text-center text-white sm:px-12 sm:py-20">
+            <img src="assets/images/confetti.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-60">
+            <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/60 to-forest-950/20"></div>
+            <span class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold-400 text-3xl text-forest-950 shadow-gold"><i class="fa-solid fa-ticket-simple -rotate-12"></i></span>
+            <h1 class="mx-auto mt-7 max-w-2xl font-display text-[38px] font-bold uppercase leading-[.95] tracking-tight sm:text-6xl">You're all set, <span class="text-gold-400">Amara</span></h1>
+            <p class="mx-auto mt-5 max-w-lg text-lg text-white/70">Your workspace is ready. Create your first event and we'll help you list it everywhere.</p>
+            <div class="mt-9 flex flex-wrap justify-center gap-3">
+              <a href="create-event.html" class="inline-flex items-center gap-2.5 rounded-full bg-gold-400 px-7 py-4 font-semibold text-forest-950 shadow-gold transition hover:-translate-y-0.5 hover:bg-gold-300"><i class="fa-regular fa-calendar-plus"></i>Create my first event</a>
+              <a href="dashboard.html" class="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-4 font-medium text-white backdrop-blur transition hover:bg-white/10">Go to dashboard</a>
+            </div>
+          </div>
+
+          <div class="mt-6 grid gap-3 sm:grid-cols-3">
+            <div class="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-forest-900/10"><span class="grid h-10 w-10 place-items-center rounded-full bg-brand-500 text-white"><i class="fa-solid fa-check"></i></span><span class="text-sm"><b class="block text-forest-900">Workspace</b><span class="text-ink-500">lagos-founders-meetup</span></span></div>
+            <div class="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-forest-900/10"><span class="grid h-10 w-10 place-items-center rounded-full bg-brand-500 text-white"><i class="fa-solid fa-check"></i></span><span class="text-sm"><b class="block text-forest-900">2 platforms</b><span class="text-ink-500">Eventbrite, Luma</span></span></div>
+            <div class="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-forest-900/10"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-forest-950"><i class="fa-regular fa-clock"></i></span><span class="text-sm"><b class="block text-forest-900">Team invites</b><span class="text-ink-500">Sent, waiting to join</span></span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- action bar -->
+    <footer data-actions class="sticky bottom-0 z-20 border-t border-forest-900/10 bg-paper/95 backdrop-blur">
+      <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4 sm:px-8 lg:px-0">
+        <button type="button" data-back class="invisible inline-flex items-center gap-2 rounded-full px-4 py-3 font-medium text-forest-900 transition hover:bg-forest-900/5"><i class="fa-regular fa-arrow-left text-sm"></i>Back</button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-skip class="rounded-full px-4 py-3 text-sm font-medium text-ink-500 transition hover:text-forest-900">Skip</button>
+          <button type="button" data-next class="inline-flex items-center gap-2 rounded-full bg-forest-900 px-7 py-3.5 font-semibold text-white transition hover:bg-forest-800"><span data-next-label>Continue</span><i class="fa-regular fa-arrow-right text-sm"></i></button>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script src="assets/js/onboarding.js"></script>
+</body>
+</html>
