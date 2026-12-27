@@ -22,15 +22,25 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
 
   // Email: "outbox" saves emails to the database and shows them at /dev/outbox
-  // (no email leaves the machine); "resend" sends real email (Phase 3).
-  EMAIL_TRANSPORT: z.enum(["outbox", "resend"]).default("outbox"),
+  // (no email leaves the machine); "brevo" sends real email through Brevo:
+  // Iventis's own account (BREVO_API_KEY) for login emails and for guests of
+  // organisers who haven't linked their own Brevo (D-81).
+  EMAIL_TRANSPORT: z.enum(["outbox", "brevo"]).default("outbox"),
+  // Iventis's sender, "Name <address>". With brevo it must be a verified sender
+  // of Iventis's Brevo account.
   EMAIL_FROM: z.string().default("Iventis <hello@iventis.local>"),
+  // Where replies to Iventis's own emails go. Empty = the EMAIL_FROM address.
+  EMAIL_REPLY_TO: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
+  // Iventis's own Brevo API key (Brevo › SMTP & API › API keys). Needed when EMAIL_TRANSPORT=brevo.
+  BREVO_API_KEY: optional,
+  // Brevo's API. Only tests change it (they point it at a stand-in server).
+  BREVO_API_URL: z.string().url().default("https://api.brevo.com/v3"),
 
   // File storage folder for uploaded pictures (development). Empty = ../storage,
   // the folder next to frontend/ and backend/ (never committed).
   FILE_STORAGE_DIR: optional,
 
-  // Encrypts secrets organisers give us (their Paystack secret key; Brevo later).
+  // Encrypts secrets organisers give us (their Paystack secret key and Brevo API key).
   // 32 random bytes as base64. Needed only once someone connects an account.
   // Never change it once used: stored keys could no longer be read.
   ENCRYPTION_KEY: optional,
@@ -58,7 +68,13 @@ const schema = z.object({
   LINKEDIN_CLIENT_SECRET: optional,
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema
+  .superRefine((v, ctx) => {
+    if (v.EMAIL_TRANSPORT === "brevo" && !v.BREVO_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["BREVO_API_KEY"], message: "is needed when EMAIL_TRANSPORT=brevo" });
+    }
+  })
+  .safeParse(process.env);
 
 if (!parsed.success) {
   const problems = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");

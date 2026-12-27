@@ -33,6 +33,11 @@ export default defineConfig({
       ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
       // A stand-in for Paystack that tests start themselves (tests/fake-paystack.ts).
       PAYSTACK_API_URL: "http://127.0.0.1:4599",
+      // A stand-in for Brevo (tests/fake-brevo.ts). Tests that send for real switch
+      // EMAIL_TRANSPORT to "brevo" themselves; the key is fake-brevo's IVENTIS_KEY.
+      BREVO_API_URL: "http://127.0.0.1:4598",
+      BREVO_API_KEY: `xkeysib-${"9f8e7d6c".repeat(8)}-Iventis0Own0Key0`,
+      EMAIL_FROM: "Iventis <hello@iventis.example>",
     },
     globalSetup: ["tests/global-setup.ts"],
     setupFiles: ["tests/setup.ts"],

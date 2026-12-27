@@ -17,3 +17,4 @@ export * from "./payments.ts";
 export * from "./extension.ts";
 export * from "./ai.ts";
 export * from "./ivy.ts";
+export * from "./jobs.ts";

@@ -34,6 +34,7 @@
     "packs:sync": "node --env-file-if-exists=../.env scripts/packs-sync.ts",
     "packs:draft": "node --env-file-if-exists=../.env scripts/packs-draft.ts",
     "ai:keys": "node --env-file-if-exists=../.env scripts/ai-keys.ts",
+    "worker": "node --env-file-if-exists=../.env scripts/worker.ts",
     "ivy:watch": "node --env-file-if-exists=../.env scripts/ivy-watch.ts"
   },
   "dependencies": {

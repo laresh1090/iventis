@@ -299,14 +299,12 @@ export function WorkspaceSettings({ initial, canEdit }: { initial: WorkspaceDto;
             </select>
           </div>
           <div>
-            <label htmlFor="from" className="mb-1.5 block text-sm font-medium text-forest-900">
-              Emails come from
-            </label>
-            <input id="from" disabled placeholder="hello@yourdomain.com" className={FIELD} />
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-500">
-              <i className="fa-regular fa-clock" />
-              You&apos;ll set up your sending address when email arrives.
-            </p>
+            <p className="mb-1.5 block text-sm font-medium text-forest-900">Emails come from</p>
+            <a href="#email" className="flex h-11 w-full items-center justify-between rounded-xl border border-ink-100 bg-white px-3.5 text-sm text-forest-900 hover:border-brand-500">
+              Your sender, set in Email sending
+              <i className="fa-regular fa-arrow-down text-xs text-ink-500" />
+            </a>
+            <p className="mt-1.5 text-xs text-ink-500">Link your own Brevo account below to email guests from your own address.</p>
           </div>
         </div>
         {problem && (

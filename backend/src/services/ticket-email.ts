@@ -1,7 +1,8 @@
 /**
  * The email that carries a guest's ticket: sent when someone registers on the
  * event page, pays for a ticket, or asks for their ticket again.
- * Real designed templates arrive with email in Phase 3.
+ * It comes from the organiser's own Brevo sender when linked, else from
+ * "<Workspace> via Iventis" (email/index.ts). Designed templates: slice 22.
  */
 import type { events } from "../db/schema/index.ts";
 import { sendEmail } from "../email/index.ts";
@@ -32,6 +33,8 @@ export async function emailTicket(
   const first = name.split(/\s+/)[0] || name;
   await sendEmail({
     kind: "ticket",
+    workspaceId: event.workspaceId,
+    eventId: event.id,
     to,
     subject: `Your ticket: ${event.title}`,
     text: [

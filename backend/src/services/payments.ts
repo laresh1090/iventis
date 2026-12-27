@@ -217,6 +217,8 @@ async function refundOrder(order: OrderRow, secretKey: string | null, reason: ke
   const why = REFUND_REASONS[reason]!;
   await sendEmail({
     kind: "refund",
+    workspaceId: order.workspaceId,
+    eventId: order.eventId,
     to: order.email,
     subject: `Your payment for ${eventTitle}`,
     text:

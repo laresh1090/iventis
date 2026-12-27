@@ -4,6 +4,7 @@
  */
 import * as checkin from "./checkin.ts";
 import * as contacts from "./contacts.ts";
+import * as email from "./email.ts";
 import { getDashboard } from "./dashboard.ts";
 import * as events from "./events.ts";
 import * as extension from "./extension.ts";
@@ -71,6 +72,16 @@ export const endpoints = {
   getPaymentSettings: payments.getPaymentSettings,
   connectPaystack: payments.connectPaystack,
   disconnectPaystack: payments.disconnectPaystack,
+  getEmailSettings: email.getEmailSettings,
+  connectBrevo: email.connectBrevo,
+  listBrevoSenders: email.listBrevoSenders,
+  updateEmailSender: email.updateEmailSender,
+  disconnectBrevo: email.disconnectBrevo,
+  sendTestEmail: email.sendTestEmail,
+  emailLog: email.emailLog,
+  getUnsubscribe: email.getUnsubscribe,
+  unsubscribe: email.unsubscribe,
+  resubscribe: email.resubscribe,
   eventPayments: payments.eventPayments,
   paystackWebhook: payments.paystackWebhook,
   connectBrowser: extension.connectBrowser,

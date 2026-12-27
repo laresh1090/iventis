@@ -49,11 +49,15 @@ async function Emails() {
       {emails.map((e) => (
         <li key={e.id} className="rounded-2xl bg-white p-5 ring-1 ring-forest-900/10">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
-            <span className="rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">{e.kind.replace("_", " ")}</span>
+            <span className="rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">{e.kind.replaceAll("_", " ")}</span>
             <time dateTime={e.createdAt.toISOString()}>{e.createdAt.toLocaleString("en-GB")}</time>
           </div>
           <p className="mt-3 font-semibold text-forest-900">{e.subject}</p>
           <p className="text-sm text-ink-500">To: {e.to}</p>
+          <p className="text-sm text-ink-500">
+            From: {e.from}
+            {e.status === "skipped" ? ` · not sent (${e.skipReason})` : ""}
+          </p>
           <p className="mt-3 whitespace-pre-line text-sm text-ink-700 [overflow-wrap:anywhere]">{e.text}</p>
           {e.actionUrl ? (
             <a href={e.actionUrl} className="mt-4 inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800">
